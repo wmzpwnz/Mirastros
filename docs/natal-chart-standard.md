@@ -31,6 +31,14 @@ Use the user-facing label **«Натальная карта · тропичес�
 
 This release currently requires a known birth time for a full chart. Public entry points that allow an unknown time must continue to describe only the limited Sun/Moon/day-level result they actually calculate; they must not imply that houses or Ascendant are available. A separately designed date-only chart remains future work.
 
+## Access
+
+The basic natal chart calculation, saved result, wheel, planetary positions, houses,
+and aspects are available to every authenticated account, including the free tier.
+The calculation is not a subscription feature. Paid tiers may offer separate
+astrological services or extended editorial/AI interpretation, but they must not
+block opening or recalculating the base chart.
+
 ## Commercial dependency gate
 
 The repository pins Kerykeion `5.1.12`; its published package metadata identifies its license as **AGPL-3.0**. It depends on Swiss Ephemeris through `pyswisseph`, which also has licensing terms that require review for commercial use. Before presenting this implementation as a closed-source commercial product, have the deployment/licensing model reviewed and either comply with the applicable licenses or select an appropriately licensed calculation engine. This technical specification does not grant a commercial license.

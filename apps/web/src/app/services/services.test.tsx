@@ -27,7 +27,7 @@ describe('Services Page - Property 12: Dashboard Service Links', () => {
       id: 'natal',
       title: 'Натальная карта',
       href: '/services/natal',
-      tier: 'premium',
+      tier: 'freemium',
     },
     {
       id: 'numerology',
