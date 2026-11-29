@@ -140,11 +140,12 @@ async def get_daily_horoscope(
         moon = (transits.get("planets") or {}).get("moon") or {}
         moon_sign = str(moon.get("sign") or "").lower()
         moon_name = _SIGN_NAMES_RU.get(moon_sign, "неизвестен")
+        solar_sign_name = _SIGN_NAMES_RU.get(sign.value, "вашего знака")
         moon_degree = float(moon.get("degree") or 0)
         house_label = f"{basis['house']}-й дом" if basis["house"] else "солнечную карту"
         prediction = (
             f"На снимке неба в 12:00 UTC Луна находится в знаке {moon_name} на {moon_degree:.1f}°. "
-            f"В солнечной карте {sign.value} она проходит через {house_label}, связывая символическую "
+            f"В солнечной карте {solar_sign_name} она проходит через {house_label}, связывая символическую "
             f"тему дня с областью {basis['theme'] or 'повседневного внимания'}."
         )
         advice = basis["practice"]

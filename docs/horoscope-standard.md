@@ -15,7 +15,7 @@ A general Sun-sign daily reading. It is not a natal chart, a personalized transi
 - Zodiac: tropical.
 - Perspective: geocentric.
 - Engine: Kerykeion 5.1.12 and `pyswisseph` 2.10.3.2. These versions must remain pinned and be included in deployment metadata.
-- Planet positions exposed: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and Pluto. The daily theme trigger is the transiting Moon sign.
+- Planet positions exposed: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune and Pluto. Kerykeion three-letter sign abbreviations are normalized to full sign names before interpretation and display. The daily theme trigger is the transiting Moon sign.
 - Sign order, with zero-based index: Aries, Taurus, Gemini, Cancer, Leo, Virgo, Libra, Scorpio, Sagittarius, Capricorn, Aquarius, Pisces.
 - The selected solar sign is conventionally assigned whole-sign solar house 1. Trigger house is `((moon_sign_index - solar_sign_index) mod 12) + 1`.
 - A missing or unrecognized Moon sign must not be replaced with a fabricated value. Return a neutral unavailable basis and expose the calculation failure to logs/operations.
