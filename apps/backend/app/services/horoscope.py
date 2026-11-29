@@ -23,6 +23,11 @@ class HoroscopeService:
             "leo", "virgo", "libra", "scorpio",
             "sagittarius", "capricorn", "aquarius", "pisces"
         ]
+        self.zodiac_sign_aliases = {
+            "ari": "aries", "tau": "taurus", "gem": "gemini", "can": "cancer",
+            "leo": "leo", "vir": "virgo", "lib": "libra", "sco": "scorpio",
+            "sag": "sagittarius", "cap": "capricorn", "aqu": "aquarius", "pis": "pisces",
+        }
 
         # Mirastros Sun-sign method v1: the natal Sun sign is treated as the
         # first whole-sign house; the transiting Moon is the daily trigger.
@@ -299,12 +304,17 @@ class HoroscopeService:
             )
             
             planet_names = ("sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto")
+            def canonical_sign(value: str) -> str:
+                normalized = str(value or "").strip().lower()
+                normalized = self.zodiac_sign_aliases.get(normalized, normalized)
+                return normalized.capitalize()
+
             transits = {
                 "date": target_date.isoformat(),
                 "snapshot_time_utc": "12:00",
                 "planets": {
                     name: {
-                        "sign": getattr(subject, name).sign,
+                        "sign": canonical_sign(getattr(subject, name).sign),
                         "degree": getattr(subject, name).position,
                     }
                     for name in planet_names
@@ -326,7 +336,8 @@ class HoroscopeService:
         moon = (transits.get("planets") or {}).get("moon") or {}
         signs = self.zodiac_signs
         sign = zodiac_sign.lower()
-        moon_sign = str(moon.get("sign") or "").lower()
+        moon_sign = str(moon.get("sign") or "").strip().lower()
+        moon_sign = self.zodiac_sign_aliases.get(moon_sign, moon_sign)
         if sign not in signs or moon_sign not in signs:
             return {
                 "house": None,
