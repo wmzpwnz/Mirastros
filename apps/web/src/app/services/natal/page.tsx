@@ -22,6 +22,8 @@ const PLANETS: Record<string, { name: string; glyph: string; lens: string }> = {
   uranus: { name: 'Уран', glyph: '♅', lens: 'Самостоятельность и тяга к обновлению' },
   neptune: { name: 'Нептун', glyph: '♆', lens: 'Воображение, идеалы и восприимчивость' },
   pluto: { name: 'Плутон', glyph: '♇', lens: 'Глубокие перемены и работа с тем, что скрыто' },
+  north_node: { name: 'Северный узел', glyph: '☊', lens: 'Точка роста и опыт, который постепенно осваивается' },
+  south_node: { name: 'Южный узел', glyph: '☋', lens: 'Привычные модели и уже знакомый способ действовать' },
 };
 const ASPECTS: Record<string, string> = {
   conjunction: 'Соединение', opposition: 'Оппозиция', trine: 'Трин', square: 'Квадрат', sextile: 'Секстиль',
@@ -51,6 +53,8 @@ function placeFromProfile(user: User | null): WelcomePlace | null {
   return { city: location.city, country: location.country || '', latitude: location.latitude, longitude: location.longitude, label: [location.city, location.country].filter(Boolean).join(', ') };
 }
 
+type ChartView = 'overview' | 'planets' | 'aspects' | 'passport';
+
 export default function NatalChartPage() {
   const [user, setUser] = useState<User | null>(null);
   const [chart, setChart] = useState<NatalChart | null>(null);
@@ -63,9 +67,9 @@ export default function NatalChartPage() {
   const [loading, setLoading] = useState(true);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
-  const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [selectedPlanet, setSelectedPlanet] = useState('sun');
   const [showMethod, setShowMethod] = useState(false);
+  const [chartView, setChartView] = useState<ChartView>('overview');
 
   useEffect(() => {
     let live = true;
@@ -110,7 +114,7 @@ export default function NatalChartPage() {
       setError(!place ? 'Выберите точный город рождения из результатов поиска.' : 'Укажите дату и местное время рождения.');
       return;
     }
-    setCalculating(true); setError(''); setUpgradeRequired(false);
+    setCalculating(true); setError('');
     try {
       const next = await api.calculateNatalChart({
         name: user?.fullName || 'Путник', birthDate: date,
@@ -119,17 +123,7 @@ export default function NatalChartPage() {
         city: place.city, country: place.country, houseSystem: 'placidus', generateInterpretation: false,
       });
       setChart(next); setSelectedPlanet('sun');
-    } catch (e) {
-      const message = e instanceof Error ? e.message : '';
-      if (/requires premium|subscription has expired/i.test(message)) {
-        setUpgradeRequired(true);
-        setError(/expired/i.test(message)
-          ? 'Подписка закончилась. Продлите её, чтобы построить натальную карту.'
-          : 'Расчёт натальной карты доступен в Premium и Platinum.');
-      } else {
-        setError(message || 'Не удалось построить карту. Проверьте данные рождения.');
-      }
-    }
+    } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось построить карту. Проверьте данные рождения.'); }
     finally { setCalculating(false); }
   };
 
@@ -141,9 +135,6 @@ export default function NatalChartPage() {
     : planets[selectedPlanet];
   const selectedSign = Object.keys(SIGNS).find(sign => signName(selectedPosition?.sign) === SIGNS[sign]);
   const selectedHouse = selectedPosition?.house;
-  const paidTier = user?.subscriptionTier === 'premium' || user?.subscriptionTier === 'platinum';
-  const expiredTier = Boolean(paidTier && user?.subscriptionExpires && Date.parse(user.subscriptionExpires) <= Date.now());
-  const canCalculate = paidTier && !expiredTier;
 
   if (loading) return <main className={styles.loading}><span className={styles.loadingStar}>✧</span><p>Собираем небесную карту</p></main>;
 
@@ -151,91 +142,98 @@ export default function NatalChartPage() {
     <header className={styles.topbar}>
       <Link href="/dashboard" className={styles.back}>← <span>Главная</span></Link>
       <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>NATAL CHART</span></div>
-      <button className={styles.methodTop} onClick={() => setShowMethod(v => !v)}>Метод расчёта</button>
+      <button className={styles.methodTop} onClick={() => chart ? setChartView('passport') : setShowMethod(v => !v)}>{chart ? 'Паспорт расчёта' : 'О методе'}</button>
     </header>
 
-    {!chart ? <section className={styles.intro}>
-      <div className={styles.introCopy}>
-        <p className={styles.eyebrow}>Личный небесный атлас</p>
-        <h1>Карта неба<br /><em>в миг вашего рождения</em></h1>
-        <p className={styles.lede}>Планеты, знаки, дома и связи между ними — рассчитанные по месту и местному времени рождения, с объяснением каждой позиции.</p>
-        <div className={styles.standardTag}><span>♒</span> Тропический зодиак <i /> Плацидус <i /> Геоцентрическая карта</div>
-        <Link href="/services/natal/methodology" className={styles.methodologyInline}>Открытая методика и формат ссылки <span>→</span></Link>
-        {showMethod && <p className={styles.methodHint}>Положения планет и домов рассчитывает Kerykeion по выбранному месту, местному времени и историческому часовому поясу. Трактовка показывается отдельно и не меняет расчёт.</p>}
+    {!chart ? <section className={styles.entry}>
+      <div className={styles.entryIntro}>
+        <div className={styles.entryArtwork}><img src="/images/portals/natal.webp" alt="" /></div>
+        <div className={styles.entryCopy}>
+          <p className={styles.eyebrow}>Атлас рождения · доступен бесплатно</p>
+          <h1>Ваше небо<br /><em>в момент рождения</em></h1>
+          <p className={styles.lede}>Планеты, знаки, дома и связи между ними — собранные в одну понятную карту.</p>
+          <div className={styles.standardTag}><span>♒</span> Тропический зодиак <i /> Плацидус <i /> Геоцентрическая карта</div>
+          <Link href="/services/natal/methodology" className={styles.methodologyInline}>Как устроен расчёт <span>→</span></Link>
+          {showMethod && <p className={styles.methodHint}>Положения рассчитываются по местному времени рождения, выбранным координатам и историческому часовому поясу. Толкование не изменяет расчётные данные.</p>}
+        </div>
       </div>
-      {!canCalculate ? <div className={`${styles.formCard} ${styles.accessCard}`}>
-        <div className={styles.formHeading}><span>✧</span><div><h2>{expiredTier ? 'Путь к карте открыт' : 'Откройте натальную карту'}</h2><p>{expiredTier ? 'Подписка завершилась' : 'Персональный расчёт входит в расширенный доступ'}</p></div></div>
-        <p className={styles.accessCopy}>{expiredTier
-          ? 'Продлите подписку, чтобы построить карту по дате, местному времени и месту рождения.'
-          : 'В Premium и Platinum Мирастрос рассчитает положения планет, знаков, домов и аспектов для момента вашего рождения.'}</p>
-        <ul className={styles.accessBenefits}><li>Карта рождения с планетами и 12 домами</li><li>Асцендент и основные аспекты</li><li>Понятные пояснения к ключевым позициям</li></ul>
-        <Link href="/subscription" className={styles.primaryLink}>Выбрать подписку <span>→</span></Link>
-        <Link href="/services/natal/methodology" className={styles.accessMethod}>Посмотреть методику расчёта <span>↗</span></Link>
-      </div> : <div className={styles.formCard}>
-        <div className={styles.formHeading}><span>01</span><div><h2>Координаты рождения</h2><p>Точность карты начинается с этих данных</p></div></div>
+      <form className={styles.formCard} onSubmit={event => { event.preventDefault(); void calculate(); }}>
+        <div className={styles.formHeading}><span>✦</span><div><p className={styles.eyebrow}>Три точные опоры</p><h2>Данные рождения</h2></div></div>
         <div className={styles.fields}>
-          <label className={styles.field}><span>Дата рождения</span><input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-          <label className={styles.field}><span>Местное время</span><input type="time" value={time} onChange={e => setTime(e.target.value)} /><small>Время на часах в городе рождения. Если оно неизвестно, дома и Асцендент нельзя определить достоверно.</small></label>
+          <label className={styles.field}><span>Дата</span><input type="date" value={date} onChange={e => setDate(e.target.value)} required /></label>
+          <label className={styles.field}><span>Местное время</span><input type="time" value={time} onChange={e => setTime(e.target.value)} required /><small>Время на часах в городе рождения. Без него нельзя точно определить дома и Асцендент.</small></label>
           <div className={styles.field}>
             <span>Город рождения</span>
-            <div className={styles.placeSearch}><input value={placeQuery} placeholder="Например, Казань, Россия" onChange={e => { setPlaceQuery(e.target.value); setPlace(null); setPlaces([]); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void searchPlaces(); } }} /><button type="button" onClick={() => void searchPlaces()} disabled={searching}>{searching ? 'Ищем…' : 'Найти'}</button></div>
+            <div className={styles.placeSearch}><input value={placeQuery} placeholder="Например, Казань, Россия" onChange={e => { setPlaceQuery(e.target.value); setPlace(null); setPlaces([]); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void searchPlaces(); } }} aria-label="Город рождения" /><button type="button" onClick={() => void searchPlaces()} disabled={searching}>{searching ? 'Ищем…' : 'Найти'}</button></div>
             {places.length > 0 && <ul className={styles.placeList}>{places.map((item, i) => <li key={`${item.latitude}:${item.longitude}:${i}`}><button type="button" onClick={() => { setPlace(item); setPlaceQuery(item.label); setPlaces([]); setError(''); }}>{item.label}<span>Выбрать →</span></button></li>)}</ul>}
-            {place && <small className={styles.placeConfirmed}>✦ Место выбрано · часовой пояс определится по координатам</small>}
-            <small>Поиск мест: OpenStreetMap</small>
+            {place && <small className={styles.placeConfirmed}>✦ {place.label} · координаты и часовой пояс выбраны</small>}
+            {!place && <small>Выберите точное место из списка, чтобы не подменять координаты.</small>}
           </div>
         </div>
-        <div className={styles.dataNote}><span>✦</span><p>Время вводится как местное историческое время рождения. Часовой пояс вычисляется по выбранному городу и дате.</p></div>
-        {error && <p className={styles.error} role="alert">{error}{upgradeRequired && <> <Link href="/subscription">Перейти к подписке →</Link></>}</p>}
-        <button className={styles.primary} onClick={() => void calculate()} disabled={calculating}>{calculating ? <><span className={styles.spin}>✧</span> Вычисляем положения…</> : <>Построить мою карту <span>→</span></>}</button>
-      </div>}
-      <p className={styles.footnote}>Символическая астрологическая система · Не предсказание и не научная диагностика</p>
-    </section> : <>
-      <section className={styles.chartHeader}>
-        <div><p className={styles.eyebrow}>Ваш небесный портрет</p><h1>Три опоры <em>вашей карты</em></h1><p>Положения показывают символический язык карты; они не задают предел вашим возможностям.</p></div>
-        <button className={styles.editData} onClick={() => setChart(null)}>Изменить данные <span>↗</span></button>
-      </section>
-      <section className={styles.chartGrid}>
-        <div className={styles.wheelPanel}>
-          <div className={styles.panelHead}><span>КОЛЕСО РОЖДЕНИЯ</span><span className={styles.liveDot}>12 домов · 10 планет</span></div>
+        <div className={styles.dataNote}><span>✧</span><p>Время вводится как местное историческое время. Сохранённая карта доступна в вашем профиле.</p></div>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        <button className={styles.primary} type="submit" disabled={calculating}>{calculating ? <><span className={styles.spin}>✧</span> Строим карту…</> : <>Построить мою карту <span>→</span></>}</button>
+        <p className={styles.formNote}>Бесплатно · для расчёта нужна авторизация</p>
+      </form>
+    </section> : <section className={styles.result}>
+      <header className={styles.chartHeader}>
+        <div><p className={styles.eyebrow}>Личный небесный атлас</p><h1>Ваша карта <em>рождения</em></h1><p>Начните с трёх опор, затем откройте планеты и связи.</p></div>
+        <button className={styles.editData} onClick={() => setChart(null)}><span>＋</span> Изменить данные</button>
+      </header>
+      <nav className={styles.chartNav} aria-label="Разделы натальной карты">
+        {([
+          ['overview', 'Обзор', '✧'],
+          ['planets', 'Планеты', '☉'],
+          ['aspects', 'Аспекты', '⌁'],
+          ['passport', 'Паспорт расчёта', '⌖'],
+        ] as const).map(([key, label, glyph]) => <button key={key} className={chartView === key ? styles.navActive : ''} aria-pressed={chartView === key} onClick={() => setChartView(key)}><span>{glyph}</span>{label}</button>)}
+      </nav>
+
+      {chartView === 'overview' && <div className={styles.overview}>
+        <section className={styles.wheelPanel}>
+          <div className={styles.panelHead}><span>КОЛЕСО РОЖДЕНИЯ</span><span className={styles.liveDot}>Тропический зодиак · Плацидус</span></div>
           <div className={styles.wheelWrap}><div className={styles.wheelGlow} /><NatalChartWheel chart={chart} variant="full" className={styles.wheel} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet} /></div>
           <div className={styles.wheelLegend}><span><i className={styles.legendBlue} /> Планеты</span><span><i className={styles.legendGold} /> Дома и знаки</span><span><i className={styles.legendRose} /> Аспекты</span></div>
-        </div>
-        <div className={styles.summaryPanel}>
-          <div className={styles.panelHead}><span>ТРИ ОПОРЫ</span><span className={styles.accentGlyph}>✧</span></div>
-          <p className={styles.summaryIntro}>Мирастрос предлагает читать карту как разговор трёх начал:</p>
-          <div className={styles.bigThree}>{bigThree.map(item => <button key={item.key} className={`${styles.bigItem} ${selectedPlanet === item.key ? styles.bigSelected : ''}`} onClick={() => setSelectedPlanet(item.key)}>
-            <span className={styles.bigGlyph}>{item.key === 'ascendant' ? '↗' : PLANETS[item.key]?.glyph}</span><span className={styles.bigLabel}>{item.label}</span><strong>{signName(item.value?.sign)}</strong><small>{item.note}</small>
+        </section>
+        <section className={styles.summaryPanel}>
+          <div className={styles.panelHead}><span>ТРИ ОПОРЫ ВАШЕЙ КАРТЫ</span><Link href="/services/natal/methodology">О методе ↗</Link></div>
+          <div className={styles.bigThree}>{bigThree.map(item => <button key={item.key} className={`${styles.bigItem} ${selectedPlanet === item.key ? styles.bigSelected : ''}`} onClick={() => setSelectedPlanet(item.key)} aria-pressed={selectedPlanet === item.key}>
+            <span className={styles.bigGlyph}>{item.key === 'ascendant' ? '↗' : PLANETS[item.key]?.glyph}</span><span className={styles.bigLabel}>{item.label}</span><strong>{signName(item.value?.sign)}</strong>
           </button>)}</div>
-          <div className={styles.interpretation}>
-            <div className={styles.interpretationKicker}>СЕЙЧАС ОТКРЫТО · {selectedInfo.name.toUpperCase()}</div>
+          <div className={styles.interpretation} aria-live="polite">
+            <div className={styles.interpretationKicker}>{selectedInfo.name.toUpperCase()} · {selectedHouse ? `${selectedHouse}-Й ДОМ` : 'ЗНАК'}</div>
             <h2>{signName(selectedPosition?.sign)} <span>{degrees(selectedPosition?.degree)}</span></h2>
-            {selectedPosition ? <p>{selectedInfo.lens}. В знаке {signName(selectedPosition.sign)} эта тема может проявляться {SIGN_LENSES[selectedSign || ''] || 'характерным для знака образом'}{selectedHouse ? <>; в {selectedHouse}-м доме она связана с областью {HOUSE_LENSES[selectedHouse] || 'жизненного опыта'}</> : ''}.</p> : <p>Для этой точки нет рассчитанных координат в сохранённой карте. Обновите исходные данные, чтобы получить точное положение.</p>}
-            {selectedPosition && <p className={styles.reflection}>В повседневной жизни это можно исследовать так: где вы уже замечаете эту тему и какой небольшой выбор поможет прожить её более осознанно?</p>}
+            {selectedPosition ? <><p><b>{selectedInfo.lens}.</b> В знаке {signName(selectedPosition.sign)} эта тема может проявляться {SIGN_LENSES[selectedSign || ''] || 'характерным для знака образом'}{selectedHouse ? <>; {selectedHouse}-й дом связывает её с темой {HOUSE_LENSES[selectedHouse] || 'личного опыта'}</> : ''}.</p><p className={styles.reflection}>Где вы уже замечаете эту тему в своей жизни?</p></> : <p>Эта позиция не найдена в расчётных данных карты.</p>}
           </div>
-          <button className={styles.methodLink} onClick={() => setShowMethod(v => !v)}>{showMethod ? 'Скрыть методику' : 'Как рассчитана карта?'} <span>{showMethod ? '−' : '+'}</span></button>
+          <div className={styles.summaryFooter}><span>Выберите точку на колесе или одну из трёх опор</span><span>✦ Карта доступна бесплатно</span></div>
+        </section>
+      </div>}
+
+      {chartView === 'planets' && <section className={styles.detailView}>
+        <div className={styles.viewHeading}><div><p className={styles.eyebrow}>Чтение карты</p><h2>Планеты и сферы жизни</h2></div><span>Нажмите на планету, чтобы увидеть её значение</span></div>
+        <div className={styles.planetLayout}>
+          <div className={styles.planetGrid}>{Object.entries(PLANETS).map(([key, info], i) => {
+            const position = planets[key];
+            if (!position) return null;
+            return <button key={key} className={`${styles.planetCard} ${selectedPlanet === key ? styles.planetActive : ''}`} onClick={() => setSelectedPlanet(key)} aria-pressed={selectedPlanet === key}>
+              <span className={styles.planetGlyph}>{info.glyph}</span><span className={styles.planetName}>{info.name}</span><strong>{signName(position.sign)}</strong><small>{position.house ? `${position.house}-й дом` : 'Дом не указан'} · {degrees(position.degree)}</small><i>{String(i + 1).padStart(2, '0')}</i>
+            </button>;
+          })}</div>
+          <div className={styles.planetReading}><span className={styles.readingGlyph}>{selectedInfo.glyph}</span><p className={styles.eyebrow}>Символическая трактовка</p><h3>{selectedInfo.name} в знаке {signName(selectedPosition?.sign)}</h3><p>{selectedInfo.lens}. Такое положение может проявляться {SIGN_LENSES[selectedSign || ''] || 'свойственным знаку образом'}{selectedHouse ? <>; {selectedHouse}-й дом связан с темой {HOUSE_LENSES[selectedHouse] || 'личного опыта'}</> : ''}.</p><p className={styles.reflection}>Наблюдение для себя: где эта тема проявляется сейчас?</p></div>
         </div>
-      </section>
-      <section className={styles.planetSection}>
-        <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>Чтение карты</p><h2>Планеты и сферы жизни</h2></div><span>Выберите позицию — колесо и пояснение обновятся</span></div>
-        <div className={styles.planetGrid}>{Object.entries(PLANETS).map(([key, info], i) => {
-          const position = planets[key];
-          if (!position) return null;
-          return <button key={key} className={`${styles.planetCard} ${selectedPlanet === key ? styles.planetActive : ''}`} onClick={() => { setSelectedPlanet(key); document.querySelector(`.${styles.summaryPanel}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
-            <span className={styles.planetGlyph}>{info.glyph}</span><span className={styles.planetName}>{info.name}</span><strong>{signName(position.sign)}</strong><small>{position.house} дом · {degrees(position.degree)}</small><i>{String(i + 1).padStart(2, '0')}</i>
-          </button>;
-        })}</div>
-      </section>
-      <section className={styles.aspectsSection}>
-        <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>Взаимодействие энергий</p><h2>Аспекты карты</h2></div><span>Геометрические углы между планетами</span></div>
-        <div className={styles.aspectGrid}>{chart.aspects.slice(0, 8).map((aspect, i) => <article className={styles.aspectCard} key={`${aspect.planet1}-${aspect.type}-${aspect.planet2}`}><span className={styles.aspectNumber}>{String(i + 1).padStart(2, '0')}</span><div><strong>{PLANETS[aspect.planet1.toLowerCase()]?.name || aspect.planet1} <i>✧</i> {PLANETS[aspect.planet2.toLowerCase()]?.name || aspect.planet2}</strong><p>{ASPECTS[aspect.type] || aspect.type} · орбис {Number(aspect.orb).toFixed(1)}°</p></div></article>)}{chart.aspects.length === 0 && <p className={styles.noAspects}>В этой карте нет аспектов, прошедших пороги выбранной системы расчёта.</p>}</div>
-      </section>
-      {showMethod && <section className={styles.methodPanel}>
-        <div><p className={styles.eyebrow}>Паспорт расчёта</p><h2>Как получены координаты</h2><p>Положения планет рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом часового пояса и исторических правил перевода часов.</p></div>
-        <dl><div><dt>Редакция расчёта</dt><dd>{chart.calculationMetadata?.version || 'Не указана для этой карты'}</dd></div><div><dt>Система зодиака</dt><dd>Тропическая</dd></div><div><dt>Точка зрения</dt><dd>Геоцентрическая · видимые положения</dd></div><div><dt>Система домов</dt><dd>Плацидус</dd></div><div><dt>Лунный узел</dt><dd>{chart.calculationMetadata?.lunar_node || 'Средний узел'}</dd></div><div><dt>Часовой пояс</dt><dd>{chart.calculationMetadata?.birth_timezone || 'Уточняется для сохранённой карты'}</dd></div><div><dt>Версия базы часовых поясов</dt><dd>{chart.calculationMetadata?.timezone_database_version || '—'}</dd></div><div><dt>Время UTC</dt><dd>{chart.calculationMetadata?.birth_datetime_utc ? new Date(chart.calculationMetadata.birth_datetime_utc).toISOString().replace('T', ' ').slice(0, 19) : '—'}</dd></div><div><dt>Координаты места</dt><dd>{chart.calculationMetadata?.coordinates ? `${chart.calculationMetadata.coordinates.latitude.toFixed(4)}, ${chart.calculationMetadata.coordinates.longitude.toFixed(4)}` : '—'}</dd></div><div><dt>Расчётный движок</dt><dd>{chart.calculationMetadata?.engine || 'Kerykeion'} {chart.calculationMetadata?.engine_version || ''}</dd></div><div><dt>Эфемериды</dt><dd>{chart.calculationMetadata?.ephemeris || 'Swiss Ephemeris'} {chart.calculationMetadata?.ephemeris_version || ''}</dd></div></dl>
-        <Link href="/services/natal/methodology" className={styles.methodologyLink}>Открытая методика и формат цитирования <span>→</span></Link>
       </section>}
-      <p className={styles.disclaimer}>Астрологические трактовки — символический инструмент самонаблюдения. Расчёт положений отделён от их интерпретации.</p>
-    </>}
+
+      {chartView === 'aspects' && <section className={styles.detailView}>
+        <div className={styles.viewHeading}><div><p className={styles.eyebrow}>Взаимодействие положений</p><h2>Аспекты карты</h2></div><span>Геометрические углы между планетами · показаны данные расчёта</span></div>
+        <div className={styles.aspectGrid}>{chart.aspects.map((aspect, i) => <article className={styles.aspectCard} key={`${aspect.planet1}-${aspect.type}-${aspect.planet2}`}><span className={styles.aspectNumber}>{String(i + 1).padStart(2, '0')}</span><div><strong>{PLANETS[aspect.planet1.toLowerCase()]?.name || aspect.planet1} <i>✧</i> {PLANETS[aspect.planet2.toLowerCase()]?.name || aspect.planet2}</strong><p>{ASPECTS[aspect.type] || aspect.type} · орбис {Number(aspect.orb).toFixed(1)}°</p></div></article>)}{chart.aspects.length === 0 && <p className={styles.noAspects}>В этой карте нет аспектов, прошедших пороги выбранной системы расчёта.</p>}</div>
+      </section>}
+
+      {chartView === 'passport' && <section className={styles.methodPanel}>
+        <div><p className={styles.eyebrow}>Открытая методика · редакция 2</p><h2>Паспорт расчёта</h2><p>Положения рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом исторических правил часового пояса.</p><Link href="/services/natal/methodology" className={styles.methodologyLink}>Полная методика и формат цитирования <span>→</span></Link></div>
+        <dl><div><dt>Редакция расчёта</dt><dd>{chart.calculationMetadata?.version || 'Не указана для этой карты'}</dd></div><div><dt>Зодиак</dt><dd>Тропический</dd></div><div><dt>Перспектива</dt><dd>Геоцентрическая · видимые положения</dd></div><div><dt>Система домов</dt><dd>Плацидус</dd></div><div><dt>Лунный узел</dt><dd>{chart.calculationMetadata?.lunar_node || 'Средний узел'}</dd></div><div><dt>Часовой пояс</dt><dd>{chart.calculationMetadata?.birth_timezone || 'Уточняется для сохранённой карты'}</dd></div><div><dt>База часовых поясов</dt><dd>{chart.calculationMetadata?.timezone_database_version || '—'}</dd></div><div><dt>Момент UTC</dt><dd>{chart.calculationMetadata?.birth_datetime_utc ? new Date(chart.calculationMetadata.birth_datetime_utc).toISOString().replace('T', ' ').slice(0, 19) : '—'}</dd></div><div><dt>Координаты</dt><dd>{chart.calculationMetadata?.coordinates ? `${chart.calculationMetadata.coordinates.latitude.toFixed(4)}, ${chart.calculationMetadata.coordinates.longitude.toFixed(4)}` : '—'}</dd></div><div><dt>Движок</dt><dd>{chart.calculationMetadata?.engine || 'Kerykeion'} {chart.calculationMetadata?.engine_version || ''}</dd></div><div><dt>Эфемериды</dt><dd>{chart.calculationMetadata?.ephemeris || 'Swiss Ephemeris'} {chart.calculationMetadata?.ephemeris_version || ''}</dd></div></dl>
+      </section>}
+      <p className={styles.disclaimer}>Расчётные положения отделены от символического толкования. Астрология — инструмент самонаблюдения, не диагноз и не гарантия события.</p>
+    </section>}
 
     <footer className={styles.footer}><span>МИРАСТРОС · ЛИЧНЫЙ НЕБЕСНЫЙ АТЛАС</span><Link href="/history">Моя история →</Link><Link href="/services">Все направления</Link></footer>
   </main>;
