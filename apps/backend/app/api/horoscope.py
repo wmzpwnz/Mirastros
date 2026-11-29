@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, Any
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import json
 import logging
 
@@ -71,15 +71,15 @@ def _build_horoscope_response_data(
         "prediction": normalized["prediction"],
         "plain_text": normalized["plain_text"],
         "rich_text": normalized["rich_text"],
-        "lucky_numbers": lucky_numbers,
-        "lucky_colors": normalized["lucky_colors"],
-        "compatibility_signs": compatibility_signs,
+        "lucky_numbers": None,
+        "lucky_colors": None,
+        "compatibility_signs": None,
         "advice": normalized["advice"],
         "is_personalized": is_personalized,
         "transit_data": transit_data,
-        "ratings": ratings,
-        "explanations": explanations,
-        "best_time_windows": horoscope_service.get_best_time_windows(sign, period),
+        "ratings": None,
+        "explanations": None,
+        "best_time_windows": [],
         "period_range_label": horoscope_service.get_period_range_label(period, target_date),
         "language": normalized["language"],
         "clarify_available": clarify_available,
@@ -87,21 +87,11 @@ def _build_horoscope_response_data(
     }
 
 
-# Editorial prompts for the daily reading. The phase and illumination come
-# from the same ephemeris as the calendar, for the requested calendar date.
-_SIGN_FOCUS = {
-    "aries": "Выберите дело, которому сегодня нужен первый шаг.",
-    "taurus": "Освободите место для того, что даёт вам опору.",
-    "gemini": "Вернитесь к разговору, в котором остался открытый вопрос.",
-    "cancer": "Подумайте, что сделало бы ваш дом уютнее сегодня.",
-    "leo": "Найдите время для замысла, которым хочется поделиться.",
-    "virgo": "Выберите одну деталь, которая упростит весь день.",
-    "libra": "Оставьте место и для своих планов, и для встречи.",
-    "scorpio": "Запишите мысль, к которой вы возвращались в последнее время.",
-    "sagittarius": "Попробуйте посмотреть на знакомую задачу с другой стороны.",
-    "capricorn": "Разделите далёкую цель на шаг, доступный уже сегодня.",
-    "aquarius": "Обсудите свежую идею с человеком, которому доверяете.",
-    "pisces": "Сохраните образ или мелодию, которые привлекли ваше внимание.",
+_SIGN_NAMES_RU = {
+    "aries": "Овна", "taurus": "Тельца", "gemini": "Близнецов",
+    "cancer": "Рака", "leo": "Льва", "virgo": "Девы",
+    "libra": "Весов", "scorpio": "Скорпиона", "sagittarius": "Стрельца",
+    "capricorn": "Козерога", "aquarius": "Водолея", "pisces": "Рыб",
 }
 
 
@@ -112,246 +102,111 @@ async def get_daily_horoscope(
     current_user: Optional[User] = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Get daily horoscope for a zodiac sign
-    
-    Available to all users (Freemium: 1 per day, Premium/Platinum: unlimited).
-    Caches general horoscopes in Redis for 24 hours.
-    """
+    """Return the public, reproducible Sun-sign daily reading, edition 1."""
     try:
-        if target_date is None:
-            target_date = date.today()
-        
-        # Check if personalized horoscope requested (requires Premium/Platinum)
-        is_personalized = False
-        natal_chart = None
-        
-        if current_user:
-            # Check subscription tier for personalization
-            if current_user.subscription_tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM]:
-                # Try to get natal chart for personalization
-                natal_chart = await natal_chart_service.get_natal_chart(db, str(current_user.id))
-                if natal_chart:
-                    is_personalized = True
-        
-        # Try Redis cache first (only for general horoscopes)
-        if not current_user:
-            cache_key = f"horoscope:daily:v2:{sign.value}:{target_date.isoformat()}"
-            cached = await redis_client.get_cached(cache_key)
-            
-            if cached:
-                logger.info(f"Returning cached daily horoscope for {sign.value}")
-                return HoroscopeResponse(**cached)
-        
-        # Check database cache
-        user_id = str(current_user.id) if (current_user and is_personalized) else None
-        db_horoscope = await horoscope_service.get_cached_horoscope(
-            db=db,
-            sign=sign.value,
-            period="daily",
-            target_date=target_date,
-            user_id=user_id
-        )
-        
-        if db_horoscope:
-            logger.info(f"Returning database cached horoscope for {sign.value}")
-            
-            # Calculate current transits for ratings calculation
-            current_transits = horoscope_service.calculate_current_transits(target_date)
-            
-            # Calculate ratings for cached horoscope if Premium/Platinum
-            ratings = None
-            if current_user and current_user.subscription_tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM]:
-                try:
-                    cached_transits = db_horoscope.transit_data.get("current_transits", current_transits) if db_horoscope.transit_data else current_transits
-                    ratings = horoscope_service.calculate_life_area_ratings(
-                        zodiac_sign=sign.value,
-                        transits=cached_transits,
-                        natal_chart=natal_chart if is_personalized else None,
-                        target_date=target_date
-                    )
-                except Exception as e:
-                    logger.warning(f"Failed to calculate ratings for cached horoscope: {str(e)}")
-            
-            clarify_available = bool(current_user and current_user.subscription_tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM])
-            
-            response_data = _build_horoscope_response_data(
-                sign=db_horoscope.zodiac_sign,
-                period=_period_value(db_horoscope.period),
-                target_date=db_horoscope.date or target_date,
-                prediction=db_horoscope.prediction,
-                lucky_numbers=db_horoscope.lucky_numbers,
-                lucky_colors=db_horoscope.lucky_colors,
-                compatibility_signs=db_horoscope.compatibility_signs,
-                advice=db_horoscope.advice,
-                is_personalized=db_horoscope.is_personalized == "true",
-                transit_data=db_horoscope.transit_data,
-                ratings=ratings,
-                clarify_available=clarify_available,
-                horoscope_id=str(db_horoscope.id),
-            )
-            
-            # Cache in Redis if general horoscope
-            if not current_user:
-                await redis_client.set_cached(cache_key, response_data, ttl=86400)  # 24 hours
-            
-            return HoroscopeResponse(**response_data)
-        
-        # Generate new horoscope
-        logger.info(f"Generating new daily horoscope for {sign.value}")
-        
-        # Calculate transits
-        transits = horoscope_service.calculate_current_transits(target_date)
-        transit_data = None
-        
-        if is_personalized and natal_chart:
-            transit_data = horoscope_service.calculate_personalized_transits(natal_chart, target_date)
-            transits = transit_data.get("current_transits", transits)
-        
-        if get_settings().AI_RESULT_EXPLANATIONS_ONLY:
-            moon = lunar_service.calculate_lunar_phase(target_date, include_next_events=False)
-            focus = _SIGN_FOCUS[sign.value]
-            sky = f"Лунный диск освещён на {moon['illumination']:g}%."
-            if is_personalized:
-                house = (natal_chart.planets.get("moon") or {}).get("house")
-                if house:
-                    sky += f" В вашей натальной карте Луна занимает дом {house}."
-            prediction = f"{focus} {sky}\n\n{moon['description_fallback_ru']}"
-        else:
-            # Get RAG context
-            context = await rag_service.get_context(
-                db=db,
-                query=f"daily horoscope {sign.value} astrology prediction",
-                category="astrology"
-            )
+        target_date = target_date or datetime.now(timezone.utc).date()
+        cache_key = f"horoscope:daily:v4:{sign.value}:{target_date.isoformat()}"
+        cached = await redis_client.get_cached(cache_key)
+        if cached:
+            return HoroscopeResponse(**cached)
 
-            # Generate horoscope prompt
-            prompt = horoscope_service.generate_horoscope_prompt(
+        cached_horoscope = await horoscope_service.get_cached_horoscope(
+            db=db, sign=sign.value, period="daily", target_date=target_date, user_id=None
+        )
+        if cached_horoscope and (cached_horoscope.transit_data or {}).get("method_version") == "mirastros-solar-daily-1":
+            transits = horoscope_service.calculate_current_transits(target_date)
+            transit_data = dict(cached_horoscope.transit_data or {})
+            transit_data["current_transits"] = transits
+            response_data = _build_horoscope_response_data(
                 sign=sign.value,
                 period="daily",
                 target_date=target_date,
-                transits=transits,
-                natal_chart=natal_chart if is_personalized else None
+                prediction=cached_horoscope.prediction,
+                lucky_numbers=None,
+                lucky_colors=None,
+                compatibility_signs=None,
+                advice=cached_horoscope.advice,
+                is_personalized=False,
+                transit_data=transit_data,
+                ratings=None,
+                clarify_available=False,
+                horoscope_id=str(cached_horoscope.id),
             )
+            await redis_client.set_cached(cache_key, response_data, ttl=86400)
+            return HoroscopeResponse(**response_data)
 
-            # Generate with LLM
-            prediction = await llm_service.generate(
-                prompt=prompt,
-                context=context,
-                max_tokens=512,
-                temperature=0.7
-            )
-
-        # Generate additional data
-        # Try to get user's birth date and numerology for personalized lucky numbers
-        user_birth_date = None
-        user_life_path = None
-        
-        if is_personalized and current_user and current_user.birth_date:
-            user_birth_date = current_user.birth_date
-            # Try to get Life Path Number from numerology calculation if available
-            try:
-                from app.models.numerology_calculation import NumerologyCalculation
-                from sqlalchemy import select
-                result = await db.execute(
-                    select(NumerologyCalculation)
-                    .where(NumerologyCalculation.user_id == current_user.id)
-                    .order_by(NumerologyCalculation.updated_at.desc())
-                    .limit(1)
-                )
-                numerology_calc = result.scalar_one_or_none()
-                if numerology_calc:
-                    user_life_path = numerology_calc.life_path_number
-            except Exception as e:
-                logger.debug(f"Could not fetch numerology calculation: {e}")
-        
-        lucky_numbers = horoscope_service.generate_lucky_numbers(
-            sign.value, 
-            target_date,
-            user_birth_date=user_birth_date,
-            user_life_path=user_life_path
+        transits = horoscope_service.calculate_current_transits(target_date)
+        basis = horoscope_service.build_solar_sign_daily_reading(sign.value, transits)
+        moon = (transits.get("planets") or {}).get("moon") or {}
+        moon_sign = str(moon.get("sign") or "").lower()
+        moon_name = _SIGN_NAMES_RU.get(moon_sign, "неизвестен")
+        moon_degree = float(moon.get("degree") or 0)
+        house_label = f"{basis['house']}-й дом" if basis["house"] else "солнечную карту"
+        prediction = (
+            f"На снимке неба в 12:00 UTC Луна находится в знаке {moon_name} на {moon_degree:.1f}°. "
+            f"В солнечной карте {sign.value} она проходит через {house_label}, связывая символическую "
+            f"тему дня с областью {basis['theme'] or 'повседневного внимания'}."
         )
-        lucky_colors = horoscope_service.generate_lucky_colors(sign.value)
-        compatibility_signs = horoscope_service.get_compatible_signs(sign.value)
-        
-        # Extract advice (last paragraph of prediction)
-        advice_parts = prediction.strip().split('\n\n')
-        advice = advice_parts[-1] if len(advice_parts) > 1 else "Слушайте интуицию и действуйте последовательно."
-
-        normalized_content = horoscope_service.validate_and_normalize_horoscope_content(
+        advice = basis["practice"]
+        transit_data = {
+            "method_version": "mirastros-solar-daily-1",
+            "current_transits": transits,
+            "interpretation_basis": {
+                "zodiac": "tropical",
+                "perspective": "geocentric",
+                "house_system": "whole_sign_solar",
+                "reference_time_utc": "12:00",
+                "trigger": "transiting_moon",
+                "trigger_sign": moon_sign,
+                "solar_house": basis["house"],
+                "theme": basis["theme"],
+                "reflection_question": basis["question"],
+            },
+        }
+        normalized = horoscope_service.validate_and_normalize_horoscope_content(
             sign=sign.value,
             period="daily",
             target_date=target_date,
             prediction=prediction,
             advice=advice,
-            lucky_colors=lucky_colors,
+            lucky_colors=None,
         )
-        transit_data = {
-            **(transit_data or {}),
-            "plain_text": normalized_content["plain_text"],
-            "rich_text": normalized_content["rich_text"],
-            "language": "ru",
-        }
-        
-        # Calculate life area ratings for Premium/Platinum users
-        ratings = None
-        if current_user and current_user.subscription_tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM]:
-            try:
-                ratings = horoscope_service.calculate_life_area_ratings(
-                    zodiac_sign=sign.value,
-                    transits=transits,
-                    natal_chart=natal_chart if is_personalized else None,
-                    target_date=target_date
-                )
-            except Exception as e:
-                logger.warning(f"Failed to calculate ratings: {str(e)}")
-        
-        # Save to database
-        db_horoscope = await horoscope_service.save_horoscope(
+        stored = await horoscope_service.save_horoscope(
             db=db,
             sign=sign.value,
             period="daily",
             target_date=target_date,
-            prediction=normalized_content["prediction"],
-            lucky_numbers=lucky_numbers,
-            lucky_colors=normalized_content["lucky_colors"],
-            compatibility_signs=compatibility_signs,
-            advice=normalized_content["advice"],
-            user_id=user_id,
-            is_personalized=is_personalized,
-            transit_data=transit_data
+            prediction=normalized["prediction"],
+            lucky_numbers=None,
+            lucky_colors=None,
+            compatibility_signs=None,
+            advice=normalized["advice"],
+            user_id=None,
+            is_personalized=False,
+            transit_data=transit_data,
         )
-        
-        # Check if user has Premium/Platinum for clarify feature
-        clarify_available = bool(current_user and current_user.subscription_tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM])
-        
         response_data = _build_horoscope_response_data(
-            sign=db_horoscope.zodiac_sign,
-            period=_period_value(db_horoscope.period),
-            target_date=db_horoscope.date or target_date,
-            prediction=db_horoscope.prediction,
-            lucky_numbers=db_horoscope.lucky_numbers,
-            lucky_colors=db_horoscope.lucky_colors,
-            compatibility_signs=db_horoscope.compatibility_signs,
-            advice=db_horoscope.advice,
-            is_personalized=db_horoscope.is_personalized == "true",
-            transit_data=db_horoscope.transit_data,
-            ratings=ratings,
-            clarify_available=clarify_available,
-            horoscope_id=str(db_horoscope.id),
+            sign=sign.value,
+            period="daily",
+            target_date=target_date,
+            prediction=stored.prediction,
+            lucky_numbers=None,
+            lucky_colors=None,
+            compatibility_signs=None,
+            advice=stored.advice,
+            is_personalized=False,
+            transit_data=transit_data,
+            ratings=None,
+            clarify_available=False,
+            horoscope_id=str(stored.id),
         )
-
-        # Cache in Redis if general horoscope
-        if not current_user:
-            await redis_client.set_cached(cache_key, response_data, ttl=86400)  # 24 hours
-
+        await redis_client.set_cached(cache_key, response_data, ttl=86400)
         return HoroscopeResponse(**response_data)
-        
     except Exception as e:
-        logger.error(f"Error generating daily horoscope: {str(e)}")
+        logger.error("Error generating daily horoscope: %s", str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to generate horoscope"
+            detail="Failed to generate horoscope",
         )
 
 
