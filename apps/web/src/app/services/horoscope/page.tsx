@@ -1,300 +1,175 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '../../../services/api';
 import type { Horoscope, User } from '../../../types';
-import { LifeAreaRatings } from '../../../components/LifeAreaRatings';
+import styles from './horoscope.module.css';
 
 type Period = 'daily' | 'weekly' | 'monthly';
+type TransitPlanet = { sign?: string; degree?: number };
+type TransitSnapshot = { date?: string; snapshot_time_utc?: string; planets?: Record<string, TransitPlanet> };
+type HoroscopeBasis = { solar_house?: number; theme?: string; reflection_question?: string; reference_time_utc?: string };
 
 const PERIODS: Array<{ id: Period; name: string }> = [
   { id: 'daily', name: 'Сегодня' },
   { id: 'weekly', name: 'Неделя' },
   { id: 'monthly', name: 'Месяц' },
 ];
-
 const ZODIAC_SIGNS = [
-  { id: 'aries', name: 'Овен', symbol: '♈', dates: '21 марта - 19 апреля' },
-  { id: 'taurus', name: 'Телец', symbol: '♉', dates: '20 апреля - 20 мая' },
-  { id: 'gemini', name: 'Близнецы', symbol: '♊', dates: '21 мая - 20 июня' },
-  { id: 'cancer', name: 'Рак', symbol: '♋', dates: '21 июня - 22 июля' },
-  { id: 'leo', name: 'Лев', symbol: '♌', dates: '23 июля - 22 августа' },
-  { id: 'virgo', name: 'Дева', symbol: '♍', dates: '23 августа - 22 сентября' },
-  { id: 'libra', name: 'Весы', symbol: '♎', dates: '23 сентября - 22 октября' },
-  { id: 'scorpio', name: 'Скорпион', symbol: '♏', dates: '23 октября - 21 ноября' },
-  { id: 'sagittarius', name: 'Стрелец', symbol: '♐', dates: '22 ноября - 21 декабря' },
-  { id: 'capricorn', name: 'Козерог', symbol: '♑', dates: '22 декабря - 19 января' },
-  { id: 'aquarius', name: 'Водолей', symbol: '♒', dates: '20 января - 18 февраля' },
-  { id: 'pisces', name: 'Рыбы', symbol: '♓', dates: '19 февраля - 20 марта' },
+  { id: 'aries', name: 'Овен', symbol: '♈' }, { id: 'taurus', name: 'Телец', symbol: '♉' },
+  { id: 'gemini', name: 'Близнецы', symbol: '♊' }, { id: 'cancer', name: 'Рак', symbol: '♋' },
+  { id: 'leo', name: 'Лев', symbol: '♌' }, { id: 'virgo', name: 'Дева', symbol: '♍' },
+  { id: 'libra', name: 'Весы', symbol: '♎' }, { id: 'scorpio', name: 'Скорпион', symbol: '♏' },
+  { id: 'sagittarius', name: 'Стрелец', symbol: '♐' }, { id: 'capricorn', name: 'Козерог', symbol: '♑' },
+  { id: 'aquarius', name: 'Водолей', symbol: '♒' }, { id: 'pisces', name: 'Рыбы', symbol: '♓' },
 ];
-
-const isValidPeriod = (value: string | null): value is Period =>
-  value === 'daily' || value === 'weekly' || value === 'monthly';
-
-const isValidSign = (value: string | null): value is string =>
-  !!value && ZODIAC_SIGNS.some((sign) => sign.id === value);
+const PLANET_NAMES: Record<string, string> = {
+  sun: 'Солнце', moon: 'Луна', mercury: 'Меркурий', venus: 'Венера', mars: 'Марс',
+  jupiter: 'Юпитер', saturn: 'Сатурн', uranus: 'Уран', neptune: 'Нептун', pluto: 'Плутон',
+};
+const SIGN_NAMES: Record<string, string> = Object.fromEntries(ZODIAC_SIGNS.map(sign => [sign.id, sign.name]));
+const localizedSign = (value?: string) => value ? SIGN_NAMES[value.toLowerCase()] || value : '—';
+const PERIOD_RANGE = (period: string) => period === 'weekly' || period === 'monthly';
+const isValidSign = (value: string | null): boolean => !!value && ZODIAC_SIGNS.some(sign => sign.id === value);
 
 export default function HoroscopePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [user, setUser] = useState<User | null>(null);
   const requestedSign = searchParams.get('sign');
-  const dateParam = searchParams.get('date') || '';
-  const requestedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : undefined;
+  const requestedDate = searchParams.get('date') || undefined;
+  const [user, setUser] = useState<User | null>(null);
   const [selectedSign, setSelectedSign] = useState(isValidSign(requestedSign) ? requestedSign! : 'aries');
   const [period, setPeriod] = useState<Period>('daily');
-  const [horoscopes, setHoroscopes] = useState<Record<Period, Horoscope | null>>({
-    daily: null,
-    weekly: null,
-    monthly: null,
-  });
-  const [loading, setLoading] = useState(false);
-  const [ratingsLoading, setRatingsLoading] = useState(false);
-
+  const [horoscopes, setHoroscopes] = useState<Record<Period, Horoscope | null>>({ daily: null, weekly: null, monthly: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [showBasis, setShowBasis] = useState(false);
+  const [showAllTransits, setShowAllTransits] = useState(false);
   const isPremium = user?.subscriptionTier === 'premium' || user?.subscriptionTier === 'platinum';
-
-  const selectedZodiac = useMemo(
-    () => ZODIAC_SIGNS.find((sign) => sign.id === selectedSign) || ZODIAC_SIGNS[0],
-    [selectedSign]
-  );
-
-  useEffect(() => {
-    const qSign = searchParams.get('sign');
-    const qPeriod = searchParams.get('period');
-    if (isValidSign(qSign)) setSelectedSign(qSign);
-    if (isValidPeriod(qPeriod)) setPeriod(qPeriod);
-  }, [searchParams]);
+  const selectedZodiac = useMemo(() => ZODIAC_SIGNS.find(sign => sign.id === selectedSign) || ZODIAC_SIGNS[0], [selectedSign]);
+  const activeHoroscope = horoscopes[period];
+  const transitData = activeHoroscope?.transit_data as { current_transits?: TransitSnapshot; interpretation_basis?: HoroscopeBasis } | undefined;
+  const snapshot = transitData?.current_transits;
+  const basis = transitData?.interpretation_basis;
+  const planetEntries = Object.entries(snapshot?.planets || {});
+  const visiblePlanets = showAllTransits ? planetEntries : planetEntries.slice(0, 4);
 
   useEffect(() => {
-    let active = true;
-    const loadUser = async () => {
-      try {
-        const current = await api.getCurrentUser();
-        if (!active) return;
-        setUser(current);
-        if (current.zodiacSign && !isValidSign(requestedSign)) {
-          const normalized = current.zodiacSign.toLowerCase();
-          if (isValidSign(normalized)) setSelectedSign(normalized);
-        }
-      } catch {
-        if (active) setUser(null);
+    if (isValidSign(requestedSign)) setSelectedSign(requestedSign!);
+    const requestedPeriod = searchParams.get('period');
+    if (requestedPeriod === 'weekly' || requestedPeriod === 'monthly' || requestedPeriod === 'daily') setPeriod(requestedPeriod);
+  }, [requestedSign, searchParams]);
+
+  useEffect(() => {
+    let live = true;
+    void api.getCurrentUser().then(current => {
+      if (!live) return;
+      setUser(current);
+      if (!isValidSign(requestedSign) && current?.zodiacSign && isValidSign(current.zodiacSign.toLowerCase())) {
+        setSelectedSign(current.zodiacSign.toLowerCase());
       }
-    };
-    loadUser();
-    return () => { active = false; };
+    }).catch(() => { if (live) setUser(null); });
+    return () => { live = false; };
   }, [requestedSign]);
 
   useEffect(() => {
-    const allowedPeriod = !isPremium && period !== 'daily' ? 'daily' : period;
-    if (allowedPeriod !== period) {
+    const locked = !isPremium && period !== 'daily';
+    if (locked) {
       setPeriod('daily');
-      console.info('[metrics] horoscope_paywall_shown', { source: 'horoscope_page' });
       return;
     }
-
-    let active = true;
-    const load = async () => {
-      setLoading(true);
-      setRatingsLoading(true);
-      try {
-        const result = await api.getHoroscope(selectedSign, allowedPeriod, allowedPeriod === 'daily' ? requestedDate : undefined);
-        if (!active) return;
-        setHoroscopes((prev) => ({ ...prev, [allowedPeriod]: result }));
-      } catch (error) {
-        if (active) setHoroscopes(prev => ({ ...prev, [allowedPeriod]: null }));
-        console.error('Failed to load horoscope:', error);
-      } finally {
-        if (active) { setLoading(false); setRatingsLoading(false); }
-      }
-    };
-    load();
-    return () => { active = false; };
+    let live = true;
+    setLoading(true);
+    setError('');
+    void api.getHoroscope(selectedSign, period, period === 'daily' ? requestedDate : undefined)
+      .then(result => { if (live) setHoroscopes(previous => ({ ...previous, [period]: result })); })
+      .catch(() => { if (live) { setHoroscopes(previous => ({ ...previous, [period]: null })); setError('Не удалось получить прогноз. Попробуйте обновить страницу.'); } })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
   }, [selectedSign, period, isPremium, requestedDate]);
 
-  const activeHoroscope = horoscopes[period];
+  const dateLabel = activeHoroscope?.periodRangeLabel || (requestedDate || new Date().toISOString().slice(0, 10));
+  const isExperimentalPeriod = PERIOD_RANGE(period);
 
-  return (
-    <div
-      className="min-h-screen py-8 px-4"
-      style={{
-        background:
-          'radial-gradient(circle at 20% 15%, rgba(212,175,55,0.17) 0%, rgba(0,0,0,0) 35%), radial-gradient(circle at 90% 80%, rgba(245,158,11,0.14) 0%, rgba(0,0,0,0) 45%), linear-gradient(160deg, #050505 0%, #0f172a 45%, #070b14 100%)',
-      }}
-    >
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <Link
-            href="/dashboard"
-            className="inline-block text-mirastros-gold hover:text-mirastros-gold/80 mb-3 transition"
-          >
-            ← Назад к панели
-          </Link>
-          <h1 className="font-cinzel text-4xl font-bold text-white mb-2 drop-shadow-[0_0_12px_rgba(212,175,55,0.35)]">
-            Персональный гороскоп
-          </h1>
-          <p className="text-silver/80">
-            Полный прогноз по периодам с рейтингами, пояснениями и лучшими временными окнами.
-          </p>
-        </div>
+  return <main className={styles.page}>
+    <header className={styles.topbar}>
+      <Link href="/dashboard" className={styles.back}>← <span>Главная</span></Link>
+      <Link href="/dashboard" className={styles.brand} aria-label="Mirastros"><span className={styles.brandSeal}>✧</span><span>MIRASTROS</span></Link>
+      <Link href="/services/horoscope/methodology" className={styles.methodLink}>Методика <span>↗</span></Link>
+    </header>
 
-        <div className="mb-8 grid grid-cols-3 gap-3">
-          {PERIODS.map((item) => {
-            const locked = !isPremium && item.id !== 'daily';
-            const active = period === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  if (locked) {
-                    console.info('[metrics] horoscope_paywall_shown', { source: 'horoscope_tabs', period: item.id });
-                    return;
-                  }
-                  setPeriod(item.id);
-                  console.info('[metrics] horoscope_period_opened', { period: item.id });
-                }}
-                className={`px-4 py-3 rounded-xl font-semibold transition border ${
-                  active
-                    ? 'bg-mirastros-gold/20 border-mirastros-gold text-white'
-                    : 'bg-black/30 border-white/10 text-silver/80 hover:border-white/30'
-                } ${locked ? 'opacity-50 cursor-not-allowed' : ''}`}
-              >
-                {item.name} {locked ? '🔒' : ''}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mb-8">
-          <h2 className="font-cinzel text-xl font-bold text-white mb-4">Выберите знак</h2>
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {ZODIAC_SIGNS.map((sign) => (
-              <button
-                key={sign.id}
-                onClick={() => setSelectedSign(sign.id)}
-                className={`p-3 rounded-xl border transition ${
-                  selectedSign === sign.id
-                    ? 'bg-mirastros-gold/15 border-mirastros-gold/70 shadow-[0_0_18px_rgba(212,175,55,0.2)]'
-                    : 'bg-black/20 border-white/10 hover:border-white/30'
-                }`}
-              >
-                <div className="text-3xl mb-1">{sign.symbol}</div>
-                <p className="text-white text-sm font-semibold">{sign.name}</p>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="text-center py-16">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-mirastros-gold mx-auto mb-3" />
-            <p className="text-silver/70">Загрузка гороскопа...</p>
-          </div>
-        ) : activeHoroscope ? (
-          <div className="rounded-2xl border border-mirastros-gold/20 bg-black/35 backdrop-blur-md p-6 sm:p-8 shadow-[0_0_40px_rgba(212,175,55,0.12)]">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-6 border-b border-white/10">
-              <div className="flex items-center gap-4">
-                <div className="text-5xl">{selectedZodiac.symbol}</div>
-                <div>
-                  <h2 className="font-cinzel text-3xl text-white font-bold">{selectedZodiac.name}</h2>
-                  <p className="text-silver/70 text-sm">{selectedZodiac.dates}</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs uppercase tracking-widest text-silver/60">Период</div>
-                <div className="text-mirastros-gold font-semibold">
-                  {activeHoroscope.periodRangeLabel || PERIODS.find((p) => p.id === period)?.name}
-                </div>
-                <div className="text-[11px] text-silver/50">
-                  {activeHoroscope.is_personalized ? 'Персонализирован' : 'Базовый прогноз'} · RU
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h3 className="text-white font-semibold mb-3">Прогноз</h3>
-              <p className="text-silver/90 leading-relaxed whitespace-pre-wrap">
-                {activeHoroscope.plainText || activeHoroscope.prediction}
-              </p>
-            </div>
-
-            {activeHoroscope.ratings && (
-              <div className="mb-6">
-                <h3 className="text-white font-semibold mb-3">Рейтинги периода</h3>
-                <LifeAreaRatings
-                  ratings={activeHoroscope.ratings}
-                  explanations={activeHoroscope.explanations}
-                  loading={ratingsLoading}
-                />
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <h4 className="text-white font-semibold mb-2">Счастливые числа</h4>
-                <div className="flex gap-2 flex-wrap">
-                  {(activeHoroscope.luckyNumbers || []).map((num, index) => (
-                    <span key={index} className="mira-chip-gold text-[9px] sm:text-[10px]">{num}</span>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <h4 className="text-white font-semibold mb-2">Счастливые цвета</h4>
-                <div className="flex gap-2 flex-wrap">
-                  {(activeHoroscope.luckyColors || []).map((color, index) => (
-                    <span key={index} className="mira-chip-neutral text-[9px] sm:text-[10px]">{color}</span>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <h4 className="text-white font-semibold mb-2">Совместимость</h4>
-                <div className="flex gap-2 flex-wrap">
-                  {(activeHoroscope.compatibility || []).map((compat, index) => (
-                    <span key={index} className="px-2 py-1 rounded-md bg-black/30 border border-white/10 text-silver/85 text-sm">
-                      {compat}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <h4 className="text-white font-semibold mb-2">Лучшие часы</h4>
-                <div className="flex gap-2 flex-wrap">
-                  {(activeHoroscope.bestTimeWindows || []).map((time, index) => (
-                    <span key={index} className="px-2 py-1 rounded-md bg-mirastros-gold/15 border border-mirastros-gold/30 text-mirastros-gold text-sm">
-                      {time}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-mirastros-gold/20 bg-mirastros-gold/5 p-4 mb-6">
-              <h4 className="text-white font-semibold mb-2">Совет</h4>
-              <p className="text-silver/85">{activeHoroscope.advice}</p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="flex-1 px-4 py-3 rounded-xl border border-white/20 text-white hover:border-white/40 transition"
-              >
-                На панель
-              </button>
-              <button
-                onClick={() => router.push('/dashboard')}
-                className="flex-1 px-4 py-3 rounded-xl bg-mirastros-gold text-black font-semibold hover:bg-mirastros-gold/90 transition"
-              >
-                Уточнить у Mirastros
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-white/10 bg-black/20 p-8 text-silver/70 text-center">
-            Не удалось загрузить гороскоп. Обновите страницу.
-          </div>
-        )}
+    <section className={styles.dashboard} aria-label="Гороскоп Mirastros">
+      <div className={styles.headingRow}>
+          <div><p className={styles.eyebrow}>ЗАПИСЬ НЕБА · {dateLabel}</p><h1>Гороскоп <em>{period === 'daily' ? 'дня' : period === 'weekly' ? 'недели' : 'месяца'}</em></h1></div>
+        <div className={styles.edition}><span className={styles.editionDot} />Тропический зодиак<span>Редакция 1.0</span></div>
       </div>
-    </div>
-  );
+
+      <nav className={styles.periods} aria-label="Период прогноза">
+        {PERIODS.map(item => {
+          const locked = !isPremium && item.id !== 'daily';
+          return <button key={item.id} type="button" aria-current={period === item.id ? 'page' : undefined}
+            className={`${styles.period} ${period === item.id ? styles.periodActive : ''} ${locked ? styles.periodLocked : ''}`}
+            onClick={() => locked ? router.push('/subscription') : setPeriod(item.id)}>
+            {item.name}{locked && <span aria-hidden="true"> ◈</span>}
+          </button>;
+        })}
+      </nav>
+
+      <div className={`${styles.hero} ${isExperimentalPeriod ? styles.experimental : ''}`}>
+        <div className={styles.heroArt} aria-hidden="true">
+          <span className={styles.orbit} /><span className={styles.orbitInner} />
+          <img key={selectedSign} src={`/zodiac/${selectedSign}.png`} alt="" className={styles.signArt} />
+        </div>
+        <div className={styles.heroFrame} aria-hidden="true"><i /><i /><i /><i /></div>
+        <div className={styles.heroCopy}>
+          <p className={styles.heroKicker}>{isExperimentalPeriod ? 'ЭКСПЕРИМЕНТАЛЬНЫЙ ПЕРИОД' : 'СОЛНЕЧНЫЙ ЗНАК · ОБЩИЙ ПРОГНОЗ'}</p>
+          <div className={styles.signTitle}><span className={styles.signGlyph}>{selectedZodiac.symbol}</span><h2>{selectedZodiac.name}</h2></div>
+          <div className={styles.heroRule}><span>✧</span></div>
+          <p className={styles.contentLabel}>{isExperimentalPeriod ? 'Периодическая интерпретация' : 'Символическая тема дня'}</p>
+          {loading ? <div className={styles.loading}><span />Сверяем небесные координаты…</div> : error ? <p className={styles.error} role="alert">{error}</p> : activeHoroscope ? <>
+            <p className={styles.prediction}>{activeHoroscope.plainText || activeHoroscope.prediction}</p>
+            {!isExperimentalPeriod && activeHoroscope.advice && <p className={styles.practice}><span>ШАГ ДЛЯ СЕБЯ</span>{activeHoroscope.advice}</p>}
+            {!isExperimentalPeriod && basis?.reflection_question && <p className={styles.question}><span>ВОПРОС ДНЯ</span>{basis.reflection_question}</p>}
+          </> : null}
+          <button type="button" className={styles.basisToggle} aria-expanded={showBasis} onClick={() => setShowBasis(value => !value)}>
+            {showBasis ? 'Скрыть основание' : 'Почему Мирастрос выбрал эту тему?'}<span>{showBasis ? '−' : '+'}</span>
+          </button>
+          {showBasis && <div className={styles.basisPanel}>
+            {isExperimentalPeriod ? <p>Недельный и месячный прогнозы пока используют прежнюю редакционную модель. Они помечены как экспериментальные и не входят в ссылочную методику Mirastros.</p> : <>
+              <p>Расчётный факт: Луна в знаке {localizedSign(snapshot?.planets?.moon?.sign)} в контрольный момент {snapshot?.snapshot_time_utc || '12:00'} UTC.</p>
+              <p>Правило: солнечный знак считается первым целознаковым домом; дом Луны — разность индексов знаков по кругу зодиака плюс один.</p>
+              <p>Это символическая астрологическая интерпретация, не проверенное предсказание события.</p>
+            </>}
+            <Link href="/services/horoscope/methodology">Открытая методика, формула и границы точности →</Link>
+          </div>}
+        </div>
+      </div>
+
+      {!isExperimentalPeriod && <section className={styles.skyPanel} aria-label="Положения планет">
+        <div className={styles.skyHeading}><div><p className={styles.eyebrow}>ЭФЕМЕРИДНЫЙ СНИМОК</p><h2>Планеты в знаках</h2></div><span>12:00 UTC · геоцентрически</span></div>
+        <div className={styles.planetRail}>
+          {visiblePlanets.map(([key, position]) => <div className={styles.planetFact} key={key}>
+            <span className={styles.planetGlyph}>{key === 'sun' ? '☉' : key === 'moon' ? '☾' : '✧'}</span>
+            <span className={styles.planetLabel}>{PLANET_NAMES[key] || key}</span>
+            <strong>{localizedSign(position.sign)}</strong>
+            <small>{Number(position.degree || 0).toFixed(1)}°</small>
+          </div>)}
+          {!planetEntries.length && <p className={styles.noFacts}>Положения планет пока не получены.</p>}
+        </div>
+        {planetEntries.length > 4 && <button className={styles.moreFacts} type="button" onClick={() => setShowAllTransits(value => !value)}>{showAllTransits ? 'Свернуть' : 'Все 10 планет'} <span>{showAllTransits ? '−' : '+'}</span></button>}
+        <p className={styles.skyNote}>Лунная фаза и освещённость находятся в разделе «Лунный календарь» и не смешиваются с гороскопом.</p>
+      </section>}
+
+      <nav className={styles.signPicker} aria-label="Выбрать солнечный знак">
+        {ZODIAC_SIGNS.map(sign => <button type="button" key={sign.id} aria-label={`Гороскоп: ${sign.name}`} aria-pressed={selectedSign === sign.id}
+          className={`${styles.signChoice} ${selectedSign === sign.id ? styles.signChoiceActive : ''}`} onClick={() => setSelectedSign(sign.id)}>
+          <span>{sign.symbol}</span><small>{sign.name}</small>
+        </button>)}
+      </nav>
+
+      <footer className={styles.footer}><span>Мирастрос показывает астрологический символический взгляд, а не гарантированный прогноз.</span><Link href="/services/lunar">Лунный календарь →</Link></footer>
+    </section>
+  </main>;
 }

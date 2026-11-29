@@ -23,6 +23,23 @@ class HoroscopeService:
             "leo", "virgo", "libra", "scorpio",
             "sagittarius", "capricorn", "aquarius", "pisces"
         ]
+
+        # Mirastros Sun-sign method v1: the natal Sun sign is treated as the
+        # first whole-sign house; the transiting Moon is the daily trigger.
+        self.solar_house_themes = {
+            1: ("самоопределения и личной инициативы", "Какой первый шаг сегодня действительно ваш?", "Начните с одного действия, которое зависит от вас."),
+            2: ("личных ресурсов и ценностей", "На что сегодня стоит потратить время и силы?", "Выберите один ресурс, который хотите беречь."),
+            3: ("общения, обучения и ближайших дел", "Какой вопрос лучше прояснить разговором?", "Запишите мысль, которую важно донести ясно."),
+            4: ("дома, корней и внутренней опоры", "Что поможет вам почувствовать больше устойчивости?", "Уделите время месту или привычке, которые дают опору."),
+            5: ("творчества, радости и самовыражения", "Чему сегодня хочется дать место без оценки результата?", "Оставьте немного времени для игры или творчества."),
+            6: ("повседневного ритма и полезных навыков", "Какую небольшую деталь можно упростить?", "Разбейте одну задачу на короткий выполнимый шаг."),
+            7: ("партнёрства и взаимного диалога", "Что важно услышать в ответ, а не только сказать?", "Начните разговор с открытого вопроса."),
+            8: ("доверия, общих ресурсов и перемен", "Где полезно договориться о границах и ответственности?", "Проверьте одно общее обязательство или договорённость."),
+            9: ("обучения, мировоззрения и новых горизонтов", "Какая идея может расширить привычный взгляд?", "Посвятите время одному источнику знаний или новому маршруту."),
+            10: ("долгосрочных целей и видимого вклада", "Какой результат вы хотите приблизить последовательным шагом?", "Выберите действие, которое поддерживает вашу долгую цель."),
+            11: ("дружбы, сообществ и будущих замыслов", "С кем стоит поделиться замыслом?", "Свяжитесь с человеком, с которым можно развить идею."),
+            12: ("тишины, восстановления и внутренней жизни", "Что можно отпустить или отложить ради восстановления?", "Оставьте короткий промежуток без новых задач."),
+        }
         
         # Zodiac sign date ranges (approximate)
         self.sign_dates = {
@@ -281,16 +298,16 @@ class HoroscopeService:
                 tz_str="UTC"
             )
             
+            planet_names = ("sun", "moon", "mercury", "venus", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto")
             transits = {
                 "date": target_date.isoformat(),
+                "snapshot_time_utc": "12:00",
                 "planets": {
-                    "sun": {"sign": subject.sun.sign, "degree": subject.sun.position},
-                    "moon": {"sign": subject.moon.sign, "degree": subject.moon.position},
-                    "mercury": {"sign": subject.mercury.sign, "degree": subject.mercury.position},
-                    "venus": {"sign": subject.venus.sign, "degree": subject.venus.position},
-                    "mars": {"sign": subject.mars.sign, "degree": subject.mars.position},
-                    "jupiter": {"sign": subject.jupiter.sign, "degree": subject.jupiter.position},
-                    "saturn": {"sign": subject.saturn.sign, "degree": subject.saturn.position}
+                    name: {
+                        "sign": getattr(subject, name).sign,
+                        "degree": getattr(subject, name).position,
+                    }
+                    for name in planet_names
                 }
             }
             
@@ -299,6 +316,28 @@ class HoroscopeService:
         except Exception as e:
             logger.error(f"Error calculating transits: {str(e)}")
             return {"date": target_date.isoformat(), "planets": {}}
+
+    def build_solar_sign_daily_reading(self, zodiac_sign: str, transits: Dict[str, Any]) -> Dict[str, Any]:
+        """Build a reproducible Sun-sign reading from the noon-UTC Moon position.
+
+        The interpretation is explicitly a Mirastros convention, not a claim
+        that all astrological schools use this technique.
+        """
+        moon = (transits.get("planets") or {}).get("moon") or {}
+        signs = self.zodiac_signs
+        sign = zodiac_sign.lower()
+        moon_sign = str(moon.get("sign") or "").lower()
+        if sign not in signs or moon_sign not in signs:
+            return {
+                "house": None,
+                "theme": None,
+                "question": "Что сегодня действительно требует вашего внимания?",
+                "practice": "Выберите один небольшой и выполнимый шаг.",
+            }
+
+        house = (signs.index(moon_sign) - signs.index(sign)) % 12 + 1
+        theme, question, practice = self.solar_house_themes[house]
+        return {"house": house, "theme": theme, "question": question, "practice": practice}
     
     def calculate_personalized_transits(
         self,
