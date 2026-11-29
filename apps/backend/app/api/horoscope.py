@@ -95,61 +95,24 @@ _SIGN_NAMES_RU = {
 }
 
 
-@router.get("/daily/{sign}", response_model=HoroscopeResponse)
-async def get_daily_horoscope(
-    sign: ZodiacSign,
-    target_date: Optional[date] = None,
-    current_user: Optional[User] = Depends(get_optional_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Return the public, reproducible Sun-sign daily reading, edition 1."""
-    try:
-        target_date = target_date or datetime.now(timezone.utc).date()
-        cache_key = f"horoscope:daily:v4:{sign.value}:{target_date.isoformat()}"
-        cached = await redis_client.get_cached(cache_key)
-        if cached:
-            return HoroscopeResponse(**cached)
-
-        cached_horoscope = await horoscope_service.get_cached_horoscope(
-            db=db, sign=sign.value, period="daily", target_date=target_date, user_id=None
-        )
-        if cached_horoscope and (cached_horoscope.transit_data or {}).get("method_version") == "mirastros-solar-daily-1":
-            transits = horoscope_service.calculate_current_transits(target_date)
-            transit_data = dict(cached_horoscope.transit_data or {})
-            transit_data["current_transits"] = transits
-            response_data = _build_horoscope_response_data(
-                sign=sign.value,
-                period="daily",
-                target_date=target_date,
-                prediction=cached_horoscope.prediction,
-                lucky_numbers=None,
-                lucky_colors=None,
-                compatibility_signs=None,
-                advice=cached_horoscope.advice,
-                is_personalized=False,
-                transit_data=transit_data,
-                ratings=None,
-                clarify_available=False,
-                horoscope_id=str(cached_horoscope.id),
-            )
-            await redis_client.set_cached(cache_key, response_data, ttl=86400)
-            return HoroscopeResponse(**response_data)
-
-        transits = horoscope_service.calculate_current_transits(target_date)
-        basis = horoscope_service.build_solar_sign_daily_reading(sign.value, transits)
-        moon = (transits.get("planets") or {}).get("moon") or {}
-        moon_sign = str(moon.get("sign") or "").lower()
-        moon_name = _SIGN_NAMES_RU.get(moon_sign, "неизвестен")
-        solar_sign_name = _SIGN_NAMES_RU.get(sign.value, "вашего знака")
-        moon_degree = float(moon.get("degree") or 0)
-        house_label = f"{basis['house']}-й дом" if basis["house"] else "солнечную карту"
-        prediction = (
-            f"На снимке неба в 12:00 UTC Луна находится в знаке {moon_name} на {moon_degree:.1f}°. "
-            f"В солнечной карте {solar_sign_name} она проходит через {house_label}, связывая символическую "
-            f"тему дня с областью {basis['theme'] or 'повседневного внимания'}."
-        )
-        advice = basis["practice"]
-        transit_data = {
+def _build_daily_reading_data(sign: ZodiacSign, transits: dict) -> dict:
+    """Rebuild both the symbolic copy and its basis from the current ephemeris snapshot."""
+    basis = horoscope_service.build_solar_sign_daily_reading(sign.value, transits)
+    moon = (transits.get("planets") or {}).get("moon") or {}
+    moon_sign = str(moon.get("sign") or "").strip().lower()
+    moon_name = _SIGN_NAMES_RU.get(moon_sign, "неизвестен")
+    solar_sign_name = _SIGN_NAMES_RU.get(sign.value, "вашего знака")
+    moon_degree = float(moon.get("degree") or 0)
+    house_label = f"{basis['house']}-й дом" if basis["house"] else "солнечную карту"
+    prediction = (
+        f"На снимке неба в 12:00 UTC Луна находится в знаке {moon_name} на {moon_degree:.1f}°. "
+        f"В солнечной карте {solar_sign_name} она проходит через {house_label}, связывая символическую "
+        f"тему дня с областью {basis['theme'] or 'повседневного внимания'}."
+    )
+    return {
+        "prediction": prediction,
+        "advice": basis["practice"],
+        "transit_data": {
             "method_version": "mirastros-solar-daily-1",
             "current_transits": transits,
             "interpretation_basis": {
@@ -163,7 +126,61 @@ async def get_daily_horoscope(
                 "theme": basis["theme"],
                 "reflection_question": basis["question"],
             },
-        }
+        },
+    }
+
+
+@router.get("/daily/{sign}", response_model=HoroscopeResponse)
+async def get_daily_horoscope(
+    sign: ZodiacSign,
+    target_date: Optional[date] = None,
+    current_user: Optional[User] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return the public, reproducible Sun-sign daily reading, edition 1."""
+    try:
+        target_date = target_date or datetime.now(timezone.utc).date()
+        cache_key = f"horoscope:daily:v5:{sign.value}:{target_date.isoformat()}"
+        cached = await redis_client.get_cached(cache_key)
+        if cached:
+            return HoroscopeResponse(**cached)
+
+        cached_horoscope = await horoscope_service.get_cached_horoscope(
+            db=db, sign=sign.value, period="daily", target_date=target_date, user_id=None
+        )
+        if cached_horoscope and (cached_horoscope.transit_data or {}).get("method_version") == "mirastros-solar-daily-1":
+            transits = horoscope_service.calculate_current_transits(target_date)
+            daily_data = _build_daily_reading_data(sign, transits)
+            # Rebuild old stored copy as well as positions. A method-version match
+            # does not guarantee the stored text used the current sign normalization.
+            cached_horoscope.prediction = daily_data["prediction"]
+            cached_horoscope.advice = daily_data["advice"]
+            cached_horoscope.transit_data = daily_data["transit_data"]
+            await db.commit()
+            await db.refresh(cached_horoscope)
+            response_data = _build_horoscope_response_data(
+                sign=sign.value,
+                period="daily",
+                target_date=target_date,
+                prediction=daily_data["prediction"],
+                lucky_numbers=None,
+                lucky_colors=None,
+                compatibility_signs=None,
+                advice=daily_data["advice"],
+                is_personalized=False,
+                transit_data=daily_data["transit_data"],
+                ratings=None,
+                clarify_available=False,
+                horoscope_id=str(cached_horoscope.id),
+            )
+            await redis_client.set_cached(cache_key, response_data, ttl=86400)
+            return HoroscopeResponse(**response_data)
+
+        transits = horoscope_service.calculate_current_transits(target_date)
+        daily_data = _build_daily_reading_data(sign, transits)
+        prediction = daily_data["prediction"]
+        advice = daily_data["advice"]
+        transit_data = daily_data["transit_data"]
         normalized = horoscope_service.validate_and_normalize_horoscope_content(
             sign=sign.value,
             period="daily",
