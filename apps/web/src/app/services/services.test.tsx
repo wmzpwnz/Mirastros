@@ -27,7 +27,7 @@ describe('Services Page - Property 12: Dashboard Service Links', () => {
       id: 'natal',
       title: 'Натальная карта',
       href: '/services/natal',
-      tier: 'premium',
+      tier: 'freemium',
     },
     {
       id: 'numerology',
@@ -142,8 +142,8 @@ describe('Services Page - Property 12: Dashboard Service Links', () => {
     const premium = expectedServices.filter((s) => s.tier === 'premium');
     const platinum = expectedServices.filter((s) => s.tier === 'platinum');
 
-    expect(freemium).toHaveLength(3);
-    expect(premium).toHaveLength(10);
+    expect(freemium).toHaveLength(4);
+    expect(premium).toHaveLength(9);
     expect(platinum).toHaveLength(5);
   });
 

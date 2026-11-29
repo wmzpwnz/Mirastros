@@ -10,7 +10,6 @@ import { DestinyMatrixBlock } from '../DestinyMatrixBlock';
 import { useHeroDensity } from '../hero/heroDensity';
 import { TopHeaderBlock } from './TopHeaderBlock';
 import { NatalChartBlock } from './NatalChartBlock';
-import { LockedNatalChartBlock } from './LockedNatalChartBlock';
 import { LockedHoroscopeBlock } from './LockedHoroscopeBlock';
 import { ZODIAC_SIGNS } from '../../constants/zodiac';
 import { normalizeBirthDate, formatIsoDate, weekStartIso, monthIso } from '../../utils/date';
@@ -111,33 +110,31 @@ export const PersonalHeroSection: React.FC<PersonalHeroSectionProps> = ({
       // Prepare all promises for parallel execution
       const promises: Promise<void>[] = [];
 
-      // Load natal chart (Premium). Don't gate on profile birth data:
-      // users may already have a calculated chart stored in DB.
-      if (isPremium) {
-        const cacheKey = `natal_${user.id || 'curr'}`;
-        const cached = getCachedData<NatalChart>(cacheKey);
+      // The basic natal chart is available on every tier. Existing stored
+      // charts should load even when profile birth data is incomplete.
+      const natalCacheKey = `natal_${user.id || 'curr'}`;
+      const cachedNatal = getCachedData<NatalChart>(natalCacheKey);
 
-        if (cached) {
-          setNatalChart(cached);
-        } else {
-          promises.push(
-            api
-              .getNatalChart()
-              .then((chart) => {
-                setNatalChart(chart);
-                if (chart) setCachedData(cacheKey, chart);
-              })
-              .catch((err) => {
-                console.error('Failed to load natal chart:', err);
-                showError('Не удалось загрузить натальную карту', {
-                  action: {
-                    label: 'Повторить',
-                    onClick: () => loadData(),
-                  },
-                });
-              })
-          );
-        }
+      if (cachedNatal) {
+        setNatalChart(cachedNatal);
+      } else {
+        promises.push(
+          api
+            .getNatalChart()
+            .then((chart) => {
+              setNatalChart(chart);
+              if (chart) setCachedData(natalCacheKey, chart);
+            })
+            .catch((err) => {
+              console.error('Failed to load natal chart:', err);
+              showError('Не удалось загрузить натальную карту', {
+                action: {
+                  label: 'Повторить',
+                  onClick: () => loadData(),
+                },
+              });
+            })
+        );
       }
 
       // Load horoscopes
@@ -412,10 +409,6 @@ export const PersonalHeroSection: React.FC<PersonalHeroSectionProps> = ({
     router.push('/profile');
   };
 
-  const handleUpgrade = () => {
-    router.push('/subscription');
-  };
-
   return (
     <section
       className="personal-hero-root relative w-full h-auto min-h-full max-w-full overflow-x-hidden"
@@ -562,30 +555,21 @@ export const PersonalHeroSection: React.FC<PersonalHeroSectionProps> = ({
                 className="flex flex-col personal-hero-block min-w-0 h-full"
                 style={{ position: 'relative', transform: 'translateZ(0)' }}
               >
-                {isPremium ? (
-                  <NatalChartBlock
-                    natalChart={natalChart}
-                    user={user}
-                    loading={loading}
-                    density={density}
-                    onViewFull={() =>
-                      router.push(
-                        natalChart
-                          ? '/natal-chart'
-                          : hasBirthData
-                          ? '/services/natal'
-                          : '/profile'
-                      )
-                    }
-                  />
-                ) : (
-                  <LockedNatalChartBlock
-                    hasData={hasBirthData}
-                    tier={user.subscriptionTier}
-                    onFillData={handleFillBirthData}
-                    onUpgrade={handleUpgrade}
-                  />
-                )}
+                <NatalChartBlock
+                  natalChart={natalChart}
+                  user={user}
+                  loading={loading}
+                  density={density}
+                  onViewFull={() =>
+                    router.push(
+                      natalChart
+                        ? '/natal-chart'
+                        : hasBirthData
+                        ? '/services/natal'
+                        : '/profile'
+                    )
+                  }
+                />
               </div>
 
               {/* Center: Destiny Matrix */}

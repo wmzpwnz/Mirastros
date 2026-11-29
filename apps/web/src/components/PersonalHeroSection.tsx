@@ -895,25 +895,23 @@ export const PersonalHeroSection: React.FC<PersonalHeroSectionProps> = ({
       // Prepare all promises for parallel execution
       const promises: Promise<void>[] = [];
 
-      // Load natal chart (Premium). Don't gate on profile birth data:
-      // users may already have a calculated chart stored in DB.
-      if (isPremium) {
-        const cacheKey = `natal_${user.id || 'curr'}`;
-        const cached = getCachedData<NatalChart>(cacheKey);
+      // The base natal chart is available on every tier. Don't gate on profile
+      // birth data: users may already have a calculated chart stored in DB.
+      const natalCacheKey = `natal_${user.id || 'curr'}`;
+      const cachedNatal = getCachedData<NatalChart>(natalCacheKey);
 
-        if (cached) {
-          setNatalChart(cached);
-        } else {
-          promises.push(
-            api
-              .getNatalChart()
-              .then((chart) => {
-                setNatalChart(chart);
-                if (chart) setCachedData(cacheKey, chart);
-              })
-              .catch((err) => console.error('Failed to load natal chart:', err))
-          );
-        }
+      if (cachedNatal) {
+        setNatalChart(cachedNatal);
+      } else {
+        promises.push(
+          api
+            .getNatalChart()
+            .then((chart) => {
+              setNatalChart(chart);
+              if (chart) setCachedData(natalCacheKey, chart);
+            })
+            .catch((err) => console.error('Failed to load natal chart:', err))
+        );
       }
 
       // Load horoscopes

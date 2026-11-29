@@ -33,7 +33,7 @@ class FeatureAccessControl:
             "weekly_horoscope": False,
             "monthly_horoscope": False,
             "tarot_reading": True,
-            "natal_chart": False,
+            "natal_chart": True,
             "dream_interpretation": True,
             "numerology": True,
             "compatibility": True,

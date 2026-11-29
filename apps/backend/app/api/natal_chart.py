@@ -5,8 +5,7 @@ from typing import Optional
 from datetime import datetime, timezone
 
 from app.core.database import get_db
-from app.core.deps import get_current_user, require_premium
-from app.core.access_control import require_feature_access
+from app.core.deps import get_current_user
 from app.models.user import User
 from app.schemas.natal_chart import (
     NatalChartCalculateRequest,
@@ -27,13 +26,13 @@ router = APIRouter(prefix="/natal", tags=["Natal Chart"])
 @router.post("/calculate", response_model=NatalChartResponse)
 async def calculate_natal_chart(
     request: NatalChartCalculateRequest,
-    current_user: User = Depends(require_premium),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Calculate natal chart for current user
     
-    **Access**: Premium/Platinum only
+    **Access**: Any authenticated user
     
     Requires authentication. Calculates natal chart based on birth data
     and optionally generates AI interpretation.
@@ -107,10 +106,6 @@ async def calculate_natal_chart(
         )
 
 
-def _user_tier_allows_natal(user: User) -> bool:
-    tier = getattr(user.subscription_tier, "value", None) or str(user.subscription_tier or "").lower()
-    return tier in ("premium", "platinum")
-
 def _normalize_house(value) -> int:
     try:
         if isinstance(value, int):
@@ -160,9 +155,9 @@ async def get_my_natal_chart(
     """
     Get current user's natal chart.
 
-    Returns the stored natal chart. If the user has full birth data and Premium/Platinum
-    but no chart yet, the chart is calculated and saved automatically, then returned.
-    Returns null only when the user has no chart and cannot have one (missing data or tier).
+    Returns the stored natal chart. If the user has full birth data but no chart yet,
+    the chart is calculated and saved automatically, then returned. The basic chart is
+    available to every authenticated user regardless of subscription tier.
     """
     try:
         natal_chart = await natal_chart_service.get_natal_chart(
@@ -172,7 +167,7 @@ async def get_my_natal_chart(
 
         stored_version = (getattr(natal_chart, "calculation_metadata", None) or {}).get("version") if natal_chart else None
         needs_calculation = natal_chart is None or stored_version != natal_chart_service.calculation_version
-        if needs_calculation and _user_tier_allows_natal(current_user):
+        if needs_calculation:
             loc = current_user.birth_location or {}
             lat = loc.get("latitude")
             lng = loc.get("longitude")
