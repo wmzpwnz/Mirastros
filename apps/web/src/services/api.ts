@@ -1038,12 +1038,18 @@ class ApiClient {
     return this.normalizeNatalChartResponse(data) as NatalChart & { interpretation?: string };
   }
 
-  private normalizeNatalChartResponse(data: { chart_data?: unknown; interpretation?: string; calculated_at?: string }): NatalChart & { interpretation?: string } {
-    const chartData = data.chart_data as Record<string, unknown> | undefined;
+  private normalizeNatalChartResponse(data: {
+    chart_data?: unknown;
+    interpretation?: string;
+    calculated_at?: string;
+    id?: string;
+    user_id?: string;
+  }): NatalChart & { interpretation?: string } {
+    const chartData = (data.chart_data || data) as Record<string, unknown>;
     const houses = (chartData?.houses as Array<{ cusp?: number; number?: number; sign: string; degree: number }>) || [];
     return {
-      id: '',
-      userId: '',
+      id: data.id || '',
+      userId: data.user_id || '',
       planets: (chartData?.planets as Record<string, PlanetPosition>) || {},
       houses: houses.map((h) => ({ number: h.cusp ?? h.number ?? 0, sign: h.sign, degree: h.degree })),
       aspects: (chartData?.aspects as Aspect[]) || [],
@@ -1055,63 +1061,12 @@ class ApiClient {
 
   async getNatalChart(): Promise<NatalChart | null> {
     try {
-      console.log('[API] getNatalChart: Starting request to', `${this.baseUrl}/natal/me`);
-      console.log('[API] getNatalChart: Token exists:', !!this.getToken());
-
-      const response = await fetch(`${this.baseUrl}/natal/me`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(this.getToken() ? { Authorization: `Bearer ${this.getToken()}` } : {}),
-        },
-      });
-
-      console.log('[API] getNatalChart: Response status:', response.status);
-
-      if (response.status === 404 || response.status === 204) {
-        console.log('[API] getNatalChart: Returning null (404/204)');
-        return null;
-      }
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({ detail: response.statusText }));
-        console.error('[API] getNatalChart: Error response:', error);
-        throw new Error(error.detail || error.message || response.statusText);
-      }
-
-      const data = await response.json();
-      console.log('[API] getNatalChart: Raw response data:', data);
-
-      // Handle null response
-      if (!data) {
-        console.log('[API] getNatalChart: Data is null');
-        return null;
-      }
-
-      // Transform backend response to frontend NatalChart format
-      const chartData = data.chart_data || data;
-      console.log('[API] getNatalChart: Chart data:', chartData);
-
-      // Map backend houses (cusp) to frontend (number)
-      const houses = (chartData.houses || []).map((h: { cusp?: number; number?: number; sign: string; degree: number }) => ({
-        number: h.cusp ?? h.number ?? 0,
-        sign: h.sign,
-        degree: h.degree,
-      }));
-
-      const result = {
-        id: data.id || '',
-        userId: data.user_id || '',
-        planets: chartData.planets || {},
-        houses,
-        aspects: chartData.aspects || [],
-        calculatedAt: data.calculated_at || new Date().toISOString(),
-          calculationMetadata: chartData.calculation_metadata || {},
-      };
-
-      console.log('[API] getNatalChart: Transformed result:', result);
-      return result;
+      const data = await this.request<any>('/natal/me', { cache: 'no-store' }, true, 8000);
+      if (!data) return null;
+      return this.normalizeNatalChartResponse(data) as NatalChart;
     } catch (error) {
-      console.error('[API] getNatalChart error:', error);
+      // A missing saved chart or a temporary load failure should leave the
+      // birth-data form available. Do not log personally identifying chart data.
       return null;
     }
   }

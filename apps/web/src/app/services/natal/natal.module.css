@@ -5,7 +5,8 @@
   --ink: #080b18;
   box-sizing: border-box;
   display: flex;
-  min-height: 100svh;
+  height: 100svh;
+  min-height: 0;
   flex-direction: column;
   padding: 0 clamp(14px, 3.6vw, 56px);
   overflow-x: clip;
@@ -315,8 +316,8 @@
 .result {
   display: grid;
   width: min(100%, 1560px);
-  min-height: min(780px, calc(100svh - 112px));
-  flex: 1 0 auto;
+  min-height: 0;
+  flex: 1 1 0%;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 10px;
   margin: 0 auto;
@@ -371,10 +372,17 @@
 
 .chartNav button > span { color: var(--natal); font-size: 15px; }
 .chartNav .navActive { border-color: #91b4df3a; color: #f2e4cd; background: linear-gradient(130deg, #202944, #17172a); }
+.chartNav button:focus-visible,
+.bigItem:focus-visible,
+.planetCard:focus-visible,
+.editData:focus-visible,
+.methodTop:focus-visible,
+.primary:focus-visible { outline: 2px solid var(--natal-soft); outline-offset: 2px; }
 
 .overview {
   display: grid;
   min-height: 0;
+  min-width: 0;
   grid-template-columns: minmax(0, 1.04fr) minmax(360px, .96fr);
   gap: 12px;
 }
@@ -407,7 +415,7 @@
 .interpretationKicker { color: var(--natal); font-size: 7px; letter-spacing: .15em; }
 .interpretation h2 { margin: 6px 0 5px; color: #ecd9bb; font: 400 clamp(21px, 2.1vw, 29px)/1.05 var(--font-display), Georgia, serif; }
 .interpretation h2 span { color: #9b91a8; font: 400 10px var(--font-inter), Inter, sans-serif; }
-.interpretation p { margin: 0; color: #bbb3c2; font-size: 9px; line-height: 1.55; }
+.interpretation p { margin: 0; color: #bbb3c2; font-size: 10px; line-height: 1.55; }
 .interpretation p b { color: #d9c6a4; font-weight: 550; }
 .interpretation .reflection { margin-top: 7px; color: #aebfd8; font-style: italic; }
 .summaryFooter { display: flex; justify-content: space-between; gap: 12px; color: #77798d; font-size: 8px; }
@@ -529,7 +537,7 @@
   .dataNote p { font-size: 8px; }
   .primary { min-height: 42px; font-size: 10px; }
   .formNote { margin-top: 7px; font-size: 7px; }
-  .result { min-height: calc(100svh - 84px); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 7px; padding: 8px 0 5px; }
+  .result { min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 7px; padding: 8px 0 5px; }
   .chartHeader { gap: 8px; }
   .chartHeader .eyebrow { margin-bottom: 3px; font-size: 7px; }
   .chartHeader h1 { font-size: clamp(25px, 7vw, 33px); }
@@ -538,7 +546,7 @@
   .chartNav { min-height: 37px; gap: 2px; padding: 3px; }
   .chartNav button { gap: 4px; padding: 0 4px; font-size: 8px; }
   .chartNav button > span { font-size: 12px; }
-  .overview { min-height: max(340px, calc(100svh - 267px)); grid-template-columns: 1fr; grid-template-rows: minmax(190px, 38svh) minmax(0, 1fr); gap: 6px; }
+  .overview { min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(190px, 38svh) minmax(0, 1fr); gap: 6px; }
   .wheelPanel,
   .summaryPanel { padding: 8px 9px; }
   .panelHead { min-height: 16px; font-size: 7px; letter-spacing: .11em; }
@@ -556,7 +564,7 @@
   .interpretationKicker { font-size: 6px; }
   .interpretation h2 { margin: 3px 0; font-size: 19px; }
   .interpretation h2 span { font-size: 8px; }
-  .interpretation p { font-size: 8px; line-height: 1.35; }
+  .interpretation p { font-size: 9px; line-height: 1.4; }
   .interpretation .reflection { margin-top: 4px; }
   .summaryFooter { font-size: 6px; }
   .disclaimer { font-size: 7px; }
@@ -592,7 +600,7 @@
 @media (orientation: landscape) and (max-height: 620px) {
   .page { padding-right: 18px; padding-left: 18px; }
   .topbar { height: 42px; }
-  .entry { min-height: calc(100svh - 72px); grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 16px; padding: 5px 0; }
+  .entry { min-height: calc(100svh - 72px); grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 16px; padding: 0; }
   .entryIntro { grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
   .entryArtwork { width: 88px; }
   .entry h1 { font-size: clamp(25px, 5vh, 38px); }
@@ -608,6 +616,7 @@
   .field { gap: 3px; font-size: 8px; }
   .field input { height: 31px; font-size: 11px; }
   .field small { font-size: 7px; line-height: 1.25; }
+  .field:nth-child(2) small { display: none; }
   .dataNote { margin: 5px 0; padding: 5px 7px; }
   .dataNote p { font-size: 7px; }
   .primary { min-height: 33px; font-size: 8px; }
@@ -618,12 +627,14 @@
   .chartNav { min-height: 29px; padding: 2px; }
   .chartNav button { font-size: 7px; }
   .chartNav button > span { font-size: 10px; }
-  .overview { grid-template-columns: minmax(0, 1.05fr) minmax(290px, .95fr); gap: 5px; }
+  .result { min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .overview { min-height: 0; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-rows: minmax(0, 1fr); gap: 5px; }
   .wheelPanel,
   .summaryPanel { padding: 5px 7px; }
   .bigItem { min-height: 52px; padding: 5px; }
   .interpretation { padding: 6px 8px; }
-  .interpretation p { font-size: 7px; line-height: 1.3; }
+  .interpretation p { font-size: 9px; line-height: 1.35; }
+  .interpretation .reflection { display: none; }
   .interpretation h2 { font-size: 18px; }
   .summaryPanel { gap: 4px; }
   .summaryFooter,
@@ -642,6 +653,49 @@
   .methodPanel { grid-template-columns: minmax(190px, .6fr) minmax(0, 1.4fr); gap: 8px; }
   .methodPanel dl div { padding: 4px; }
   .footer { min-height: 19px; padding: 2px 0; }
+}
+
+@media (max-width: 700px) and (max-height: 650px) and (orientation: portrait) {
+  .entry { min-height: 0; align-content: start; gap: 5px; padding: 4px 0; }
+  .entryIntro { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .entryArtwork,
+  .lede { display: none; }
+  .entry .eyebrow { margin-bottom: 3px; font-size: 6px; }
+  .entry h1 { font-size: 24px; }
+  .standardTag { gap: 4px; font-size: 6px; }
+  .standardTag span { font-size: 11px; }
+  .methodologyInline { margin-top: 4px; font-size: 8px; }
+  .formCard { padding: 8px; }
+  .formHeading { margin-bottom: 6px; }
+  .formHeading > span { width: 26px; height: 26px; }
+  .formHeading h2 { font-size: 16px; }
+  .fields { gap: 5px; }
+  .field { gap: 3px; font-size: 8px; }
+  .field:nth-child(2) small { display: none; }
+  .field input { height: 32px; padding: 0 8px; font-size: 11px; }
+  .field small { font-size: 7px; line-height: 1.2; }
+  .dataNote { margin: 5px 0; padding: 5px 6px; }
+  .dataNote p { font-size: 7px; line-height: 1.25; }
+  .primary { min-height: 34px; font-size: 8px; }
+  .formNote { margin-top: 4px; font-size: 6px; }
+  .footer { min-height: 20px; padding: 2px 0; }
+  .result { gap: 4px; padding-top: 4px; }
+  .chartHeader h1 { font-size: 23px; }
+  .chartHeader > div > p:last-child { display: none; }
+  .chartNav { min-height: 33px; }
+  .overview { grid-template-rows: minmax(145px, 30svh) minmax(0, 1fr); gap: 4px; }
+  .wheelPanel,
+  .summaryPanel { padding: 5px 7px; }
+  .wheel { width: min(100%, 30svh); }
+  .summaryPanel { gap: 3px; }
+  .bigItem { min-height: 48px; padding: 4px 6px; }
+  .bigLabel { margin-top: 3px; }
+  .interpretation { padding: 5px 7px; }
+  .interpretation h2 { margin: 2px 0; font-size: 17px; }
+  .interpretation p { font-size: 8px; line-height: 1.3; }
+  .interpretation .reflection,
+  .summaryFooter { display: none; }
+  .disclaimer { font-size: 6px; }
 }
 
 @media (max-height: 720px) and (min-width: 701px) and (orientation: portrait) {

@@ -59,15 +59,15 @@ export default function ServicesLayout({
     return null;
   }
 
+  const fullBleedModule = pathname === '/services/tarot' || pathname.startsWith('/services/natal');
+
   return (
     <div
-      className={`mira-module-page min-h-screen ${
-        pathname === '/services/tarot' ? '' : 'py-12 px-4'
-      }`}
+      className={`mira-module-page min-h-screen ${fullBleedModule ? '' : 'py-12 px-4'}`}
       style={
         {
           '--mira-module-accent': accent || '#9d78d4',
-          padding: pathname === '/services/tarot' ? 0 : undefined,
+          padding: fullBleedModule ? 0 : undefined,
         } as React.CSSProperties
       }
     >

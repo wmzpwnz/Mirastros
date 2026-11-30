@@ -101,11 +101,6 @@ const toAbsoluteLongitude = (pos: {
   return signIndex * 30 + withinSign;
 };
 
-const angularDistance = (a: number, b: number) => {
-  const d = Math.abs((((a - b) % 360) + 360) % 360);
-  return d > 180 ? 360 - d : d;
-};
-
 type DerivedAspect = {
   planet1: string;
   planet2: string;
@@ -113,82 +108,16 @@ type DerivedAspect = {
   orb: number;
 };
 
-const deriveAspectsIfMissing = (
-  planets: Record<string, any>,
-  existing: any[] | undefined
-): DerivedAspect[] => {
-  const normalizedExisting =
-    Array.isArray(existing) && existing.length
-      ? (existing
-          .map((a) => {
-            const type = String(a?.type || '').toLowerCase();
-            const p1 = String(a?.planet1 || '').toLowerCase();
-            const p2 = String(a?.planet2 || '').toLowerCase();
-            if (!p1 || !p2) return null;
-            if (
-              ![
-                'conjunction',
-                'opposition',
-                'trine',
-                'square',
-                'sextile',
-              ].includes(type)
-            )
-              return null;
-            return {
-              planet1: p1,
-              planet2: p2,
-              type: type as any,
-              orb: Number(a?.orb ?? 0) || 0,
-            };
-          })
-          .filter(Boolean) as DerivedAspect[])
-      : [];
-
-  if (normalizedExisting.length) return normalizedExisting;
-
-  const planetKeys = Object.keys(planets).filter(
-    (k) => planets[k]?.sign != null
-  );
-  const longs: Record<string, number> = {};
-  for (const key of planetKeys) longs[key] = toAbsoluteLongitude(planets[key]);
-
-  const defs: Array<{
-    type: DerivedAspect['type'];
-    angle: number;
-    orb: number;
-  }> = [
-    { type: 'conjunction', angle: 0, orb: 8 },
-    { type: 'sextile', angle: 60, orb: 4 },
-    { type: 'square', angle: 90, orb: 6 },
-    { type: 'trine', angle: 120, orb: 6 },
-    { type: 'opposition', angle: 180, orb: 8 },
-  ];
-
-  const results: DerivedAspect[] = [];
-  for (let i = 0; i < planetKeys.length; i++) {
-    for (let j = i + 1; j < planetKeys.length; j++) {
-      const p1 = planetKeys[i]!;
-      const p2 = planetKeys[j]!;
-      const d = angularDistance(longs[p1]!, longs[p2]!);
-      for (const def of defs) {
-        const orb = Math.abs(d - def.angle);
-        if (orb <= def.orb) {
-          results.push({
-            planet1: p1,
-            planet2: p2,
-            type: def.type,
-            orb: Number(orb.toFixed(1)),
-          });
-          break;
-        }
-      }
-    }
-  }
-
-  // Keep the strongest (lowest orb) aspects first to avoid visual clutter.
-  results.sort((a, b) => a.orb - b.orb);
-  return results.slice(0, 24);
+const normalizeCalculatedAspects = (existing: unknown): DerivedAspect[] => {
+  if (!Array.isArray(existing)) return [];
+  return (existing as Array<Record<string, unknown>>).flatMap((aspect): DerivedAspect[] => {
+    const type = String(aspect?.type || '').toLowerCase();
+    const planet1 = String(aspect?.planet1 || '').toLowerCase();
+    const planet2 = String(aspect?.planet2 || '').toLowerCase();
+    if (!planet1 || !planet2 || !['conjunction', 'opposition', 'trine', 'square', 'sextile'].includes(type)) return [];
+    const rawOrb = Number(aspect?.orb);
+    return [{ planet1, planet2, type: type as DerivedAspect['type'], orb: Number.isFinite(rawOrb) ? rawOrb : 0 }];
+  });
 };
 
 const aspectStroke = (type: DerivedAspect['type']) => {
@@ -282,10 +211,9 @@ export const NatalChartWheel: React.FC<{
     for (const { key, p } of planetEntries)
       planetLongs.set(key, toAbsoluteLongitude(p));
 
-    const aspects = deriveAspectsIfMissing(
-      chart.planets as any,
-      chart.aspects as any
-    );
+    // Aspects are calculated by the versioned backend engine. Never infer
+    // them from rounded sign/degree fields in the browser.
+    const aspects = normalizeCalculatedAspects(chart.aspects);
 
     const houseCusps = housesByNumber
       .filter((h) => (h.number ?? 0) >= 1 && (h.number ?? 0) <= 12)
