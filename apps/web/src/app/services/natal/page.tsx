@@ -40,16 +40,26 @@ const HOUSE_LENSES: Record<number, string> = {
   9: 'поиска смысла и расширения кругозора', 10: 'призвания и видимого вклада', 11: 'дружбы, сообществ и будущих замыслов', 12: 'тишины, восстановления и внутренней жизни',
 };
 
-function signName(sign?: string) { return sign ? SIGNS[sign] || SIGNS[sign[0]?.toUpperCase() + sign.slice(1).toLowerCase()] || sign : '—'; }
+const SIGN_ABBREVIATIONS: Record<string, string> = {
+  Ari: 'Aries', Tau: 'Taurus', Gem: 'Gemini', Can: 'Cancer', Leo: 'Leo', Vir: 'Virgo',
+  Lib: 'Libra', Sco: 'Scorpio', Sag: 'Sagittarius', Cap: 'Capricorn', Aqu: 'Aquarius', Pis: 'Pisces',
+};
+function signName(sign?: string) {
+  if (!sign) return '—';
+  const normalized = sign[0]?.toUpperCase() + sign.slice(1).toLowerCase();
+  const fullName = SIGN_ABBREVIATIONS[normalized] || normalized;
+  return SIGNS[fullName] || sign;
+}
 function degrees(value?: number) {
   if (!Number.isFinite(value)) return '';
-  const whole = Math.floor(value as number);
-  const minutes = Math.round(((value as number) - whole) * 60);
+  const totalMinutes = Math.max(0, Math.round((value as number) * 60));
+  const whole = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   return `${whole}°${String(minutes).padStart(2, '0')}′`;
 }
 function placeFromProfile(user: User | null): WelcomePlace | null {
   const location = user?.birthLocation;
-  if (!location || typeof location !== 'object' || typeof location.latitude !== 'number' || typeof location.longitude !== 'number' || !location.city) return null;
+  if (!location || typeof location !== 'object' || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude) || !location.city) return null;
   return { city: location.city, country: location.country || '', latitude: location.latitude, longitude: location.longitude, label: [location.city, location.country].filter(Boolean).join(', ') };
 }
 
@@ -122,8 +132,15 @@ export default function NatalChartPage() {
         latitude: place.latitude, longitude: place.longitude,
         city: place.city, country: place.country, houseSystem: 'placidus', generateInterpretation: false,
       });
-      setChart(next); setSelectedPlanet('sun');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось построить карту. Проверьте данные рождения.'); }
+      setChart(next);
+      setSelectedPlanet('sun');
+      setChartView('overview');
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      setError(message.includes('Требуется авторизация')
+        ? 'Войдите в аккаунт — базовый расчёт натальной карты бесплатный.'
+        : message || 'Не удалось построить карту. Проверьте данные рождения.');
+    }
     finally { setCalculating(false); }
   };
 
@@ -141,8 +158,8 @@ export default function NatalChartPage() {
   return <main className={styles.page}>
     <header className={styles.topbar}>
       <Link href="/dashboard" className={styles.back}>← <span>Главная</span></Link>
-      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>NATAL CHART</span></div>
-      <button className={styles.methodTop} onClick={() => chart ? setChartView('passport') : setShowMethod(v => !v)}>{chart ? 'Паспорт расчёта' : 'О методе'}</button>
+      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>МИРАСТРОС</span></div>
+      <button type="button" className={styles.methodTop} onClick={() => chart ? setChartView('passport') : setShowMethod(v => !v)}>{chart ? 'Методика' : 'О методе'}</button>
     </header>
 
     {!chart ? <section className={styles.entry}>
@@ -150,7 +167,7 @@ export default function NatalChartPage() {
         <div className={styles.entryArtwork}><img src="/images/portals/natal.webp" alt="" /></div>
         <div className={styles.entryCopy}>
           <p className={styles.eyebrow}>Атлас рождения · доступен бесплатно</p>
-          <h1>Ваше небо<br /><em>в момент рождения</em></h1>
+          <h1>Небо <em>рождения</em></h1>
           <p className={styles.lede}>Планеты, знаки, дома и связи между ними — собранные в одну понятную карту.</p>
           <div className={styles.standardTag}><span>♒</span> Тропический зодиак <i /> Плацидус <i /> Геоцентрическая карта</div>
           <Link href="/services/natal/methodology" className={styles.methodologyInline}>Как устроен расчёт <span>→</span></Link>
@@ -173,20 +190,20 @@ export default function NatalChartPage() {
         <div className={styles.dataNote}><span>✧</span><p>Время вводится как местное историческое время. Сохранённая карта доступна в вашем профиле.</p></div>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <button className={styles.primary} type="submit" disabled={calculating}>{calculating ? <><span className={styles.spin}>✧</span> Строим карту…</> : <>Построить мою карту <span>→</span></>}</button>
-        <p className={styles.formNote}>Бесплатно · для расчёта нужна авторизация</p>
+        <p className={styles.formNote}>{user ? 'Бесплатный расчёт · данные сохранятся в вашей истории' : <>Бесплатно · <Link href="/auth/login">войдите в аккаунт</Link> для расчёта</>}</p>
       </form>
     </section> : <section className={styles.result}>
       <header className={styles.chartHeader}>
-        <div><p className={styles.eyebrow}>Личный небесный атлас</p><h1>Ваша карта <em>рождения</em></h1><p>Начните с трёх опор, затем откройте планеты и связи.</p></div>
-        <button className={styles.editData} onClick={() => setChart(null)}><span>＋</span> Изменить данные</button>
+        <div><p className={styles.eyebrow}>Личный небесный атлас</p><h1>Карта <em>рождения</em></h1><p>Начните с трёх опор, затем откройте планеты и связи.</p></div>
+        <button type="button" className={styles.editData} onClick={() => { setChart(null); setChartView('overview'); }}><span>＋</span> Изменить данные</button>
       </header>
       <nav className={styles.chartNav} aria-label="Разделы натальной карты">
         {([
           ['overview', 'Обзор', '✧'],
           ['planets', 'Планеты', '☉'],
           ['aspects', 'Аспекты', '⌁'],
-          ['passport', 'Паспорт расчёта', '⌖'],
-        ] as const).map(([key, label, glyph]) => <button key={key} className={chartView === key ? styles.navActive : ''} aria-pressed={chartView === key} onClick={() => setChartView(key)}><span>{glyph}</span>{label}</button>)}
+          ['passport', 'Методика', '⌖'],
+        ] as const).map(([key, label, glyph]) => <button type="button" key={key} className={chartView === key ? styles.navActive : ''} aria-label={key === 'passport' ? 'Паспорт расчёта' : label} aria-pressed={chartView === key} onClick={() => setChartView(key)}><span aria-hidden="true">{glyph}</span>{label}</button>)}
       </nav>
 
       {chartView === 'overview' && <div className={styles.overview}>
@@ -201,7 +218,7 @@ export default function NatalChartPage() {
             <span className={styles.bigGlyph}>{item.key === 'ascendant' ? '↗' : PLANETS[item.key]?.glyph}</span><span className={styles.bigLabel}>{item.label}</span><strong>{signName(item.value?.sign)}</strong>
           </button>)}</div>
           <div className={styles.interpretation} aria-live="polite">
-            <div className={styles.interpretationKicker}>{selectedInfo.name.toUpperCase()} · {selectedHouse ? `${selectedHouse}-Й ДОМ` : 'ЗНАК'}</div>
+            <div className={styles.interpretationKicker}>{selectedInfo.name.toUpperCase()} · {selectedHouse ? `ДОМ ${selectedHouse}` : 'ЗНАК'}</div>
             <h2>{signName(selectedPosition?.sign)} <span>{degrees(selectedPosition?.degree)}</span></h2>
             {selectedPosition ? <><p><b>{selectedInfo.lens}.</b> В знаке {signName(selectedPosition.sign)} эта тема может проявляться {SIGN_LENSES[selectedSign || ''] || 'характерным для знака образом'}{selectedHouse ? <>; {selectedHouse}-й дом связывает её с темой {HOUSE_LENSES[selectedHouse] || 'личного опыта'}</> : ''}.</p><p className={styles.reflection}>Где вы уже замечаете эту тему в своей жизни?</p></> : <p>Эта позиция не найдена в расчётных данных карты.</p>}
           </div>
