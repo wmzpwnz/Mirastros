@@ -4,6 +4,7 @@ from datetime import datetime, date, time, timezone
 from importlib.metadata import PackageNotFoundError, version as package_version
 from pathlib import Path
 from zoneinfo import TZPATH, ZoneInfo
+from uuid import UUID
 from kerykeion import AstrologicalSubject, AstrologicalSubjectFactory
 from tzfpy import get_tz
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -354,6 +355,16 @@ class NatalChartService:
             return signs[opposite_index]
         except ValueError:
             return sign
+
+    @staticmethod
+    def _normalize_user_id(user_id: str | UUID) -> UUID:
+        """Use UUID objects for UUID(as_uuid=True) PostgreSQL columns."""
+        if isinstance(user_id, UUID):
+            return user_id
+        try:
+            return UUID(str(user_id))
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise ValueError("Invalid user ID for natal chart") from exc
     
     async def save_natal_chart(
         self,
@@ -373,9 +384,10 @@ class NatalChartService:
             NatalChart model instance
         """
         try:
+            user_uuid = self._normalize_user_id(user_id)
             # Check if chart already exists
             result = await db.execute(
-                select(NatalChart).where(NatalChart.user_id == user_id)
+                select(NatalChart).where(NatalChart.user_id == user_uuid)
             )
             existing_chart = result.scalar_one_or_none()
             
@@ -397,7 +409,7 @@ class NatalChartService:
             else:
                 # Create new chart
                 new_chart = NatalChart(
-                    user_id=user_id,
+                    user_id=user_uuid,
                     planets=chart_data["planets"],
                     houses=chart_data["houses"],
                     aspects=chart_data["aspects"],
@@ -433,8 +445,9 @@ class NatalChartService:
         Returns:
             NatalChart model instance or None
         """
+        user_uuid = self._normalize_user_id(user_id)
         result = await db.execute(
-            select(NatalChart).where(NatalChart.user_id == user_id)
+            select(NatalChart).where(NatalChart.user_id == user_uuid)
         )
         return result.scalar_one_or_none()
     
