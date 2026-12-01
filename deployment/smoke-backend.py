@@ -58,12 +58,30 @@ with tempfile.TemporaryFile() as log:
             assert client.get('/auth/onboarding/state', headers=headers).json()['completed']
             assert client.get('/auth/me', headers=headers).json()['birth_date'] == '1990-01-01'
             assert client.get('/auth/onboarding/state').status_code in (401, 403)
+            natal_payload = {
+                'birth_data': {
+                    'name': 'CI Smoke Test',
+                    'birth_date': '1990-04-13',
+                    'birth_time': '05:00:00',
+                    'latitude': 41.8331323,
+                    'longitude': 59.9708311,
+                    'city': 'Dashoguz',
+                    'country': 'Turkmenistan',
+                    'house_system': 'placidus',
+                },
+                'generate_interpretation': False,
+            }
+            natal = client.post('/natal/calculate', json=natal_payload, headers=headers)
+            assert natal.status_code == 200, f'Natal chart create: {natal.status_code} {natal.text}'
+            assert natal.json()['chart_data']['planets'], 'Natal chart response has no planet positions'
+            natal = client.post('/natal/calculate', json=natal_payload, headers=headers)
+            assert natal.status_code == 200, f'Natal chart update: {natal.status_code} {natal.text}'
             today = '2026-11-19'
             for route in ('horoscope/daily/capricorn', 'lunar/current'):
                 daily = client.get(f'/{route}', params={'target_date': today}, headers=headers)
                 assert daily.status_code == 200, f'{route}: {daily.status_code} {daily.text}'
                 assert daily.json()['date'] == today
-            print('Database/API readiness, registration, login, shared profile and welcome flow passed')
+            print('Database/API readiness, registration, onboarding, natal chart create/update and daily endpoints passed')
     finally:
         process.terminate()
         try:

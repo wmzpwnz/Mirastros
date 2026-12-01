@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 
 
 def _utc_now():
-    return datetime.now(timezone.utc)
+    # These columns are TIMESTAMP WITHOUT TIME ZONE. Store UTC as a naive
+    # datetime to match the PostgreSQL column type (same convention as User).
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 class NatalChart(Base):
     """Natal chart model with astrological data"""

@@ -99,7 +99,7 @@ async def calculate_natal_chart(
             detail=str(e)
         )
     except Exception as e:
-        logger.error(f"Error calculating natal chart: {str(e)}")
+        logger.exception("Error calculating or saving natal chart")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to calculate natal chart"

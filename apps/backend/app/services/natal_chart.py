@@ -401,7 +401,8 @@ class NatalChartService:
                 existing_chart.lunar_nodes = chart_data["lunar_nodes"]
                 existing_chart.house_system = chart_data["house_system"]
                 existing_chart.calculation_metadata = chart_data.get("calculation_metadata", {})
-                existing_chart.updated_at = datetime.now(timezone.utc)
+                # NatalChart timestamps use PostgreSQL TIMESTAMP WITHOUT TIME ZONE.
+                existing_chart.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
                 
                 await db.commit()
                 await db.refresh(existing_chart)
