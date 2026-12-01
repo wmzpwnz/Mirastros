@@ -4,7 +4,7 @@ from datetime import datetime, date, time, timezone
 from importlib.metadata import PackageNotFoundError, version as package_version
 from pathlib import Path
 from zoneinfo import TZPATH, ZoneInfo
-from kerykeion import AstrologicalSubject
+from kerykeion import AstrologicalSubject, AstrologicalSubjectFactory
 from tzfpy import get_tz
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -158,6 +158,33 @@ class NatalChartService:
                 zodiac_type="Tropical",
                 perspective_type="Apparent Geocentric",
             )
+
+            # Kerykeion 5.x does not include the mean lunar node in its default
+            # active points. The legacy AstrologicalSubject wrapper does not
+            # expose active_points, so calculate this required point explicitly
+            # through the supported factory API.
+            mean_node_subject = AstrologicalSubjectFactory.from_birth_data(
+                name=name,
+                year=birth_datetime.year,
+                month=birth_datetime.month,
+                day=birth_datetime.day,
+                hour=birth_datetime.hour,
+                minute=birth_datetime.minute,
+                lat=latitude,
+                lng=longitude,
+                tz_str=timezone_name,
+                city=city,
+                nation=nation,
+                online=False,
+                houses_system_identifier=hs_code,
+                zodiac_type="Tropical",
+                perspective_type="Apparent Geocentric",
+                active_points=["Mean_North_Lunar_Node"],
+                calculate_lunar_phase=False,
+            )
+            mean_node = mean_node_subject.mean_north_lunar_node
+            if mean_node is None:
+                raise ValueError("Kerykeion did not return the mean lunar node")
             
             # Extract planetary positions
             planets = self._extract_planets(subject)
@@ -181,13 +208,13 @@ class NatalChartService:
             
             lunar_nodes = {
                 "north_node": {
-                    "sign": subject.mean_node.sign,
-                    "degree": subject.mean_node.position
+                    "sign": mean_node.sign,
+                    "degree": mean_node.position
                 },
                 "south_node": {
-                    "sign": self._opposite_sign(subject.mean_node.sign),
+                    "sign": self._opposite_sign(mean_node.sign),
                     # Keep degree within sign to match the rest of chart data.
-                    "degree": subject.mean_node.position
+                    "degree": mean_node.position
                 }
             }
             
