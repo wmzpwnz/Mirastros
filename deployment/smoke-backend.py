@@ -73,7 +73,7 @@ with tempfile.TemporaryFile() as log:
             }
             natal = client.post('/natal/calculate', json=natal_payload, headers=headers)
             assert natal.status_code == 200, f'Natal chart create: {natal.status_code} {natal.text}'
-            assert natal.json()['chart_data']['planets']['Sun']['sign'] == 'Aries'
+            assert natal.json()['chart_data']['planets']['sun']['sign'] == 'Aries'
             natal = client.post('/natal/calculate', json=natal_payload, headers=headers)
             assert natal.status_code == 200, f'Natal chart update: {natal.status_code} {natal.text}'
             today = '2026-11-19'
