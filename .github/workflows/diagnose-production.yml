@@ -44,10 +44,10 @@ jobs:
             'API readiness|http://127.0.0.1:8000/health/readiness' \
             'Web app|http://127.0.0.1:3000/auth/login' \
             'Nginx HTTP|http://127.0.0.1/' \
-            'Nginx HTTPS|https://127.0.0.1/'; do
+            'Nginx HTTPS|https://vertigostra.ru/'; do
             label=${item%%|*}
             url=${item#*|}
             printf '%s: ' "$label"
-            curl -k -sS -o /dev/null -w 'HTTP %{http_code}, connect %{time_connect}s, total %{time_total}s\n' --connect-timeout 3 --max-time 6 -H 'Host: vertigostra.ru' "$url" || true
+            curl -k -sS -o /dev/null -w 'HTTP %{http_code}, connect %{time_connect}s, total %{time_total}s\n' --connect-timeout 3 --max-time 6 --resolve vertigostra.ru:443:127.0.0.1 -H 'Host: vertigostra.ru' "$url" || true
           done
           REMOTE
