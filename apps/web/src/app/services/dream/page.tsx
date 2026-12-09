@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
 import { ClarifyButton } from '../../../components/ClarifyButton';
@@ -12,6 +12,16 @@ import { ErrorDisplay } from '../../../components/ui/ErrorDisplay';
 
 export default function DreamPage() {
   const [dreamText, setDreamText] = useState('');
+  const [readingId, setReadingId] = useState('');
+  const [readings, setReadings] = useState<{reading_id: string; cards: {name: string}[]; timestamp: string}[]>([]);
+  useEffect(() => {
+    let active = true;
+    const linked = new URLSearchParams(window.location.search).get('reading');
+    if (linked) setReadingId(linked);
+    api.request<{readings: typeof readings}>('/tarot/rituals/history')
+      .then(result => { if (active) setReadings(result.readings); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [mood, setMood] = useState('');
   const [interpretation, setInterpretation] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -24,7 +34,7 @@ export default function DreamPage() {
     setLoading(true);
 
     try {
-      const result = await api.interpretDream(dreamText);
+      const result = await api.interpretDream(dreamText, readingId || undefined);
       setInterpretation({
         ...result,
         dream: dreamText,
@@ -72,6 +82,14 @@ export default function DreamPage() {
               </h2>
 
               <div className="space-y-6">
+                {(readings.length > 0 || readingId) && <label className="block">
+                  С каким раскладом сравнить сон?
+                  <select className="block w-full bg-slate-950 p-2" value={readingId} onChange={e => setReadingId(e.target.value)}>
+                    <option value="">Только этот сон</option>
+                    {readingId && !readings.some(r => r.reading_id === readingId) && <option value={readingId}>Расклад, из которого вы перешли</option>}
+                    {readings.map(r => <option key={r.reading_id} value={r.reading_id}>{new Date(r.timestamp).toLocaleDateString('ru-RU')} · {r.cards.map(c => c.name).join(', ')}</option>)}
+                  </select>
+                </label>}
                 {/* Dream Text Input */}
                 <QuestionForm
                   question={dreamText}
@@ -114,9 +132,7 @@ export default function DreamPage() {
                 О толковании снов
               </h3>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Сны — это язык подсознания. Они содержат важные послания о вашем
-                внутреннем состоянии, скрытых желаниях и предчувствиях. Наш AI
-                анализирует символы и контекст вашего сна, чтобы раскрыть его значение.
+                Мирастрос предлагает символическое прочтение образов. Вы можете сопоставить их с выбранным раскладом и решить, что откликается в вашем опыте.
               </p>
             </div>
           </>
@@ -151,18 +167,19 @@ export default function DreamPage() {
                     Ключевые символы
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {interpretation.symbols.map((symbol: string, i: number) => (
+                    {interpretation.symbols.map((symbol: {symbol: string}, i: number) => (
                       <span
                         key={i}
                         className="px-4 py-2 bg-mirastros-gold/20 text-mirastros-gold rounded-lg text-sm font-semibold"
                       >
-                        {symbol}
+                        {symbol.symbol}
                       </span>
                     ))}
                   </div>
                 </div>
               )}
 
+              {interpretation.reading_context && <p className="mb-4">Вы выбрали для сравнения · <Link href={`/services/tarot?reading=${interpretation.reading_context.reading_id}`}>{interpretation.reading_context.cards.map((c: {name: string}) => c.name).join(', ')}</Link></p>}
               {/* Interpretation */}
               <ResultText
                 title="Толкование"

@@ -23,6 +23,8 @@ class TarotReading(Base):
     spread_type = Column(String(50), nullable=False)  # one-card, three-card, five-card, celtic-cross
     question = Column(Text, nullable=True)
     cards = Column(JSON, nullable=False)  # Array of drawn cards with positions
+    natal_context = Column(JSON, nullable=True)
+    reflection = Column(Text, nullable=True)
     interpretation = Column(Text, nullable=False)
     created_at = Column(DateTime, default=_utc_now, nullable=False)
     

@@ -10,7 +10,10 @@ from fastapi import FastAPI, Depends, Header
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 import app.models
+from app.api import dream
 from app.api import tarot_rituals as rituals
+from app.models.natal_chart import NatalChart
+from app.models.dream_interpretation import DreamInterpretation
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models.user import User
@@ -31,14 +34,17 @@ async def client():
         engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     async with engine.begin() as conn:
-        for model in [User, TarotReading]:
+        for model in [User, TarotReading, NatalChart, DreamInterpretation]:
             await conn.run_sync(model.__table__.create)
     ids = [uuid4(), uuid4()]
     async with sessions() as db:
-        db.add_all([User(id=uid, email=f'{uid}@example.com', full_name='Анна', birth_date=date(1984,10,31)) for uid in ids])
+        db.add_all([User(id=uid, email=f'{uid}@example.com', full_name='Анна', subscription_tier='premium', birth_date=date(1984,10,31)) for uid in ids])
+        await db.flush()
+        db.add(NatalChart(user_id=ids[0], planets={'venus': {'sign_num': 2}}, houses=[], aspects=[]))
         await db.commit()
     app = FastAPI()
     app.include_router(rituals.router)
+    app.include_router(dream.router)
     async def database():
         async with sessions() as db:
             yield db
@@ -97,3 +103,39 @@ def test_reverse_and_legacy_card_schema(monkeypatch):
     for card in cards:
         assert DrawnCard.model_validate(card).name
         assert 'перевёрнутом' in card['interpretation']
+
+
+@pytest.mark.asyncio
+async def test_daily_link_and_private_reflection(client):
+    assert (await client.get('/rituals/daily')).json() is None
+    data = {'request_id': str(uuid4()), 'spread_id': 'daily', 'choices': [17]}
+    saved = (await client.post('/rituals/reading', json=data)).json()
+    assert (await client.get('/rituals/daily')).json() == saved
+    path = '/rituals/reading/' + saved['reading_id'] + '/reflection'
+    assert (await client.put(path, json={'text': ' Заметка '})).json()['reflection'] == 'Заметка'
+    assert (await client.get('/rituals/daily')).json()['cards'] == saved['cards']
+    assert (await client.get('/rituals/daily', headers={'x-test-user': '1'})).json() is None
+    assert (await client.put(path, json={'text': ''}, headers={'x-test-user': '1'})).status_code == 404
+    assert (await client.put(path, json={'text': ''})).json()['reflection'] is None
+
+
+@pytest.mark.asyncio
+async def test_selected_experiences(client):
+    payload = {'request_id': str(uuid4()), 'spread_id': 'relationship', 'include_natal': True,
+               'choices': list(range(len(rituals.SPREADS['relationship']['positions'])))}
+    result = (await client.post('/rituals/reading', json=payload)).json()
+    assert result['natal_context']['sign'] == 'Близнецы'
+    assert result['natal_context']['planet'] == 'Венера'
+    assert (await client.post('/rituals/reading', json=payload)).json() == result
+    payload.update(request_id=str(uuid4()), include_natal=False)
+    assert (await client.post('/rituals/reading', json=payload)).json()['natal_context'] is None
+    dream_data = {'dream_description': 'Мне приснился дом за рекой.'}
+    standalone = await client.post('/dreams/interpret', json=dream_data)
+    assert standalone.status_code == 200, standalone.text
+    assert standalone.json()['reading_context'] is None
+    dream_data['reading_id'] = result['reading_id']
+    linked = (await client.post('/dreams/interpret', json=dream_data)).json()
+    assert linked['dream_id']
+    assert linked['reading_context']['reading_id'] == result['reading_id']
+    assert [c['name'] for c in linked['reading_context']['cards']] == [c['name'] for c in result['cards']]
+    assert (await client.post('/dreams/interpret', json=dream_data, headers={'x-test-user':'1'})).status_code == 404

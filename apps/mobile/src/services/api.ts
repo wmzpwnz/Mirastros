@@ -278,7 +278,7 @@ export const DreamAPI = {
     const cacheId = `dream_${Date.now()}`;
     return ApiClient.post<AIResponse>(
       '/dreams/interpret',
-      { dream_text: dreamText },
+      { dream_description: dreamText },
       { type: 'dream', id: cacheId }
     );
   },

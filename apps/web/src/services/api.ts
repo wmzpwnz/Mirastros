@@ -1291,10 +1291,10 @@ class ApiClient {
 
   // ==================== Dream Interpretation ====================
 
-  async interpretDream(dreamText: string): Promise<any> {
+  async interpretDream(dreamText: string, readingId?: string): Promise<any> {
     return this.request('/dreams/interpret', {
       method: 'POST',
-      body: JSON.stringify({ dream_text: dreamText }),
+      body: JSON.stringify({ dream_description: dreamText.trim(), reading_id: readingId }),
     });
   }
 

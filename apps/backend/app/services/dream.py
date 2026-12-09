@@ -1,5 +1,7 @@
 """Dream Interpretation Service"""
 
+import json
+from uuid import UUID
 import re
 from typing import List, Dict, Optional
 from datetime import datetime, timezone
@@ -8,6 +10,7 @@ from sqlalchemy import select, func
 from collections import Counter
 
 from app.data.dream_dictionary import get_all_symbols, search_symbols
+from app.core.config import get_settings
 from app.services.llm import UnifiedLLMService
 from app.services.rag import RAGService
 from app.services.astro_context import merge_astro_context
@@ -27,7 +30,8 @@ class DreamService:
         db: AsyncSession,
         dream_description: str,
         user_context: Optional[Dict] = None,
-        user_id: Optional[str] = None
+        user_id: Optional[str] = None,
+        reading_context: Optional[Dict] = None
     ) -> Dict:
         """
         Interpret a dream
@@ -50,23 +54,29 @@ class DreamService:
             dream_description=dream_description,
             identified_symbols=identified_symbols,
             user_context=user_context,
-            user_id=user_id
+            reading_context=reading_context
         )
         
         # Store in database if user_id is provided
+        dream_id = None
         if user_id:
             dream_record = DreamInterpretation(
-                user_id=user_id,
+                user_id=UUID(str(user_id)),
                 dream_description=dream_description,
+                reading_context=reading_context,
                 symbols=identified_symbols,
                 interpretation=interpretation_data["interpretation"],
                 themes=interpretation_data["themes"],
                 emotions=interpretation_data["emotions"]
             )
             db.add(dream_record)
+            await db.flush()
+            dream_id = str(dream_record.id)
             await db.commit()
         
         return {
+            "dream_id": dream_id,
+            "reading_context": reading_context,
             "dream_description": dream_description,
             "symbols": identified_symbols,
             "interpretation": interpretation_data["interpretation"],
@@ -99,10 +109,21 @@ class DreamService:
         dream_description: str,
         identified_symbols: List[Dict],
         user_context: Optional[Dict],
-        user_id: Optional[str] = None
+        reading_context: Optional[Dict] = None
     ) -> Dict:
         """Generate AI interpretation of the dream"""
         
+        # Restricted provider mode still offers an explicitly editorial exercise.
+        if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
+            text = ("Практика по записи сна. Какой момент сна запомнился яснее всего? "
+                    "Назови чувство в этот момент и вспомни, когда ты ощущал его наяву.")
+            if reading_context:
+                names = ", ".join(card['name'] for card in reading_context['cards'])
+                text += (f" В выбранном раскладе выпали карты: {names}. "
+                         "Какой образ перекликается со сном? Если сходства нет, "
+                         "сохрани сон как отдельную историю.")
+            return {"interpretation": text, "themes": [], "emotions": []}
+
         # Build context from RAG
         rag_query = f"dream interpretation symbols {' '.join([s['symbol'] for s in identified_symbols])}"
         rag_context = await self.rag_service.get_context(
@@ -111,9 +132,13 @@ class DreamService:
             category="dreams"
         )
         
-        # Merge with user's astro context if user_id is provided
-        if user_id:
-            rag_context = await merge_astro_context(db, user_id, rag_context)
+        if reading_context:
+            rag_context += (
+                "\nПользователь выбрал этот расклад для сравнения со сном. "
+                "Упомяни общую тему только при наличии сходства в описании сна. "
+                "Предложи вопрос для размышления. Совпадение не доказывает предсказание.\n"
+                + json.dumps(reading_context['cards'], ensure_ascii=False)
+            )
         
         # Build prompt for AI
         prompt = self._build_interpretation_prompt(
@@ -128,7 +153,8 @@ class DreamService:
             prompt=prompt,
             context=rag_context,
             max_tokens=1200,
-            temperature=0.7
+            temperature=0.7,
+            system_instruction="Ответь по-русски. Дай символическое прочтение и обозначь его границы."
         )
         
         # Extract themes and emotions from interpretation
@@ -259,7 +285,7 @@ class DreamService:
         try:
             result = await db.execute(
                 select(DreamInterpretation)
-                .where(DreamInterpretation.user_id == user_id)
+                .where(DreamInterpretation.user_id == UUID(str(user_id)))
                 .order_by(DreamInterpretation.created_at.desc())
                 .limit(limit)
                 .offset(offset)
@@ -269,6 +295,7 @@ class DreamService:
             return [
                 {
                     "id": str(dream.id),
+                    "reading_context": dream.reading_context,
                     "dream_description": dream.dream_description or "",
                     "description": dream.dream_description or "",  # Alias for compatibility
                     "symbols": dream.symbols or [],
@@ -294,7 +321,7 @@ class DreamService:
         # Get all user's dreams
         result = await db.execute(
             select(DreamInterpretation)
-            .where(DreamInterpretation.user_id == user_id)
+            .where(DreamInterpretation.user_id == UUID(str(user_id)))
             .order_by(DreamInterpretation.created_at.desc())
         )
         dreams = result.scalars().all()

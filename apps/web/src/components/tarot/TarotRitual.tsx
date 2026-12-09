@@ -34,6 +34,8 @@ type Drawn = Omit<Card, 'reversed'> & {
   interpretation: string;
 };
 type Reading = {
+  natal_context?: { planet: string; sign: string; prompt: string } | null;
+  reflection?: string | null;
   reading_id: string;
   spread_id: string;
   cards: Drawn[];
@@ -81,6 +83,9 @@ export default function TarotRitual() {
   const [category, setCategory] = useState('day');
   const [spread, setSpread] = useState<Spread | null>(null);
   const [question, setQuestion] = useState('');
+  const [includeNatal, setIncludeNatal] = useState(false);
+  const [note, setNote] = useState('');
+  const [noteState, setNoteState] = useState('');
   const [reversed, setReversed] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choices, setChoices] = useState<number[]>([]);
@@ -103,7 +108,12 @@ export default function TarotRitual() {
     api
       .request<Catalog>('/tarot/rituals/catalog')
       .then((value) => {
-        if (active) setCatalog(value);
+        if (active) {
+          setCatalog(value);
+          const params = new URLSearchParams(window.location.search);
+          const daily = value.spreads.find(s => s.id === 'daily');
+          if (daily && params.get('spread') === 'daily' && !params.has('reading')) selectSpread(daily);
+        }
       })
       .catch(() => {
         if (active)
@@ -140,6 +150,24 @@ export default function TarotRitual() {
       active = false;
     };
   }, [attempt]);
+  useEffect(() => {
+    setNote(reading?.reflection || '');
+    setNoteState('');
+  }, [reading?.reading_id]);
+
+  async function saveReflection() {
+    if (!reading) return;
+    setNoteState('Сохраняем…');
+    try {
+      const updated = await api.request<Reading>(`/tarot/rituals/reading/${reading.reading_id}/reflection`, {
+        method: 'PUT', body: JSON.stringify({ text: note }),
+      });
+      setReading(current => current?.reading_id === updated.reading_id ? updated : current);
+      setHistory(items => items.map(item => item.reading_id === updated.reading_id ? updated : item));
+      setNoteState('Сохранено');
+    } catch { setNoteState('Не удалось сохранить заметку. Попробуйте ещё раз.'); }
+  }
+
   function open(value: Reading) {
     setReading(value);
     setRevealed(value.cards.map((_, i) => i));
@@ -174,6 +202,7 @@ export default function TarotRitual() {
   }
   function selectSpread(value: Spread) {
     setSpread(value);
+    setIncludeNatal(false);
     setChoices([]);
     setQuestion('');
     setPicking(false);
@@ -199,6 +228,7 @@ export default function TarotRitual() {
           spread_id: spread.id,
           question,
           reversed_cards: reversed,
+          include_natal: includeNatal,
           choices,
         }),
       });
@@ -427,6 +457,13 @@ export default function TarotRitual() {
                   <details className={styles.fullReading}>
                     <summary>Общая нить расклада</summary>
                     <p>{reading.interpretation}</p>
+                    {reading.natal_context && <p>Из вашей натальной карты · {reading.natal_context.planet}, {reading.natal_context.sign}. {reading.natal_context.prompt}</p>}
+                    <label>Что откликнулось за день?
+                      <textarea value={note} maxLength={1000} onChange={event => { setNote(event.target.value); setNoteState(''); }} />
+                    </label>
+                    <button type="button" disabled={noteState === 'Сохраняем…'} onClick={saveReflection}>Сохранить заметку</button>
+                    <span role="status">{noteState}</span>
+                    <p><Link href={`/services/dream?reading=${reading.reading_id}`}>Сопоставить со своим сном →</Link></p>
                   </details>
                   <details className={styles.explainDisclosure}>
                     <summary>Попросить Mirastros разъяснить расклад</summary>
@@ -475,6 +512,10 @@ export default function TarotRitual() {
                       <p className={styles.positionsHint}>Каждая карта откроет отдельную грань вопроса.</p>
                     </div>
                     <div className={styles.intentPanel}>
+                      {['relationship', 'conversation'].includes(spread.id) && <label>
+                        <input type="checkbox" checked={includeNatal} onChange={event => setIncludeNatal(event.target.checked)} />
+                        Добавить вопрос по сохранённой натальной карте, если она есть
+                      </label>}
                       <label htmlFor="tarot-question">
                         Твоё намерение <small>необязательно</small>
                       </label>

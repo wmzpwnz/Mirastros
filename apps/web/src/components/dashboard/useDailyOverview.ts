@@ -11,6 +11,9 @@ export function useDailyOverview(userId: string, sign: string | undefined, date:
   const resourceKey = `${userId}:${sign || ''}:${date}:${timeZone}`;
   const [snapshotKey, setSnapshotKey] = useState(resourceKey);
   const [forecast, setForecast] = useState<DailyForecast | null>(null);
+  type DailyReading = { reading_id: string; cards: {name: string; interpretation: string}[] };
+  const [reading, setReading] = useState<DailyReading | null>(null);
+  const [cardState, setCardState] = useState<ResourceState>('loading');
   const [moon, setMoon] = useState<DailyMoon | null>(null);
   const [forecastState, setForecastState] = useState<ResourceState>('loading');
   const [moonState, setMoonState] = useState<ResourceState>('loading');
@@ -25,6 +28,8 @@ export function useDailyOverview(userId: string, sign: string | undefined, date:
     let lastAttempt = 0;
     setSnapshotKey(resourceKey);
     setForecast(null);
+    setReading(null);
+    setCardState('loading');
     setMoon(null);
     setUpdatedAt(null);
     const load = async (force = false) => {
@@ -35,6 +40,14 @@ export function useDailyOverview(userId: string, sign: string | undefined, date:
       setMoonState('loading');
       const query = `?target_date=${encodeURIComponent(date)}`;
       const tasks: Promise<void>[] = [];
+      tasks.push(api.request<DailyReading | null>('/tarot/rituals/daily')
+        .then(value => {
+          if (value && (!value.reading_id || !value.cards?.[0]?.name)) throw new Error('Invalid saved reading');
+          if (!cancelled) { setReading(value); setCardState(value ? 'ready' : 'missing'); }
+        })
+        .catch(() => {
+          if (!cancelled) { setReading(null); setCardState('error'); }
+        }));
       if (sign) tasks.push(
         api.request<DailyForecast>(`/horoscope/daily/${encodeURIComponent(sign)}${query}`)
           .then(data => {
@@ -94,6 +107,8 @@ export function useDailyOverview(userId: string, sign: string | undefined, date:
 
   const current = snapshotKey === resourceKey;
   return {
+    reading: current ? reading : null,
+    cardState: current ? cardState : 'loading',
     forecast: current ? forecast : null,
     moon: current ? moon : null,
     forecastState: current ? forecastState : sign ? 'loading' as const : 'missing' as const,

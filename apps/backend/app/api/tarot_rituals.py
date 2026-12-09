@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_db, get_current_user
+from app.models.natal_chart import NatalChart
 from app.models.user import User
 from app.models.tarot_reading import TarotReading
 
@@ -23,6 +24,7 @@ class RitualRequest(BaseModel):
     request_id: UUID
     spread_id: str
     question: str = Field(default='', max_length=1000)
+    include_natal: bool = False
     reversed_cards: bool = False
     choices: list[int] = Field(min_length=1, max_length=5)
 
@@ -37,6 +39,7 @@ class RitualRequest(BaseModel):
 def public_reading(row):
     return {'reading_id': str(row.id), 'spread_type': row.spread_type,
             'spread_id': row.spread_type.split(':')[1], 'question': row.question,
+            'natal_context': row.natal_context, 'reflection': row.reflection,
             'cards': row.cards, 'interpretation': row.interpretation,
             'timestamp': row.created_at.isoformat() + 'Z'}
 
@@ -53,6 +56,48 @@ def draw_cards(spread, choices, reversed_cards):
                       'number': card['id'] if card['id'] < 22 else (card['id'] - 22) % 14 + 1,
                       'keywords': [card['theme']], 'catalog_version': CATALOG['version']})
     return cards
+
+
+def daily_key(user):
+    try:
+        zone = ZoneInfo(user.timezone or 'UTC')
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = timezone.utc
+    return 'ritual:daily:' + datetime.now(zone).date().isoformat()
+
+
+@router.get('/daily')
+async def daily(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    row = await db.scalar(select(TarotReading).where(
+        TarotReading.user_id == user.id, TarotReading.spread_type == daily_key(user)
+    ).order_by(TarotReading.created_at))
+    return public_reading(row) if row else None
+
+
+class Reflection(BaseModel):
+    text: str = Field(max_length=1000)
+
+
+@router.put('/reading/{reading_id}/reflection')
+async def reflect(reading_id: UUID, data: Reflection, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    row = await db.scalar(select(TarotReading).where(
+        TarotReading.id == reading_id, TarotReading.user_id == user.id,
+        TarotReading.spread_type.like('ritual:%')).with_for_update())
+    if row is None:
+        raise HTTPException(404, 'Расклад не найден.')
+    row.reflection = data.text.strip() or None
+    response = public_reading(row)
+    await db.commit()
+    return response
+
+
+# Editorial prompts for these two situations. The planet never enters the draw.
+NATAL_PROMPTS = {
+    'relationship': ('venus', 'Венера', 'Что для тебя особенно ценно в близости?'),
+    'conversation': ('mercury', 'Меркурий', 'Как ты хочешь выразить главное в этом разговоре?'),
+}
+SIGNS = ('Овен', 'Телец', 'Близнецы', 'Рак', 'Лев', 'Дева', 'Весы', 'Скорпион',
+         'Стрелец', 'Козерог', 'Водолей', 'Рыбы')
 
 
 @router.get('/catalog')
@@ -90,11 +135,7 @@ async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: 
         return public_reading(previous)
     spread_type = 'ritual:' + data.spread_id
     if data.spread_id == 'daily':
-        try:
-            zone = ZoneInfo(user.timezone or 'UTC')
-        except (ZoneInfoNotFoundError, ValueError):
-            zone = timezone.utc
-        spread_type += ':' + datetime.now(zone).date().isoformat()
+        spread_type = daily_key(user)
         result = await db.execute(select(TarotReading).where(TarotReading.user_id == user.id,
             TarotReading.spread_type == spread_type).order_by(TarotReading.created_at))
         existing = result.scalars().first()
@@ -108,7 +149,17 @@ async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: 
     cards = draw_cards(spread, data.choices, data.reversed_cards)
     themes = '; '.join(f'{c["position"]} — {c["name"]} ({"перевёрнутая" if c["reversed"] else "прямая"})' for c in cards)
     summary = f'Мирастрос предлагает посмотреть на тему «{spread["title"]}» через эти образы: {themes}. Прочитай их в порядке позиций, отметь связь со своим опытом и выбери один посильный шаг. Карты не устанавливают фактов о других людях и не гарантируют события.'
-    row = TarotReading(id=data.request_id, user_id=user.id, spread_type=spread_type,
+    natal_context = None
+    if data.include_natal and data.spread_id in NATAL_PROMPTS:
+        chart = await db.scalar(select(NatalChart).where(NatalChart.user_id == user.id))
+        key, planet, prompt = NATAL_PROMPTS[data.spread_id]
+        position = (chart.planets or {}).get(key) if chart else None
+        index = position.get('sign_num') if isinstance(position, dict) else None
+        if type(index) is int and 0 <= index < len(SIGNS):
+            natal_context = {'chart_id': chart.id, 'calculated_at': chart.calculated_at.isoformat(),
+                            'planet': planet, 'sign': SIGNS[index], 'prompt': prompt,
+                            'rule': 'mirastros-natal-reflection/1'}
+    row = TarotReading(natal_context=natal_context, id=data.request_id, user_id=user.id, spread_type=spread_type,
         question=data.question.strip(), cards=cards, interpretation=summary, created_at=datetime.utcnow())
     db.add(row)
     await db.flush()

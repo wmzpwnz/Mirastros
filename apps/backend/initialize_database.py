@@ -62,6 +62,8 @@ if __name__ == '__main__':
             {'preferred_language', 'timezone'}
         )
         expected.get('natal_charts', set()).discard('calculation_metadata')
+        expected['tarot_readings'].difference_update({'natal_context', 'reflection'})
+        expected['dream_interpretations'].discard('reading_context')
         missing = {
             table: sorted(required - columns.get(table, set()))
             for table, required in expected.items()
@@ -81,7 +83,7 @@ if __name__ == '__main__':
         # adopt the verified pre-sync baseline and let only forward migrations
         # run. Revision 013's descendant migrations normalize legacy indexes
         # and add user/natal metadata columns.
-        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata'}
+        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences'}
         if version not in known_current:
             command.stamp(config, '013')
         command.upgrade(config, "head")

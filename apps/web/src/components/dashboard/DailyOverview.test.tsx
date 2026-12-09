@@ -15,7 +15,7 @@ const forecast = () => ({ date: date(), prediction: 'Начните с глав�
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-  vi.mocked(api.request).mockImplementation(async path => (path.startsWith('/lunar') ? lunar() : forecast()) as any);
+  vi.mocked(api.request).mockImplementation(async path => (path === '/tarot/rituals/daily' ? null : path.startsWith('/lunar') ? lunar() : forecast()) as any);
   vi.mocked(api.getUnifiedHistory).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 4, total_pages: 0 });
 });
 afterEach(() => vi.clearAllMocks());
@@ -29,7 +29,7 @@ describe('DailyOverview', () => {
     expect(screen.getByText('Практика дня')).toBeInTheDocument();
     expect(screen.getByText('Личная библиотека')).toBeInTheDocument();
     expect(screen.getByText('Недавние открытия')).toBeInTheDocument();
-    expect(vi.mocked(api.request).mock.calls.every(([path]) => path.includes(`target_date=${date()}`))).toBe(true);
+    expect(vi.mocked(api.request).mock.calls.every(([path]) => path === '/tarot/rituals/daily' || path.includes(`target_date=${date()}`))).toBe(true);
   });
   it('keeps lunar information available when the horoscope request fails', async () => {
     vi.mocked(api.request).mockImplementation(async path => {
@@ -51,11 +51,11 @@ describe('DailyOverview', () => {
     expect(vi.mocked(api.request).mock.calls.some(([path]) => path.startsWith('/horoscope'))).toBe(false);
   });
   it('rejects another day and lets the user retry without fake defaults', async () => {
-    vi.mocked(api.request).mockImplementation(async path => (path.startsWith('/lunar') ? { ...lunar(), date: '2001-01-01' } : forecast()) as any);
+    vi.mocked(api.request).mockImplementation(async path => (path === '/tarot/rituals/daily' ? null : path.startsWith('/lunar') ? { ...lunar(), date: '2001-01-01' } : forecast()) as any);
     render(<DailyOverview user={user} />);
     await screen.findByText('Лунные данные недоступны');
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
-    vi.mocked(api.request).mockImplementation(async path => (path.startsWith('/lunar') ? lunar() : forecast()) as any);
+    vi.mocked(api.request).mockImplementation(async path => (path === '/tarot/rituals/daily' ? null : path.startsWith('/lunar') ? lunar() : forecast()) as any);
     fireEvent.click(screen.getByRole('button', { name: 'Обновить сводку' }));
     expect(await screen.findAllByText('0%')).toHaveLength(1);
     expect(screen.queryByText('Лунные данные недоступны')).not.toBeInTheDocument();
@@ -65,6 +65,7 @@ describe('DailyOverview', () => {
     let first = true;
     vi.mocked(api.request).mockImplementation(async path => {
       if (path.startsWith('/lunar')) return lunar() as any;
+      if (path === '/tarot/rituals/daily') return null as any;
       if (first) { first = false; return new Promise(resolve => { resolveOld = resolve; }) as any; }
       return { ...forecast(), prediction: 'Новый прогноз. Только для текущего пользователя.' } as any;
     });

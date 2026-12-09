@@ -10,7 +10,7 @@ from app.core.database import Base
 
 
 def _utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class DreamInterpretation(Base):
@@ -23,6 +23,7 @@ class DreamInterpretation(Base):
     dream_description = Column(Text, nullable=False)
     symbols = Column(JSON, nullable=True)  # Array of identified symbols
     interpretation = Column(Text, nullable=False)
+    reading_context = Column(JSON, nullable=True)
     themes = Column(JSON, nullable=True)  # Array of identified themes
     emotions = Column(JSON, nullable=True)  # Array of emotions in the dream
     created_at = Column(DateTime, default=_utc_now, nullable=False)

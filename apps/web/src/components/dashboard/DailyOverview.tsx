@@ -7,7 +7,6 @@ import { dailyPractice, dailyQuestion, dayInZone, forecastCopy, illuminationOf, 
 import { useDailyOverview } from './useDailyOverview';
 import { OrnamentFrame } from '../ornaments/OrnamentFrame';
 import { MOON_PHASE_NAMES_EXTENDED } from '../../constants/moon';
-import { tarotCardForDate } from '../../constants/dailyTarot';
 import styles from './DailyOverview.module.css';
 
 function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
@@ -70,7 +69,7 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
   }, []);
   const today = dayInZone(now, timeZone);
   const zodiac = resolveZodiac(user.zodiacSign);
-  const { forecast, moon, forecastState, moonState, updatedAt, refresh, recentItems, historyState } = useDailyOverview(user.id, zodiac?.[0], today, timeZone);
+  const { reading, cardState, forecast, moon, forecastState, moonState, updatedAt, refresh, recentItems, historyState } = useDailyOverview(user.id, zodiac?.[0], today, timeZone);
   const copy = forecastCopy(forecast);
   const illumination = illuminationOf(moon);
   const rhythm = lunarRhythm(moon);
@@ -110,7 +109,7 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
   ];
   const phase = moon && (MOON_PHASE_NAMES_EXTENDED[moon.phase] || moon.phase_name);
   const frame = <OrnamentFrame className={styles.trim} />;
-  const cardToday = tarotCardForDate(today);
+  const cardToday = reading?.cards[0];
 
   return <section className={styles.root} aria-labelledby="daily-overview-title">
     <header className={styles.header}>
@@ -177,7 +176,8 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
           </article>
           <article className={styles.dailyAction}>{frame}
             <p className={styles.label}>Карта дня</p>
-            <Link href="/services/tarot">{cardToday.name} <ArrowIcon /></Link><p className={styles.detail}>{cardToday.meaning}</p>
+            <Link href={reading ? `/services/tarot?reading=${reading.reading_id}` : '/services/tarot?spread=daily'}>{cardToday?.name || 'Открыть карту дня'} <ArrowIcon /></Link>
+            <p className={styles.detail}>{cardToday?.interpretation || (cardState === 'error' ? 'Не удалось загрузить сохранённую карту.' : cardState === 'loading' ? 'Проверяем расклад…' : 'Выберите карту в колоде на сегодняшний день.')}</p>
           </article>
           <article className={styles.dailyAction}>{frame}
             <p className={styles.label}>Практика дня</p>

@@ -1,5 +1,6 @@
 """Dream Interpretation API Schemas"""
 
+from uuid import UUID
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,7 @@ class DreamSymbol(BaseModel):
 
 class DreamInterpretationRequest(BaseModel):
     """Request for dream interpretation"""
+    reading_id: Optional[UUID] = None
     dream_description: str = Field(
         ...,
         description="Description of the dream",
@@ -34,6 +36,7 @@ class DreamInterpretationResponse(BaseModel):
     themes: List[str]
     emotions: List[str]
     timestamp: str
+    reading_context: Optional[dict] = None
     clarify_available: bool = Field(
         default=False,
         description="Whether 'Clarify with Mirastros' feature is available (Premium/Platinum only)"
@@ -83,6 +86,7 @@ class DreamDictionaryResponse(BaseModel):
 
 class DreamHistoryItem(BaseModel):
     """A single dream from history"""
+    reading_context: Optional[dict] = None
     id: str
     dream_description: str
     symbols: List[DreamSymbol]

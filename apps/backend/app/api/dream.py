@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_db, get_current_user
 from app.core.access_control import require_feature_access
 from app.models.user import User
+from app.models.tarot_reading import TarotReading
+from sqlalchemy import select
 from app.services.dream import DreamService
 from app.services.llm import UnifiedLLMService
 from app.services.rag import RAGService
@@ -48,23 +50,30 @@ async def interpret_dream(
     Returns identified symbols, interpretation, themes, and emotions
     """
     try:
-        # Get user context (zodiac sign, birth date if available)
-        user_context = {}
-        if hasattr(current_user, 'zodiac_sign') and current_user.zodiac_sign:
-            user_context["zodiac_sign"] = current_user.zodiac_sign
-        if hasattr(current_user, 'birth_date') and current_user.birth_date:
-            user_context["birth_date"] = str(current_user.birth_date)
-        
+        reading_context = None
+        if request.reading_id:
+            reading = await db.scalar(select(TarotReading).where(
+                TarotReading.id == request.reading_id, TarotReading.user_id == current_user.id,
+                TarotReading.spread_type.like('ritual:%')))
+            if reading is None:
+                raise HTTPException(404, 'Выбранный расклад недоступен.')
+            reading_context = {
+                'reading_id': str(reading.id), 'date': reading.created_at.date().isoformat(),
+                'cards': [{key: card.get(key) for key in ('name', 'position', 'reversed')}
+                          for card in reading.cards],
+            }
         # Interpret dream
         interpretation = await dream_service.interpret_dream(
             db=db,
             dream_description=request.dream_description,
-            user_context=user_context,
+            reading_context=reading_context,
             user_id=str(current_user.id)
         )
         
         return interpretation
     
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -73,7 +82,7 @@ async def interpret_dream(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to interpret dream: {str(e)}"
+            detail="Не удалось сохранить или разобрать сон. Попробуйте ещё раз."
         )
 
 
