@@ -69,3 +69,8 @@
 @media(max-width:700px) { .intro { display:block; }.intro>button { width:100%; margin-top:20px; }.spread { grid-template-columns:1fr; }.plate { position:relative; top:auto; border-radius:90px 90px 6px 6px; padding:36px 18px 18px; }.reading { padding:25px; }.reading h2 { font-size:30px; }.node small { font-size:8px; }.wheel { margin:0 8px 30px; }.root .node { min-width:36px; min-height:36px; }.axes>div { grid-template-columns:1fr 1fr; }.heading form>div { flex-wrap:wrap; }.heading input { width:140px; }.intro h2 { font-size:30px; } }
 .plate { background:radial-gradient(ellipse at 50% 45%,#51366a55,transparent 65%),linear-gradient(#171125ee,#100d20f5),url('/images/portals/destiny-matrix.webp') center/cover; }
 .dock a { display:block; color:#ede0ff!important; font-size:13px!important; opacity:1!important; text-decoration:none; }
+.trace {stroke:#e5ddff;stroke-width:.7;filter:drop-shadow(0 0 2px #be9bff)}
+@media(prefers-reduced-motion:no-preference) {
+  .trace {stroke-dasharray:120;animation:drawTrace .7s ease-out}
+  @keyframes drawTrace {from{stroke-dashoffset:120}}
+}

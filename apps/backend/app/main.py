@@ -15,6 +15,7 @@ from app.services.embedding import embedding_service
 from app.core.advanced_monitoring import metrics_collector
 from app.core.alerting import start_monitoring, initialize_standard_alerts
 from app.middleware.rate_limit import RateLimitMiddleware
+from app.api import dream_film
 from app.api import ai, documents, auth, social_auth, subscriptions, natal_chart, runes, tarot, iching, lenormand, numerology, destiny_matrix, dream, transits, synastry, horary, chakra, solar_return, karmic, mandala, chat, journal, shop, payments, admin, analytics, health, access, password_reset, email_verification, notifications, horoscope, lunar, crystals, rituals, astro, history, onboarding, explanations
 
 settings = get_settings()
@@ -195,6 +196,7 @@ app.include_router(lenormand.router)
 app.include_router(numerology.router)
 app.include_router(destiny_matrix.router)
 app.include_router(dream.router)
+app.include_router(dream_film.router)
 app.include_router(transits.router)
 app.include_router(synastry.router)
 app.include_router(lunar.router)

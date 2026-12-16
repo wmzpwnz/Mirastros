@@ -93,7 +93,9 @@ export default function TarotRitual() {
   const [revealed, setRevealed] = useState<number[]>([]);
   const [activeCard, setActiveCard] = useState(0);
   const [meaningOpen, setMeaningOpen] = useState(false);
-  const [drawPulse, setDrawPulse] = useState(false);
+  const [fan, setFan] = useState<number[]>([]);
+  const swipe = useRef<number | null>(null);
+  const suppressClick = useRef(false);
   const [history, setHistory] = useState<Reading[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -179,15 +181,13 @@ export default function TarotRitual() {
     window.history.replaceState(null, '', '?reading=' + value.reading_id);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
-  function drawOne() {
-    if (!spread || choices.length >= spread.positions.length) return;
-    const available =
-      catalog?.cards.map((_, i) => i).filter((i) => !choices.includes(i)) || [];
-    const index = available[Math.floor(Math.random() * available.length)];
-    if (index === undefined) return;
-    setChoices((old) => [...old, index]);
-    setDrawPulse(true);
-    window.setTimeout(() => setDrawPulse(false), 520);
+  function shuffle() {
+    const deck = Array.from({ length: 78 }, (_, i) => i).filter(i => !choices.includes(i));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    setFan(deck.slice(0, 6));
   }
   function reset() {
     if (pending.current) return;
@@ -195,6 +195,7 @@ export default function TarotRitual() {
     setSpread(null);
     setPicking(false);
     setChoices([]);
+    setFan([]);
     setActiveCard(0);
     setMeaningOpen(false);
     setError('');
@@ -204,6 +205,7 @@ export default function TarotRitual() {
     setSpread(value);
     setIncludeNatal(false);
     setChoices([]);
+    setFan([]);
     setQuestion('');
     setPicking(false);
     setError('');
@@ -566,29 +568,35 @@ export default function TarotRitual() {
                     </i>
                   </p>
                   <div className={styles.drawStage}>
-                    <div className={styles.drawOffer}>
-                      <div
-                        className={`${styles.deckStack} ${
-                          drawPulse ? styles.drawPulse : ''
-                        }`}
-                        aria-hidden="true"
-                      >
-                        <CardArt back={catalog.deck.back} />
+                    <div className={styles.table}>
+                      <div className={styles.fan} onPointerDown={e => {
+                        swipe.current = e.clientX;
+                        suppressClick.current = false;
+                      }} onPointerCancel={() => { swipe.current = null; }} onPointerUp={e => {
+                        if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 30 && !busy && choices.length < spread.positions.length) {
+                          suppressClick.current = true;
+                          shuffle();
+                        }
+                        swipe.current = null;
+                      }}>
+                        {(fan.length ? fan : [0,1,2,3,4,5]).map((index, i) => (
+                          <button key={index} type="button" className={fan.length ? styles.openCard : styles.stackedCard}
+                            aria-label={fan.length ? 'Выбрать карту ' + (i + 1) : 'Перемешать колоду'}
+                            style={{ '--offset': i - 2.5 } as React.CSSProperties}
+                            tabIndex={!fan.length && i !== 5 ? -1 : 0}
+                            disabled={busy || choices.includes(index) || choices.length >= spread.positions.length}
+                            onClick={event => {
+                              if (event.detail && suppressClick.current) return;
+                              if (!fan.length) shuffle();
+                              else setChoices(old => [...old, index]);
+                            }}>
+                            {catalog.deck.back ? <img alt="" src={catalog.deck.back} /> : <span aria-hidden="true">✧</span>}
+                          </button>
+                        ))}
                       </div>
-                      <div className={styles.drawInvitation}>
-                        <p className={styles.panelEyebrow}>СЛЕДУЮЩИЙ СИМВОЛ</p>
-                        <h3>{choices.length < spread.positions.length ? spread.positions[choices.length] : 'Карты выбраны'}</h3>
-                        <p>Сохрани вопрос в мыслях и позволь карте лечь на своё место.</p>
-                      </div>
-                      {choices.length < spread.positions.length && (
-                        <button
-                          className={styles.drawButton}
-                          disabled={busy}
-                          onClick={drawOne}
-                        >
-                          Вытянуть карту <span aria-hidden="true">✧</span>
-                        </button>
-                      )}
+                      <button type="button" className={styles.drawButton} onClick={shuffle} disabled={busy || choices.length >= spread.positions.length}>
+                        Перемешать
+                      </button>
                     </div>
                     <div
                       className={styles.pickedCards}

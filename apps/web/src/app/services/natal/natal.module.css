@@ -717,3 +717,9 @@
   .page :global(*::before),
   .page :global(*::after) { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.connections { color:#e4c990; font-size:14px; padding:8px 0; }
+.connections summary { cursor:pointer; padding:8px 0; }
+.connections p { color:#ced9ee; margin:.45em 0; }
+.connections button { color:inherit; padding:10px 0; }
+.summaryPanel:has(.connections[open]) {overflow-y:auto}

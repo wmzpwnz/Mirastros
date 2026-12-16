@@ -1,4 +1,5 @@
 'use client';
+import { DreamFilm, DreamJournal, Dictate } from '../../../components/live/DreamJournal';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -91,6 +92,7 @@ export default function DreamPage() {
                   </select>
                 </label>}
                 {/* Dream Text Input */}
+                <Dictate append={text => setDreamText(old => (old + " " + text).trim())} />
                 <QuestionForm
                   question={dreamText}
                   onQuestionChange={setDreamText}
@@ -127,6 +129,7 @@ export default function DreamPage() {
             </div>
 
             {/* Info */}
+            <DreamJournal />
             <div className="bg-white/5 border border-white/10 rounded-lg p-6">
               <h3 className="font-cinzel text-lg font-bold text-white mb-3">
                 О толковании снов
@@ -188,6 +191,7 @@ export default function DreamPage() {
               />
 
               {/* Advice */}
+              {interpretation.dream_id && <DreamFilm id={interpretation.dream_id} />}
               {interpretation.advice && (
                 <ResultCard
                   title="💡 Совет"

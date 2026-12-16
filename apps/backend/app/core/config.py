@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     REDIS_CACHE_TTL: int = 3600  # 1 hour
 
     # AI Model - DeepSeek API
+    DREAM_VIDEO_MODEL: str = Field(default="", pattern=r"^([a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+)?$")
+    DREAM_VIDEO_TOKEN: str = ""
     DEEPSEEK_API_KEY: str = Field(default="")
     DEEPSEEK_API_URL: str = "https://api.deepseek.com/v1/chat/completions"
     DEEPSEEK_MODEL: str = "deepseek-flash"

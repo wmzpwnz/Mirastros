@@ -1,6 +1,7 @@
 """Runes Service - Elder Futhark Readings"""
 
 import random
+from app.core.config import get_settings
 from typing import List, Dict, Optional
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,6 +113,9 @@ class RunesService:
         """Generate AI interpretation of the reading"""
         
         # Build context from RAG
+        if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
+            return "Прочитайте знаки в порядке позиций. Как меняется смысл вопроса от первого камня к последнему?" if len(drawn_runes) > 1 else "Какая деталь вопроса особенно созвучна этому знаку?"
+
         rag_query = f"runic reading interpretation {spread_type}"
         if question:
             rag_query += f" {question}"

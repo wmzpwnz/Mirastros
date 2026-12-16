@@ -1,6 +1,8 @@
 """I Ching Service - Book of Changes Consultations"""
 
+from uuid import UUID
 import random
+from app.core.config import get_settings
 from typing import List, Dict, Optional
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,7 +48,12 @@ class IChingService:
             raise ValueError(f"Invalid method: {method}. Use 'coin' or 'yarrow'")
         
         # Cast hexagram using chosen method
-        primary_hexagram, changing_lines, resulting_hexagram = self._cast_hexagram(method)
+        throws = [[random.choice([2, 3]) for _ in range(3)] for _ in range(6)] if method == "coin" else []
+        if throws:
+            primary_hexagram, changing_lines, resulting_hexagram = self._coin_toss_method(throws)
+            primary_hexagram = {**primary_hexagram, "throws": throws}
+        else:
+            primary_hexagram, changing_lines, resulting_hexagram = self._cast_hexagram(method)
         
         # Generate AI interpretation
         interpretation = await self._generate_interpretation(
@@ -62,7 +69,7 @@ class IChingService:
         # Save consultation to database if user_id provided
         if user_id:
             consultation = IChingConsultation(
-                user_id=user_id,
+                user_id=UUID(str(user_id)),
                 question=question,
                 method=method,
                 primary_hexagram_number=primary_hexagram["number"],
@@ -98,7 +105,7 @@ class IChingService:
         else:
             return self._yarrow_stalk_method()
     
-    def _coin_toss_method(self) -> tuple:
+    def _coin_toss_method(self, throws=None) -> tuple:
         """
         Simulate coin toss method (3 coins, 6 times)
         
@@ -113,7 +120,7 @@ class IChingService:
         
         for i in range(6):
             # Toss 3 coins (heads=3, tails=2)
-            toss = sum(random.choice([2, 3]) for _ in range(3))
+            toss = sum(throws[i]) if throws else sum(random.choice([2, 3]) for _ in range(3))
             
             if toss == 9:  # Old yang (changing)
                 lines.append(1)
@@ -155,19 +162,19 @@ class IChingService:
         
         for i in range(6):
             # Yarrow stalk probabilities:
-            # Old yang (9): 1/16
+            # Old yang (9): 3/16
             # Young yang (7): 5/16
             # Young yin (8): 7/16
-            # Old yin (6): 3/16
+            # Old yin (6): 1/16
             
             rand = random.randint(1, 16)
             
-            if rand == 1:  # Old yang (changing)
+            if rand <= 3:  # Old yang (changing)
                 lines.append(1)
                 changing_lines.append(i + 1)
-            elif rand <= 6:  # Young yang (stable)
+            elif rand <= 8:  # Young yang (stable)
                 lines.append(1)
-            elif rand <= 13:  # Young yin (stable)
+            elif rand <= 15:  # Young yin (stable)
                 lines.append(0)
             else:  # Old yin (changing)
                 lines.append(0)
@@ -202,6 +209,9 @@ class IChingService:
         """Generate AI interpretation of the I Ching consultation"""
         
         # Build context from RAG
+        if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
+            return f"Знак {primary_hexagram['number']} переходит в знак {resulting_hexagram['number']}. Что в вашей ситуации уже меняется?" if resulting_hexagram else "В этом знаке все линии устойчивы. Что в описанной ситуации остаётся постоянным?"
+
         rag_query = f"I Ching hexagram {primary_hexagram['number']} {primary_hexagram['name']} {question}"
         
         rag_context = await self.rag_service.get_context(

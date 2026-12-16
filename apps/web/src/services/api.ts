@@ -1318,7 +1318,7 @@ class ApiClient {
   // ==================== I Ching ====================
 
   async consultIChing(question: string, method: 'coin' | 'yarrow' = 'coin'): Promise<any> {
-    return this.request('/iching/consult', {
+    return this.request('/iching/consultation', {
       method: 'POST',
       body: JSON.stringify({ question, method }),
     });

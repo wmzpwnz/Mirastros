@@ -1,4 +1,5 @@
 'use client';
+import { Changes } from '../../../components/live/Oracles';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -147,43 +148,7 @@ export default function IChingPage() {
                 className="mb-6"
               />
 
-              {/* Hexagrams */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                <div className="bg-mirastros-gold/10 border border-mirastros-gold/30 rounded-lg p-6">
-                  <h3 className="font-cinzel text-xl font-bold text-white mb-2">
-                    Гексаграмма {consultation.hexagram}
-                  </h3>
-                  <p className="text-mirastros-gold font-semibold text-lg mb-4">
-                    {consultation.hexagramName}
-                  </p>
-                  <div className="flex flex-col gap-1">
-                    {[1, 1, 0, 0, 1, 1].map((line, i) => (
-                      <div
-                        key={i}
-                        className="h-2 bg-white/20 rounded"
-                        style={{ width: line ? '100%' : '45%' }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {consultation.resultingHexagram && (
-                  <div className="bg-white/5 border border-white/10 rounded-lg p-6">
-                    <h3 className="font-cinzel text-xl font-bold text-white mb-2">
-                      Результирующая
-                    </h3>
-                    <p className="text-white font-semibold mb-2">
-                      Гексаграмма {consultation.resultingHexagram}
-                    </p>
-                    {consultation.changingLines && consultation.changingLines.length > 0 && (
-                      <p className="text-gray-400 text-sm">
-                        Изменяющиеся линии: {consultation.changingLines.join(', ')}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-
+              <Changes cast={consultation} />
               {/* Interpretation */}
               <ResultText
                 title="Толкование"

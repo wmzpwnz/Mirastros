@@ -1,6 +1,8 @@
 """Lenormand Service - Card Readings"""
 
+from uuid import UUID
 import random
+from app.core.config import get_settings
 from typing import List, Dict, Optional
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,7 +61,7 @@ class LenormandService:
         # Save reading to database if user_id provided
         if user_id:
             reading_record = LenormandReading(
-                user_id=user_id,
+                user_id=UUID(str(user_id)),
                 spread_type=spread_type,
                 question=question,
                 cards=drawn_cards,
@@ -144,6 +146,9 @@ class LenormandService:
         """Generate AI interpretation of the reading"""
         
         # Build context from RAG
+        if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
+            return "Выберите две карты. Попробуйте прочитать первую как предмет вопроса, а вторую как его уточнение."
+
         rag_query = f"lenormand card reading interpretation {spread_type}"
         if question:
             rag_query += f" {question}"

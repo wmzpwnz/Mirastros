@@ -1,4 +1,5 @@
 'use client';
+import { Stones } from '../../../components/live/Oracles';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -28,7 +29,7 @@ export default function RunesPage() {
     setLoading(true);
 
     try {
-      const result = await api.getRuneReading(spreadType, question);
+      const result = await api.getRuneReading({single:'one-rune',three:'three-rune',five:'cross'}[spreadType], question);
       setReading({
         ...result,
         question,
@@ -150,29 +151,7 @@ export default function RunesPage() {
               />
 
               {/* Runes */}
-              {reading.runes && reading.runes.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="font-cinzel text-lg font-bold text-white mb-4">
-                    Выпавшие руны
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {reading.runes.map((rune: any, i: number) => (
-                      <div
-                        key={i}
-                        className="bg-mirastros-gold/10 border border-mirastros-gold/30 rounded-lg p-4"
-                      >
-                        <div className="text-3xl mb-2 text-center">{rune.symbol || '᚛'}</div>
-                        <h4 className="font-semibold text-white text-center mb-2">{rune.name}</h4>
-                        <p className="text-gray-300 text-sm text-center">{rune.meaning}</p>
-                        {rune.reversed && (
-                          <p className="text-red-400 text-xs text-center mt-2">Перевернута</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+              <Stones runes={reading.runes} />
               {/* Interpretation */}
               <ResultText
                 title="Толкование"

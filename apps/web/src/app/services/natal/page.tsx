@@ -77,6 +77,7 @@ export default function NatalChartPage() {
   const [loading, setLoading] = useState(true);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
+  const [focused, setFocused] = useState(false);
   const [selectedPlanet, setSelectedPlanet] = useState('sun');
   const [showMethod, setShowMethod] = useState(false);
   const [chartView, setChartView] = useState<ChartView>('overview');
@@ -209,12 +210,15 @@ export default function NatalChartPage() {
       {chartView === 'overview' && <div className={styles.overview}>
         <section className={styles.wheelPanel}>
           <div className={styles.panelHead}><span>КОЛЕСО РОЖДЕНИЯ</span><span className={styles.liveDot}>Тропический зодиак · Плацидус</span></div>
-          <div className={styles.wheelWrap}><div className={styles.wheelGlow} /><NatalChartWheel chart={chart} variant="full" className={styles.wheel} selectedPlanet={selectedPlanet} onSelectPlanet={setSelectedPlanet} /></div>
+          <div className={styles.wheelWrap}><div className={styles.wheelGlow} /><NatalChartWheel chart={chart} variant="full" className={styles.wheel} selectedPlanet={focused ? selectedPlanet : undefined} onSelectPlanet={key => {
+            setFocused(!focused || key !== selectedPlanet);
+            setSelectedPlanet(key);
+          }} /></div>
           <div className={styles.wheelLegend}><span><i className={styles.legendBlue} /> Планеты</span><span><i className={styles.legendGold} /> Дома и знаки</span><span><i className={styles.legendRose} /> Аспекты</span></div>
         </section>
         <section className={styles.summaryPanel}>
           <div className={styles.panelHead}><span>ТРИ ОПОРЫ ВАШЕЙ КАРТЫ</span><Link href="/services/natal/methodology">О методе ↗</Link></div>
-          <div className={styles.bigThree}>{bigThree.map(item => <button key={item.key} className={`${styles.bigItem} ${selectedPlanet === item.key ? styles.bigSelected : ''}`} onClick={() => setSelectedPlanet(item.key)} aria-pressed={selectedPlanet === item.key}>
+          <div className={styles.bigThree}>{bigThree.map(item => <button key={item.key} className={`${styles.bigItem} ${selectedPlanet === item.key ? styles.bigSelected : ''}`} onClick={() => { setSelectedPlanet(item.key); setFocused(item.key !== "ascendant"); }} aria-pressed={selectedPlanet === item.key}>
             <span className={styles.bigGlyph}>{item.key === 'ascendant' ? '↗' : PLANETS[item.key]?.glyph}</span><span className={styles.bigLabel}>{item.label}</span><strong>{signName(item.value?.sign)}</strong>
           </button>)}</div>
           <div className={styles.interpretation} aria-live="polite">
@@ -222,6 +226,16 @@ export default function NatalChartPage() {
             <h2>{signName(selectedPosition?.sign)} <span>{degrees(selectedPosition?.degree)}</span></h2>
             {selectedPosition ? <><p><b>{selectedInfo.lens}.</b> В знаке {signName(selectedPosition.sign)} эта тема может проявляться {SIGN_LENSES[selectedSign || ''] || 'характерным для знака образом'}{selectedHouse ? <>; {selectedHouse}-й дом связывает её с темой {HOUSE_LENSES[selectedHouse] || 'личного опыта'}</> : ''}.</p><p className={styles.reflection}>Где вы уже замечаете эту тему в своей жизни?</p></> : <p>Эта позиция не найдена в расчётных данных карты.</p>}
           </div>
+          {focused && <details className={styles.connections}>
+            <summary>Почему подсвечены эти связи?</summary>
+            <p>Линии показывают углы между планетами. Орбис — отклонение от точного угла. В этой редакции допускается до 6°.</p>
+            {chart.aspects.filter(a => [a.planet1, a.planet2].includes(selectedPlanet)).map(a => {
+              const other = a.planet1 === selectedPlanet ? a.planet2 : a.planet1;
+              return <p key={other}>{PLANETS[other]?.name || other} · {ASPECTS[a.type] || a.type} · отклонение {Number(a.orb).toFixed(2)}°</p>;
+            })}
+            {!chart.aspects.some(a => [a.planet1, a.planet2].includes(selectedPlanet)) && <p>Для этой планеты в пределах допуска связей нет.</p>}
+            <button onClick={() => setFocused(false)}>Показать все линии</button>
+          </details>}
           <div className={styles.summaryFooter}><span>Выберите точку на колесе или одну из трёх опор</span><span>✦ Карта доступна бесплатно</span></div>
         </section>
       </div>}
@@ -246,7 +260,7 @@ export default function NatalChartPage() {
       </section>}
 
       {chartView === 'passport' && <section className={styles.methodPanel}>
-        <div><p className={styles.eyebrow}>Открытая методика · редакция 2</p><h2>Паспорт расчёта</h2><p>Положения рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом исторических правил часового пояса.</p><Link href="/services/natal/methodology" className={styles.methodologyLink}>Полная методика и формат цитирования <span>→</span></Link></div>
+        <div><p className={styles.eyebrow}>Открытая методика · редакция 3</p><h2>Паспорт расчёта</h2><p>Положения рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом исторических правил часового пояса.</p><Link href="/services/natal/methodology" className={styles.methodologyLink}>Полная методика и формат цитирования <span>→</span></Link></div>
         <dl><div><dt>Редакция расчёта</dt><dd>{chart.calculationMetadata?.version || 'Не указана для этой карты'}</dd></div><div><dt>Зодиак</dt><dd>Тропический</dd></div><div><dt>Перспектива</dt><dd>Геоцентрическая · видимые положения</dd></div><div><dt>Система домов</dt><dd>Плацидус</dd></div><div><dt>Лунный узел</dt><dd>{chart.calculationMetadata?.lunar_node || 'Средний узел'}</dd></div><div><dt>Часовой пояс</dt><dd>{chart.calculationMetadata?.birth_timezone || 'Уточняется для сохранённой карты'}</dd></div><div><dt>База часовых поясов</dt><dd>{chart.calculationMetadata?.timezone_database_version || '—'}</dd></div><div><dt>Момент UTC</dt><dd>{chart.calculationMetadata?.birth_datetime_utc ? new Date(chart.calculationMetadata.birth_datetime_utc).toISOString().replace('T', ' ').slice(0, 19) : '—'}</dd></div><div><dt>Координаты</dt><dd>{chart.calculationMetadata?.coordinates ? `${chart.calculationMetadata.coordinates.latitude.toFixed(4)}, ${chart.calculationMetadata.coordinates.longitude.toFixed(4)}` : '—'}</dd></div><div><dt>Движок</dt><dd>{chart.calculationMetadata?.engine || 'Kerykeion'} {chart.calculationMetadata?.engine_version || ''}</dd></div><div><dt>Эфемериды</dt><dd>{chart.calculationMetadata?.ephemeris || 'Swiss Ephemeris'} {chart.calculationMetadata?.ephemeris_version || ''}</dd></div></dl>
       </section>}
       <p className={styles.disclaimer}>Расчётные положения отделены от символического толкования. Астрология — инструмент самонаблюдения, не диагноз и не гарантия события.</p>

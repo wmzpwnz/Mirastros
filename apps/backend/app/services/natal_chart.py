@@ -36,7 +36,7 @@ def _timezone_database_version() -> str:
 class NatalChartService:
     """Service for calculating and managing natal charts"""
 
-    calculation_version = "mirastros-natal-2"
+    calculation_version = "mirastros-natal-3"
     
     def __init__(self):
         self.house_systems = {
@@ -194,7 +194,7 @@ class NatalChartService:
             houses = self._extract_houses(subject)
             
             # Calculate aspects
-            aspects = self._calculate_aspects(subject)
+            aspects = self._calculate_aspects(planets)
             
             # Extract special points
             ascendant = {
@@ -305,23 +305,23 @@ class NatalChartService:
         
         return houses
     
-    def _calculate_aspects(self, subject: AstrologicalSubject) -> list:
-        """Calculate planetary aspects"""
+    @staticmethod
+    def _calculate_aspects(planets: dict) -> list:
+        """Mirastros 3: major aspects between the ten geocentric longitudes."""
+        from itertools import combinations
+
+        angles = {"conjunction": 0, "sextile": 60, "square": 90, "trine": 120, "opposition": 180}
+        degrees = {key: value["sign_num"] * 30 + value["degree"] for key, value in planets.items()}
         aspects = []
-        
-        # Get all aspects from Kerykeion
-        if hasattr(subject, 'aspects_list'):
-            for aspect in subject.aspects_list:
-                aspects.append({
-                    "planet1": aspect['p1_name'],
-                    "planet2": aspect['p2_name'],
-                    "type": aspect['aspect'],
-                    "orb": aspect['orbit'],
-                    "applying": aspect.get('applying', None)
-                })
-        
+        for first, second in combinations(degrees, 2):
+            distance = abs((degrees[first] - degrees[second] + 180) % 360 - 180)
+            for name, angle in angles.items():
+                orb = abs(distance - angle)
+                if orb <= 6:
+                    aspects.append({"planet1": first, "planet2": second, "type": name,
+                                    "orb": orb, "applying": None})
         return aspects
-    
+
     def _opposite_sign(self, sign: str) -> str:
         """Get opposite zodiac sign"""
         signs = [

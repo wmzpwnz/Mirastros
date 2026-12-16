@@ -141,6 +141,11 @@ async def get_my_destiny_matrix(
 
 
 
+def with_life_path(atlas):
+    from app.data.numerology import calculate_life_path_number
+    return {**atlas, "life_path": calculate_life_path_number(atlas["birth_date"])}
+
+
 @router.get("/atlas")
 async def read_atlas(
     db: AsyncSession = Depends(get_db),
@@ -155,7 +160,7 @@ async def read_atlas(
         ).order_by(JournalEntry.created_at.desc())
     )
     entry = result.scalars().first()
-    return entry.entry_metadata if entry else None
+    return with_life_path(entry.entry_metadata) if entry else None
 
 
 @router.post("/atlas")
@@ -199,4 +204,4 @@ async def save_atlas(
             updated_at=datetime.utcnow(),
         ))
     await db.commit()
-    return payload
+    return with_life_path(payload)

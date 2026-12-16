@@ -1,4 +1,5 @@
 'use client';
+import { Pair } from '../../../components/live/Oracles';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -17,7 +18,7 @@ export default function LenormandPage() {
   const [error, setError] = useState<string>('');
 
   const spreadTypes = [
-    { value: 'one', label: 'Одна карта', description: 'Быстрый ответ' },
+    { value: 'five', label: 'Пять карт', description: 'Развитие ситуации' },
     { value: 'three', label: 'Три карты', description: 'Прошлое, настоящее, будущее' },
     { value: 'nine', label: 'Девять карт', description: 'Полный расклад' },
   ];
@@ -27,7 +28,7 @@ export default function LenormandPage() {
     setLoading(true);
 
     try {
-      const result = await api.getLenormandReading(spreadType, question);
+      const result = await api.getLenormandReading(spreadType + '-card', question);
       setReading({
         ...result,
         question,
@@ -150,29 +151,7 @@ export default function LenormandPage() {
               />
 
               {/* Cards */}
-              {reading.cards && reading.cards.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="font-cinzel text-lg font-bold text-white mb-4">
-                    Выпавшие карты
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {reading.cards.map((card: any, i: number) => (
-                      <div
-                        key={i}
-                        className="bg-mirastros-gold/10 border border-mirastros-gold/30 rounded-lg p-4"
-                      >
-                        <div className="text-3xl mb-2 text-center">🃏</div>
-                        <h4 className="font-semibold text-white text-center mb-2">{card.name}</h4>
-                        <p className="text-gray-300 text-sm text-center">{card.meaning}</p>
-                        {card.position && (
-                          <p className="text-mirastros-gold text-xs text-center mt-2">{card.position}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
+              <Pair cards={reading.cards} />
               {/* Interpretation */}
               <ResultText
                 title="Толкование"

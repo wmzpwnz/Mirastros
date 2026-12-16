@@ -428,7 +428,7 @@ export const NatalChartWheel: React.FC<{
       })}
 
       {/* Aspect lines */}
-      {derived.aspects.slice(0, variant === 'full' ? 28 : 10).map((a, idx) => {
+      {(variant === 'full' ? derived.aspects : derived.aspects.slice(0, 10)).map((a, idx) => {
         const p1 = derived.planetLongs.get(a.planet1);
         const p2 = derived.planetLongs.get(a.planet2);
         if (p1 == null || p2 == null) return null;
@@ -441,6 +441,7 @@ export const NatalChartWheel: React.FC<{
             y1={A.y}
             x2={B.x}
             y2={B.y}
+            opacity={selectedPlanet && selectedPlanet !== 'ascendant' && ![a.planet1, a.planet2].includes(selectedPlanet) ? 0.06 : 1}
             stroke={aspectStroke(a.type)}
             strokeWidth={variant === 'full' ? 1.6 : 1}
           />
@@ -463,6 +464,7 @@ export const NatalChartWheel: React.FC<{
         return (
           <g
             key={`pl-${key}`}
+            opacity={!selectedPlanet || selectedPlanet === 'ascendant' || selected || derived.aspects.some(a => [a.planet1, a.planet2].includes(selectedPlanet) && [a.planet1, a.planet2].includes(key)) ? 1 : 0.38}
             role={onSelectPlanet ? 'button' : undefined}
             tabIndex={onSelectPlanet ? 0 : undefined}
             aria-label={onSelectPlanet ? `Выбрать ${key}` : undefined}

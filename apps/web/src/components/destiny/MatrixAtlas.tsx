@@ -6,8 +6,8 @@ import { api } from '../../services/api';
 import styles from './MatrixAtlas.module.css';
 import { getReading } from './matrixReading';
 
-type Position = { key: string; label: string; value: number; formula: string; x: number | null; y: number | null };
-type Atlas = { birth_date: string; methodology_version: string; source: string; positions: Position[] };
+type Position = { inputs?: string[]; key: string; label: string; value: number; formula: string; x: number | null; y: number | null };
+type Atlas = { life_path?: number; birth_date: string; methodology_version: string; source: string; positions: Position[] };
 
 export default function MatrixAtlas() {
   const [matrix, setMatrix] = useState<Atlas | null>(null);
@@ -74,7 +74,11 @@ export default function MatrixAtlas() {
       <div className={styles.spread}>
         <section className={styles.plate} aria-label="Схема матрицы"><div className={styles.caption}>Личный и родовой квадраты <span>{matrix.birth_date.split('-').reverse().join('.')}</span></div>
           <div className={styles.wheel}>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth=".25"><circle cx="50" cy="50" r="47" /><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="26" /><circle cx="50" cy="50" r="9" /><path d="M8 50 50 8 92 50 50 92Z M20 20H80V80H20Z M8 50H92 M50 8V92 M20 20L80 80 M80 20L20 80" /></g></svg>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth=".25"><circle cx="50" cy="50" r="47" /><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="26" /><circle cx="50" cy="50" r="9" /><path d="M8 50 50 8 92 50 50 92Z M20 20H80V80H20Z M8 50H92 M50 8V92 M20 20L80 80 M80 20L20 80" /></g>
+              {matrix.positions.filter(point => position.inputs?.includes(point.key) && point.x !== null && point.y !== null).map(point =>
+                <line key={point.key} className={styles.trace} x1={point.x!} y1={point.y!} x2={position.x ?? 50} y2={position.y ?? 50} />
+              )}
+            </svg>
             {matrix.positions.filter(item => item.x !== null).map(item => <button key={item.key} className={styles.node} style={{ left: item.x + '%', top: item.y + '%' }} aria-label={item.label + ', ' + item.value} aria-pressed={selected === item.key} onClick={() => { setGuide(false); choose(item.key); }}>{item.value}<small>{item.key === 'core' ? 'Центр' : item.label.replace(' вершина', '').replace(' угол', '')}</small></button>)}
           </div><p className={styles.hint}>Светлая точка выбрана · Нажми на другую, чтобы узнать её смысл</p>
         </section>
@@ -89,7 +93,9 @@ export default function MatrixAtlas() {
             <div className={styles.practice}><span>МАЛЕНЬКАЯ ПРАКТИКА</span><p>{reading.practice}</p></div>
           </div>
           {guide && <div className={styles.steps}><button disabled={step <= 0} onClick={() => choose(steps[step - 1])}>← Назад</button><button onClick={() => { if (step < steps.length - 1) choose(steps[step + 1]); else setGuide(false); }}>{step === steps.length - 1 ? 'Завершить разбор ✓' : 'Следующая тема →'}</button></div>}
-          <details><summary>Почему получилось это число?</summary><p>{position.formula}</p></details>
+          <details key={selected}><summary>Почему получилось это число?</summary><p>{position.formula}</p>
+            {matrix.life_path && <p>В нумерологии эта дата даёт число пути {matrix.life_path}. Там складывают цифры даты, сохраняя 11, 22 и 33. Матрица использует свои правила для каждой позиции.</p>}
+          </details>
           <label htmlFor="matrix-position">Выбрать другую тему</label><select id="matrix-position" value={selected} onChange={e => { setGuide(false); choose(e.target.value); }}>{matrix.positions.map(item => <option key={item.key} value={item.key}>{getReading(item.key, item.value)?.title || item.label}</option>)}</select>
           <p className={styles.hint}>Твой расчёт сохранён в аккаунте. Толкования — авторские символические пояснения Mirastros, не научная оценка личности.</p>
         </aside>

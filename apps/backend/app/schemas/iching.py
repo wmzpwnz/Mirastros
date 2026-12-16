@@ -12,6 +12,7 @@ class HexagramInfo(BaseModel):
     chinese: str
     trigrams: Dict[str, str]
     binary: str
+    throws: Optional[List[List[int]]] = None
     judgment: str
     image: str
     meaning: str

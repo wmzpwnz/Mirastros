@@ -42,3 +42,7 @@ block opening or recalculating the base chart.
 ## Commercial dependency gate
 
 The repository pins Kerykeion `5.1.12`; its published package metadata identifies its license as **AGPL-3.0**. It depends on Swiss Ephemeris through `pyswisseph`, which also has licensing terms that require review for commercial use. Before presenting this implementation as a closed-source commercial product, have the deployment/licensing model reviewed and either comply with the applicable licenses or select an appropriately licensed calculation engine. This technical specification does not grant a commercial license.
+
+## Edition 3 · mirastros-natal-3
+
+The previous reader relied on an optional aspects_list field. Edition 3 uses the ten extracted planetary longitudes. For each unordered pair use the shorter arc on the circle. Retain the nearest of 0, 60, 90, 120 and 180 degrees if its absolute difference is at most 6 degrees before rounding. This fixed orb is a Mirastros convention. Applying/separating is left unknown. Test cases include 358° and 2° (conjunction, orb 4°), 2° and 98° (square, orb 6°), and 2° and 98.001° (excluded). Existing charts follow the version refresh policy above. No independent review is claimed.
