@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import { DeckCanvas } from './DeckCanvas';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { ClarifyButton } from '../ClarifyButton';
@@ -93,6 +94,7 @@ export default function TarotRitual() {
   const [revealed, setRevealed] = useState<number[]>([]);
   const [activeCard, setActiveCard] = useState(0);
   const [meaningOpen, setMeaningOpen] = useState(false);
+  const [focusSlot, setFocusSlot] = useState(-1);
   const [fan, setFan] = useState<number[]>([]);
   const swipe = useRef<number | null>(null);
   const suppressClick = useRef(false);
@@ -479,7 +481,7 @@ export default function TarotRitual() {
               )}
             </section>
           ) : spread ? (
-            <section className={styles.session}>
+            <section className={styles.session} data-picking={picking}>
               <div className={styles.sessionTop}>
                 <button
                   className={styles.backButton}
@@ -547,7 +549,7 @@ export default function TarotRitual() {
                       )}
                       <button
                         className={styles.primary}
-                        onClick={() => setPicking(true)}
+                        onClick={() => {setPicking(true); window.scrollTo(0,0);}}
                       >
                         Перейти к выбору карт <span aria-hidden="true">✧</span>
                       </button>
@@ -568,7 +570,7 @@ export default function TarotRitual() {
                     </i>
                   </p>
                   <div className={styles.drawStage}>
-                    <div className={styles.table}>
+                    <div className={styles.drawTable}>
                       <div className={styles.fan} onPointerDown={e => {
                         swipe.current = e.clientX;
                         suppressClick.current = false;
@@ -579,10 +581,15 @@ export default function TarotRitual() {
                         }
                         swipe.current = null;
                       }}>
+                        {!catalog.deck.back && <DeckCanvas fan={fan} choices={choices} focus={focusSlot} />}
                         {(fan.length ? fan : [0,1,2,3,4,5]).map((index, i) => (
                           <button key={index} type="button" className={fan.length ? styles.openCard : styles.stackedCard}
                             aria-label={fan.length ? 'Выбрать карту ' + (i + 1) : 'Перемешать колоду'}
                             style={{ '--offset': i - 2.5 } as React.CSSProperties}
+                            onPointerEnter={() => setFocusSlot(i)}
+                            onPointerLeave={() => setFocusSlot(-1)}
+                            onFocus={() => setFocusSlot(i)}
+                            onBlur={() => setFocusSlot(-1)}
                             tabIndex={!fan.length && i !== 5 ? -1 : 0}
                             disabled={busy || choices.includes(index) || choices.length >= spread.positions.length}
                             onClick={event => {
