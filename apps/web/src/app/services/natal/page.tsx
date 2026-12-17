@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
 import type { NatalChart, User, WelcomePlace } from '../../../types';
-import { NatalChartWheel } from '../../../components/natal/NatalChartWheel';
+import { NatalSky } from '../../../components/natal/NatalSky';
 import styles from './natal.module.css';
 
 const SIGNS: Record<string, string> = {
@@ -209,12 +209,10 @@ export default function NatalChartPage() {
 
       {chartView === 'overview' && <div className={styles.overview}>
         <section className={styles.wheelPanel}>
-          <div className={styles.panelHead}><span>КОЛЕСО РОЖДЕНИЯ</span><span className={styles.liveDot}>Тропический зодиак · Плацидус</span></div>
-          <div className={styles.wheelWrap}><div className={styles.wheelGlow} /><NatalChartWheel chart={chart} variant="full" className={styles.wheel} selectedPlanet={focused ? selectedPlanet : undefined} onSelectPlanet={key => {
+          <NatalSky chart={chart} names={PLANETS} selected={focused ? selectedPlanet : undefined} onSelect={key => {
             setFocused(!focused || key !== selectedPlanet);
             setSelectedPlanet(key);
-          }} /></div>
-          <div className={styles.wheelLegend}><span><i className={styles.legendBlue} /> Планеты</span><span><i className={styles.legendGold} /> Дома и знаки</span><span><i className={styles.legendRose} /> Аспекты</span></div>
+          }} />
         </section>
         <section className={styles.summaryPanel}>
           <div className={styles.panelHead}><span>ТРИ ОПОРЫ ВАШЕЙ КАРТЫ</span><Link href="/services/natal/methodology">О методе ↗</Link></div>
@@ -236,7 +234,7 @@ export default function NatalChartPage() {
             {!chart.aspects.some(a => [a.planet1, a.planet2].includes(selectedPlanet)) && <p>Для этой планеты в пределах допуска связей нет.</p>}
             <button onClick={() => setFocused(false)}>Показать все линии</button>
           </details>}
-          <div className={styles.summaryFooter}><span>Выберите точку на колесе или одну из трёх опор</span><span>✦ Карта доступна бесплатно</span></div>
+          <div className={styles.summaryFooter}><span>Выберите планету или одну из трёх опор</span><span>✦ Карта доступна бесплатно</span></div>
         </section>
       </div>}
 
@@ -246,7 +244,7 @@ export default function NatalChartPage() {
           <div className={styles.planetGrid}>{Object.entries(PLANETS).map(([key, info], i) => {
             const position = planets[key];
             if (!position) return null;
-            return <button key={key} className={`${styles.planetCard} ${selectedPlanet === key ? styles.planetActive : ''}`} onClick={() => setSelectedPlanet(key)} aria-pressed={selectedPlanet === key}>
+            return <button key={key} className={`${styles.planetCard} ${selectedPlanet === key ? styles.planetActive : ''}`} onClick={() => {setSelectedPlanet(key);setFocused(true)}} aria-pressed={selectedPlanet === key}>
               <span className={styles.planetGlyph}>{info.glyph}</span><span className={styles.planetName}>{info.name}</span><strong>{signName(position.sign)}</strong><small>{position.house ? `${position.house}-й дом` : 'Дом не указан'} · {degrees(position.degree)}</small><i>{String(i + 1).padStart(2, '0')}</i>
             </button>;
           })}</div>

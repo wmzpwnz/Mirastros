@@ -46,3 +46,9 @@ The repository pins Kerykeion `5.1.12`; its published package metadata identifie
 ## Edition 3 · mirastros-natal-3
 
 The previous reader relied on an optional aspects_list field. Edition 3 uses the ten extracted planetary longitudes. For each unordered pair use the shorter arc on the circle. Retain the nearest of 0, 60, 90, 120 and 180 degrees if its absolute difference is at most 6 degrees before rounding. This fixed orb is a Mirastros convention. Applying/separating is left unknown. Test cases include 358° and 2° (conjunction, orb 4°), 2° and 98° (square, orb 6°), and 2° and 98.001° (excluded). Existing charts follow the version refresh policy above. No independent review is claimed.
+
+## Presentation revision 4 · optional celestial sphere
+
+The calculation remains mirastros-natal-3. Both views share the longitude conversion and the whitelist of supplied aspect types. For ecliptic longitude L and first cusp A, the scene places a marker at (−r cos(L−A), −r sin(L−A), 0) before tilt and rotation. Angles in the formula are converted to radians. The Three.js vertical axis points up, opposite to SVG. With A = 2°, L = 2° is left and L = 92° is down.
+
+Radius can vary to separate close markers. The arc height, marker sizes, decorative stars and lighting are illustrative. This diagram does not encode physical distances, latitude, visibility or the sky as seen by an observer. The projected separation on screen must never be used to calculate an aspect. Selecting a body filters existing pairs in either order. Missing pairs remain absent. The list supports selection even when projected markers overlap.

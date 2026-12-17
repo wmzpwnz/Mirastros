@@ -723,3 +723,47 @@
 .connections p { color:#ced9ee; margin:.45em 0; }
 .connections button { color:inherit; padding:10px 0; }
 .summaryPanel:has(.connections[open]) {overflow-y:auto}
+
+.sky {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;background:radial-gradient(ellipse closest-side,#32518c2e,transparent)}
+.sky:active {cursor:grabbing}
+.mode,.controls {display:flex;align-items:center;justify-content:center;gap:3px}
+.mode button,.controls button,.controls select {
+  min-height:32px; border:1px solid #ad947658; border-radius:6px; background:#0b1021; color:#cee3ff;
+  font:12px var(--font-inter),sans-serif; padding:3px 8px;cursor:pointer
+}
+.mode button[aria-pressed=true],.controls button:hover {background:#263453;color:#ffdfa3;border-color:#deb77ca8}
+.controls button {font-size:19px;width:36px;padding:0}
+.controls select {max-width:112px}
+.skyNote {text-align:center;color:#b5c8e8;font-size:11px;margin:3px 0 0}
+.wheelPanel {min-width:0}
+.summaryPanel {overflow-y:auto}
+@media (max-width:390px),(max-height:520px) {
+  .mode button,.controls select {font-size:11px;padding:2px 4px}
+  .controls button {width:31px}
+  .wheelPanel .panelHead {gap:3px;letter-spacing:.04em}
+  .skyNote {font-size:10px}
+}
+.summaryPanel .interpretation {flex:1 0 auto;min-height:max-content}
+.summaryPanel .connections {font-size:12px;line-height:1.45;padding:0}
+.summaryPanel:has(.connections) .summaryFooter {display:none}
+.summaryPanel:has(.connections[open]) .bigThree,
+.summaryPanel:has(.connections[open]) .interpretation p,
+.summaryPanel:has(.connections[open]) .panelHead {display:none}
+.summaryPanel:has(.connections[open]) .interpretation {flex:0 0 auto}
+.summaryPanel:has(.connections[open]) .connections {min-height:0;overflow:auto}
+.connections summary {position:sticky;top:0;background:#111426;color:#ffdfa3}
+@media (orientation:landscape) and (max-height:520px) {
+  .wheelPanel:has(.controls) {display:grid;grid-template-columns:minmax(0,1fr) 108px;grid-template-rows:auto minmax(0,1fr);column-gap:3px}
+  .wheelPanel:has(.controls) .panelHead {grid-column:1/-1}
+  .wheelPanel:has(.controls) .wheelWrap {grid-area:2/1;align-self:stretch}
+  .wheelPanel:has(.controls) .controls {grid-area:2/2;display:grid;grid-template-columns:repeat(3,1fr);align-content:start;padding-top:4px}
+  .controls select {grid-column:1/-1}
+  .wheelPanel:has(.controls) .skyNote {grid-area:2/2;align-self:end;pointer-events:none;font-size:9px;line-height:1.15}
+  .summaryPanel:has(.connections) .bigThree {display:none}
+}
+.wheelGlow {pointer-events:none}
+.wheelPanel:has(.controls) .wheelWrap {
+  background:radial-gradient(ellipse closest-side,#39569730,transparent),
+    radial-gradient(1px 1px at 14% 29%,#cde8ff88,transparent) 0 0/61px 71px,
+    radial-gradient(1.5px 1.5px at 63% 75%,#ffe4a47a,transparent) 0 0/107px 93px;
+}

@@ -20,7 +20,7 @@ const SIGN_GLYPHS = [
   '♓',
 ] as const;
 
-const PLANET_GLYPHS: Record<string, string> = {
+export const PLANET_GLYPHS: Record<string, string> = {
   sun: '☉',
   moon: '☾',
   mercury: '☿',
@@ -87,7 +87,7 @@ const normalizeSignIndex = (sign: unknown, signNum: unknown): number => {
   return 0;
 };
 
-const toAbsoluteLongitude = (pos: {
+export const toAbsoluteLongitude = (pos: {
   sign?: unknown;
   degree?: unknown;
   sign_num?: unknown;
@@ -108,7 +108,7 @@ type DerivedAspect = {
   orb: number;
 };
 
-const normalizeCalculatedAspects = (existing: unknown): DerivedAspect[] => {
+export const normalizeCalculatedAspects = (existing: unknown): DerivedAspect[] => {
   if (!Array.isArray(existing)) return [];
   return (existing as Array<Record<string, unknown>>).flatMap((aspect): DerivedAspect[] => {
     const type = String(aspect?.type || '').toLowerCase();
