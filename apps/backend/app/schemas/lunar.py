@@ -36,12 +36,13 @@ class LunarPhaseResponse(BaseModel):
     """Response with current lunar phase"""
     phase: str = Field(..., description="Current lunar phase")
     phase_name: str = Field(..., description="Human-readable phase name")
+    waxing: Optional[bool] = None
     illumination: float = Field(..., description="Moon illumination percentage (0-100)")
     target_date: date = Field(..., alias="date", description="Date of calculation")
     zodiac_sign: str = Field(..., description="Zodiac sign the Moon is in")
     moon_degree: float = Field(..., description="Moon's degree in current sign")
-    next_full_moon: date = Field(..., description="Date of next full moon")
-    next_new_moon: date = Field(..., description="Date of next new moon")
+    next_full_moon: Optional[date] = Field(None, description="Date of next full moon")
+    next_new_moon: Optional[date] = Field(None, description="Date of next new moon")
     description: str = Field(..., description="Description of current phase energy")
 
 

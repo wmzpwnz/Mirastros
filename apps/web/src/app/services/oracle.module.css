@@ -1,0 +1,42 @@
+.oracle > div {
+  min-height: 100svh;
+  padding: clamp(14px, 3svh, 36px) 4vw;
+  background: linear-gradient(160deg, #090a19e6, #121223ec 46%, #080914fa), var(--oracle-image) center / cover;
+  font: 15px/1.5 var(--font-inter), sans-serif;
+  color: #ddd6e4;
+  overflow-wrap: anywhere;
+}
+.oracle > div > div {max-width: 780px; margin: auto}
+.oracle :global(.mb-12) {text-align: center; margin-bottom: 18px}
+.oracle h1, .oracle h2, .oracle h3 {color: #f5dfb3; font-family: Georgia, serif; font-weight: normal}
+.oracle h1 {font-size: clamp(32px, 5vw, 52px)}
+.oracle h2 {font-size: 24px; margin-bottom: 8px}
+.oracle h3 {font-size: 19px; margin-bottom: 6px}
+.oracle a, .oracle label {color: #dbb878; font-size: 14px}
+.oracle :global(.rounded-lg), .oracle textarea {
+  border: 1px solid #bc996a61;
+  background: #101021cf;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.oracle textarea {width: 100%; color: inherit; margin-top: 10px}
+.oracle :global(.grid) {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 8px; margin-top: 10px}
+.oracle :global(.flex-wrap) {display: flex; gap: 12px; flex-wrap: wrap}
+.oracle :global(.flex-wrap) > *, .oracle :global(.space-y-4) > button {
+  flex: 1;
+  background: linear-gradient(115deg,#332449,#1b2038);
+  border: 1px solid #bd9767;
+  min-height: 44px;
+  color: #ffe2aa;
+  text-align: center;
+  padding: 10px;
+}
+.oracle :global(.space-y-4) > button {width: 100%}
+.oracle button:disabled {opacity:.55}
+.oracle button:not(:disabled):hover {border-color: #e8c986}
+.oracle button[class*="border-mirastros-gold"] {background: #352647; border-color:#efc98c}
+@media (max-height: 540px) and (orientation: landscape) {
+  .oracle :global(.mb-12) {display:flex; align-items:center; justify-content:space-between; margin-bottom:6px}
+  .oracle :global(.mb-12) p {display:none}
+  .oracle h1 {font-size:24px}
+}

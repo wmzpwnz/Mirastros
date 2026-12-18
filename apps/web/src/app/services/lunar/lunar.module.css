@@ -1,0 +1,160 @@
+.page {
+  min-height: 100svh;
+  color: #e5e4f6;
+  padding: 0 4vw 18px;
+  font: 15px/1.5 var(--font-inter), sans-serif;
+  background: radial-gradient(ellipse at 30% 42%, #232c50, transparent 58%),
+    #080916;
+}
+.page header,
+.panel {
+  max-width: 1120px;
+  margin: auto;
+}
+.page header,
+.page nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #efcf97;
+}
+.page header {
+  height: 9svh;
+  min-height: 44px;
+  font-size: 12px;
+}
+.page button,
+.page summary {
+  color: #efcf97;
+  background: transparent;
+  cursor: pointer;
+  min-height: 40px;
+  line-height: 40px;
+  border: 0;
+}
+.page nav {
+  font: 22px Georgia, serif;
+  border-block: 1px solid #bea78247;
+  margin-top: 12px;
+}
+.page nav button {
+  width: 44px;
+  font-size: 28px;
+}
+.panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  min-height: 86svh;
+  background: linear-gradient(100deg, #12152b77, #141327ee),
+    url(/images/portals/lunar.webp) center/cover;
+  border: 1px solid #ba9c67;
+  box-shadow: inset 0 0 0 6px #10101e, inset 0 0 0 7px #c29c6255;
+}
+.art {
+  display: grid;
+  place-items: center;
+  font-size: 72px;
+}
+.orbit {
+  display: grid;
+  place-items: center;
+  width: min(36vw, 61svh, 440px);
+  aspect-ratio: 1;
+  border: 1px solid #b5c3fa77;
+  outline: 1px dashed #e2bd8177;
+  outline-offset: 7px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    #dbbc8166 0 0.4deg,
+    transparent 0.4deg 5deg
+  );
+}
+.disc {
+  position: relative;
+  width: 94%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #090a15;
+  box-shadow: 0 0 45px #a0baff66;
+}
+.disc canvas,
+.disc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.reading {
+  padding: 5% 10% 5% 2%;
+}
+.reading h1 {
+  font: clamp(28px, 4vw, 54px) / 1.05 var(--font-display), Georgia, serif;
+  color: #fff0d6;
+  margin: 22px 0 10px;
+}
+.note,
+.reading small {
+  color: #e4bf87;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.note {
+  margin: 18px 0 4px;
+}
+.reading details {
+  font-size: 13px;
+  border-top: 1px solid #bb98613d;
+  margin-top: 8px;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .panel {
+    grid-template-columns: 1fr;
+    align-content: center;
+    padding: 20px 0;
+  }
+  .orbit {
+    width: min(54vw, 29svh);
+  }
+  .reading {
+    padding: 20px 7% 0;
+    font-size: 14px;
+  }
+  .reading h1 {
+    margin-top: 12px;
+  }
+  .page header span {
+    display: none;
+  }
+  .page nav {
+    font-size: 18px;
+    margin-top: 5px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .page { padding-bottom: 6px; }
+  .panel { min-height: calc(100svh - 52px); }
+  .reading {
+    font-size: 12px;
+    padding: 12px 7% 12px 0;
+  }
+  .page nav {
+    margin: 0;
+    font-size: 16px;
+  }
+  .reading h1 {
+    margin: 6px 0;
+    font-size: 24px;
+  }
+  .note {
+    margin: 6px 0;
+  }
+  .reading details {
+    margin: 0;
+  }
+  .page summary {
+    min-height: 28px;
+    line-height: 28px;
+  }
+}

@@ -74,3 +74,13 @@
   .trace {stroke-dasharray:120;animation:drawTrace .7s ease-out}
   @keyframes drawTrace {from{stroke-dashoffset:120}}
 }
+.wheel {perspective:780px}
+.root .node[data-source=true] {border-color:#fce0ff; box-shadow:0 0 0 4px #402958,0 0 16px #dbb2fa}
+.inputs {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.inputs span {width:100%;font-size:13px;color:#dbcbfb}
+.root .inputs button {padding:8px 10px;font-size:12px;border:1px solid #9985bd;background:#241939;color:#efe4ff}
+@media (prefers-reduced-motion:no-preference){
+ .root .wheel .node {transition:transform .35s,box-shadow .3s}
+ .root .node[data-source=true] {transform:translate(-50%,-50%) translateZ(24px)}
+ .root .node[aria-pressed=true] {transform:translate(-50%,-50%) translateZ(60px);z-index:2}
+}

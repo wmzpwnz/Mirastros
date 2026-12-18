@@ -1,5 +1,6 @@
 'use client';
 
+import styles from './oracle.module.css';
 import React from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { journeyModules } from '../../components/journey/catalog';
@@ -59,13 +60,15 @@ export default function ServicesLayout({
     return null;
   }
 
-  const fullBleedModule = pathname === '/services/tarot' || pathname.startsWith('/services/natal');
+  const oracle = ['/services/runes', '/services/lenormand', '/services/iching'].includes(pathname);
+  const fullBleedModule = oracle || pathname === '/services/lunar' || pathname === '/services/tarot' || pathname.startsWith('/services/natal');
 
   return (
     <div
-      className={`mira-module-page min-h-screen ${fullBleedModule ? '' : 'py-12 px-4'}`}
+      className={`mira-module-page min-h-screen ${oracle ? styles.oracle : ''} ${fullBleedModule ? '' : 'py-12 px-4'}`}
       style={
         {
+          '--oracle-image': oracle ? `url(/images/portals/${pathname.split('/').pop()}.webp)` : undefined,
           '--mira-module-accent': accent || '#9d78d4',
           padding: fullBleedModule ? 0 : undefined,
         } as React.CSSProperties

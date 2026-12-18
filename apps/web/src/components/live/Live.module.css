@@ -27,3 +27,25 @@ button.line:enabled {color:#f3c477}
 @keyframes sail {from{padding-left:0}to{padding-left:65%}}
 @keyframes toss {from{transform:perspective(400px) rotateY(-180deg) translateY(-18px)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.stage * {animation:none!important}}
+.row,.coins {position:relative}
+.objects {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;filter:drop-shadow(0 5px 5px #050210)}
+.row[data-gl] .objects,.coins[data-gl] .objects {visibility:visible}
+.row[data-gl] .stone,.coins[data-gl] i {background:transparent;box-shadow:none;border-color:transparent;text-shadow:none;color:transparent;animation:none}
+.row[data-gl] .stone:focus-visible {outline:2px solid #e9c286}
+.coins i,.stone {animation:none}
+.voyage {width:min(100%,460px);display:block;margin:auto;background:radial-gradient(ellipse at bottom,#60435855,transparent 70%)}
+@media(prefers-reduced-motion:no-preference){
+ .thread {stroke-dasharray:1;animation:travel 1.15s ease both}
+ @keyframes travel{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.constellation {perspective:850px}
+.constellation svg {transform-origin:center}
+.pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;overflow-wrap:anywhere}
+.pair article {width:100%;padding:14px;border:1px solid #a48ac061;background:linear-gradient(140deg,#352344,#101124);text-align:left}
+.action:disabled {opacity:.45}
+@media(prefers-reduced-motion:no-preference){
+ .constellation svg {transition:transform .35s}
+ .constellation[open] svg {transform:rotateX(19deg) translateZ(24px);filter:drop-shadow(0 6px 6px #ca88ff88)}
+ .pair article {animation:rise .35s ease-out}
+ @keyframes rise{from{transform:translateY(12px);opacity:.2}}
+}

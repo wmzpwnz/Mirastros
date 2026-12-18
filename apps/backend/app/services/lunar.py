@@ -203,25 +203,18 @@ class LunarService:
             moon_degree = moon_longitude % 30  # Degree within sign
             
             # Calculate next full and new moons
+            next_full_moon = next_new_moon = None
             if include_next_events:
                 try:
                     next_full_moon, next_new_moon = self._calculate_next_major_phase_dates(
                         target_date
                     )
                 except Exception as calc_err:
-                    logger.warning(
-                        "Falling back to approximate next moon dates for %s: %s",
-                        target_date,
-                        calc_err
-                    )
-                    next_full_moon = (target_date + timedelta(days=14)).isoformat()
-                    next_new_moon = (target_date + timedelta(days=29)).isoformat()
-            else:
-                next_full_moon = (target_date + timedelta(days=14)).isoformat()
-                next_new_moon = (target_date + timedelta(days=29)).isoformat()
-            
+                    logger.warning("Moon events unavailable for %s: %s", target_date, calc_err)
+
             return {
                 "phase": phase,
+                "waxing": phase_angle < 180,
                 "phase_name": self.phase_names[phase],
                 "illumination": round(illumination, 1),
                 "date": target_date.isoformat(),
@@ -235,20 +228,8 @@ class LunarService:
             
         except Exception as e:
             logger.error(f"Error calculating lunar phase: {str(e)}")
-            # Return default values
-            return {
-                "phase": "new_moon",
-                "phase_name": "New Moon",
-                "illumination": 0.0,
-                "date": target_date,
-                "zodiac_sign": "Aries",
-                "moon_degree": 0.0,
-                "next_full_moon": target_date + timedelta(days=14),
-                "next_new_moon": target_date + timedelta(days=29),
-                "description": self.phase_descriptions_en["new_moon"],
-                "description_fallback_ru": self.phase_descriptions["new_moon"],
-            }
-    
+            raise RuntimeError("Lunar ephemeris unavailable") from e
+
     def _get_phase_from_angle(self, angle: float) -> str:
         """Determine lunar phase from phase angle"""
         if angle < 22.5 or angle >= 337.5:
@@ -378,10 +359,8 @@ class LunarService:
 
             prev_dt = curr_dt
 
-        if found_times["next_full_moon"] is None:
-            found_times["next_full_moon"] = start_dt + timedelta(days=14)
-        if found_times["next_new_moon"] is None:
-            found_times["next_new_moon"] = start_dt + timedelta(days=29)
+        if None in found_times.values():
+            raise RuntimeError("Missing lunar phase crossing")
 
         return (
             found_times["next_full_moon"].date().isoformat(),

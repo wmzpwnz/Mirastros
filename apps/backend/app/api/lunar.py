@@ -39,7 +39,7 @@ async def get_current_lunar_phase(
         if target_date is None:
             target_date = date.today()
         
-        cache_key = f"lunar:phase:v3:{target_date.isoformat()}"
+        cache_key = f"lunar:phase:v4:{target_date.isoformat()}"
         cached = await redis_client.get_cached(cache_key)
         if cached:
             cached["description"] = lunar_service.phase_descriptions.get(cached["phase"], cached["description"])
@@ -53,6 +53,7 @@ async def get_current_lunar_phase(
             "phase": phase,
             "phase_name": lunar_data["phase_name"],
             "illumination": lunar_data["illumination"],
+            "waxing": lunar_data["waxing"],
             "date": lunar_data["date"],
             "zodiac_sign": lunar_data["zodiac_sign"],
             "moon_degree": lunar_data["moon_degree"],

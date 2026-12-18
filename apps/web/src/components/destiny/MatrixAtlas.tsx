@@ -33,6 +33,7 @@ export default function MatrixAtlas() {
   const position = matrix?.positions.find(item => item.key === selected);
   const reading = position ? getReading(position.key, position.value) : null;
   const steps = ['core', 'left', 'top', 'right', 'bottom', 'personal', 'family', 'social', 'spirit', 'planet'];
+  const sources = matrix?.positions.filter(p => position?.inputs?.includes(p.key)) || [];
   const step = steps.indexOf(selected);
   function choose(key: string) {
     setSelected(key);
@@ -75,11 +76,11 @@ export default function MatrixAtlas() {
         <section className={styles.plate} aria-label="Схема матрицы"><div className={styles.caption}>Личный и родовой квадраты <span>{matrix.birth_date.split('-').reverse().join('.')}</span></div>
           <div className={styles.wheel}>
             <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth=".25"><circle cx="50" cy="50" r="47" /><circle cx="50" cy="50" r="43" /><circle cx="50" cy="50" r="26" /><circle cx="50" cy="50" r="9" /><path d="M8 50 50 8 92 50 50 92Z M20 20H80V80H20Z M8 50H92 M50 8V92 M20 20L80 80 M80 20L20 80" /></g>
-              {matrix.positions.filter(point => position.inputs?.includes(point.key) && point.x !== null && point.y !== null).map(point =>
-                <line key={point.key} className={styles.trace} x1={point.x!} y1={point.y!} x2={position.x ?? 50} y2={position.y ?? 50} />
+              {sources.filter(point => position.x != null && position.y != null && point.x !== null && point.y !== null).map(point =>
+                <path key={selected+point.key} className={styles.trace} d={`M${point.x} ${point.y} Q${(point.x!+position.x!)/2+4} ${(point.y!+position.y!)/2-5} ${position.x} ${position.y}`} fill="none"/>
               )}
             </svg>
-            {matrix.positions.filter(item => item.x !== null).map(item => <button key={item.key} className={styles.node} style={{ left: item.x + '%', top: item.y + '%' }} aria-label={item.label + ', ' + item.value} aria-pressed={selected === item.key} onClick={() => { setGuide(false); choose(item.key); }}>{item.value}<small>{item.key === 'core' ? 'Центр' : item.label.replace(' вершина', '').replace(' угол', '')}</small></button>)}
+            {matrix.positions.filter(item => item.x !== null).map(item => <button key={item.key} className={styles.node} data-source={position.inputs?.includes(item.key)} style={{ left: item.x + '%', top: item.y + '%' }} aria-label={item.label + ', ' + item.value} aria-pressed={selected === item.key} onClick={() => { setGuide(false); choose(item.key); }}>{item.value}<small>{item.key === 'core' ? 'Центр' : item.label.replace(' вершина', '').replace(' угол', '')}</small></button>)}
           </div><p className={styles.hint}>Светлая точка выбрана · Нажми на другую, чтобы узнать её смысл</p>
         </section>
         <aside id="matrix-reading" className={styles.reading}>
@@ -93,6 +94,10 @@ export default function MatrixAtlas() {
             <div className={styles.practice}><span>МАЛЕНЬКАЯ ПРАКТИКА</span><p>{reading.practice}</p></div>
           </div>
           {guide && <div className={styles.steps}><button disabled={step <= 0} onClick={() => choose(steps[step - 1])}>← Назад</button><button onClick={() => { if (step < steps.length - 1) choose(steps[step + 1]); else setGuide(false); }}>{step === steps.length - 1 ? 'Завершить разбор ✓' : 'Следующая тема →'}</button></div>}
+          {sources.length>0&&<div className={styles.inputs}>
+          <span>Из чего складывается «{position.label}»</span>
+          {sources.map(p=><button key={p.key} onClick={()=>{setGuide(false);choose(p.key)}}>{p.label} · {p.value}</button>)}
+          </div>}
           <details key={selected}><summary>Почему получилось это число?</summary><p>{position.formula}</p>
             {matrix.life_path && <p>В нумерологии эта дата даёт число пути {matrix.life_path}. Там складывают цифры даты, сохраняя 11, 22 и 33. Матрица использует свои правила для каждой позиции.</p>}
           </details>

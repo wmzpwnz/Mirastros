@@ -32,30 +32,10 @@ function DailyNumber({ value, suffix = '' }: { value: number; suffix?: string })
   return <span ref={node} aria-live="off">{value}{suffix}</span>;
 }
 
-function MoonVisual({ phase }: { phase?: string }) {
-  const waxing = phase?.startsWith('waxing') || phase === 'first_quarter';
-  const shadow = phase === 'new_moon' ? 0 : phase === 'full_moon' ? 130 :
-    phase?.includes('crescent') ? 25 : phase?.includes('gibbous') ? 84 : 55;
-  return (
-    <div className={styles.moonOrbit} aria-hidden="true">
-
-      <svg viewBox="0 0 160 160" className={styles.moon}>
-        <defs>
-          <radialGradient id="daily-moon-surface" cx="32%" cy="25%" r="80%">
-            <stop stopColor="#f7f2e9" /><stop offset=".5" stopColor="#b9bdce" /><stop offset="1" stopColor="#6a708a" />
-          </radialGradient>
-          <filter id="daily-moon-texture"><feTurbulence type="fractalNoise" baseFrequency=".075" numOctaves="4" seed="11" /><feColorMatrix type="saturate" values="0" /><feBlend in="SourceGraphic" mode="soft-light" /></filter>
-          <clipPath id="daily-moon-disc"><circle cx="80" cy="80" r="55" /></clipPath>
-        </defs>
-        {phase ? <g clipPath="url(#daily-moon-disc)">
-          <circle cx="80" cy="80" r="55" fill="url(#daily-moon-surface)" filter="url(#daily-moon-texture)" />
-
-          <circle cx={80 + (waxing ? -shadow : shadow)} cy="80" r="55" fill="#121126" opacity=".96" />
-        </g> : <circle cx="80" cy="80" r="55" fill="#141326" stroke="#a5a4be" strokeOpacity=".3" />}
-        <circle cx="80" cy="80" r="55" fill="none" stroke="#d9d7e7" strokeOpacity=".3" />
-      </svg>
-    </div>
-  );
+import {MoonDisc} from '../live/MoonDisc';
+import {side} from '../../../../../packages/mirastros-3d/scenes/lunar/phase';
+function MoonVisual({ percent,waxing }: { percent:number|null;waxing:boolean }) {
+ return <div className={styles.moonOrbit} aria-hidden="true"><div className={styles.moon} style={{padding:'15%'}}>{percent===null?'☾':<MoonDisc percent={percent} waxing={waxing}/>}</div></div>;
 }
 
 export function DailyOverview({ user, openDirections }: { user: User; openDirections?: () => void }) {
@@ -154,7 +134,7 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
           <article className={styles.observatory} aria-busy={moonState === 'loading'}>
             {frame}<p className={styles.label}>Лунный ритм</p>
             <div className={styles.lunar}>
-              <MoonVisual phase={moon?.phase} />
+              <MoonVisual percent={illumination} waxing={side(moon?.phase||"",moon?.waxing)} />
               <div><h2>{phase || (moonState === 'loading' ? 'Загрузка…' : 'Лунные данные недоступны')}</h2>
                 {moon && <p>{moonSign} · Освещённость <strong>{illumination === null ? '—' : <DailyNumber value={Math.round(illumination)} suffix="%" />}</strong></p>}
               </div>
@@ -175,7 +155,7 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
               : <><span>Добавьте дату рождения</span><Link className={styles.metricLink} href="/profile">Заполнить профиль <ArrowIcon /></Link></>}
           </article>
           <article className={styles.dailyAction}>{frame}
-            <p className={styles.label}>Карта дня</p>
+            <p className={styles.label}><span className={styles.miniDeck} aria-hidden="true">✧</span> Карта дня</p>
             <Link href={reading ? `/services/tarot?reading=${reading.reading_id}` : '/services/tarot?spread=daily'}>{cardToday?.name || 'Открыть карту дня'} <ArrowIcon /></Link>
             <p className={styles.detail}>{cardToday?.interpretation || (cardState === 'error' ? 'Не удалось загрузить сохранённую карту.' : cardState === 'loading' ? 'Проверяем расклад…' : 'Выберите карту в колоде на сегодняшний день.')}</p>
           </article>

@@ -1,102 +1,198 @@
 'use client';
-
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
+import { MoonDisc } from '../../../components/live/MoonDisc';
+import {
+  illuminationOf,
+  lunarRhythm,
+  resolveZodiac,
+  type DailyMoon,
+} from '../../../components/dashboard/dailyOverviewModel';
+import { MOON_PHASE_NAMES_EXTENDED } from '../../../constants/moon';
+import { side } from '../../../../../../packages/mirastros-3d/scenes/lunar/phase';
+import css from './lunar.module.css';
 
-export default function LunarPage() {
-  const [currentPhase, setCurrentPhase] = useState<any>(null);
-  const [recommendations, setRecommendations] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
+function Moon({ value, waxing }: { value: number; waxing: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const fetchLunarData = async () => {
-      try {
-        const phase = await api.getLunarPhase();
-        const recs = await api.getLunarRecommendations();
-        setCurrentPhase(phase);
-        setRecommendations(recs);
-      } catch (err: any) {
-        console.error('Error fetching lunar data:', err);
-      } finally {
-        setLoading(false);
+    let live = true,
+      dispose: (() => void) | undefined;
+    const fail = () => {
+      if (live) {
+        setReady(false);
+        live = false;
+        dispose?.();
       }
     };
-    fetchLunarData();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen py-12 px-4">
-        <div className="max-w-4xl mx-auto text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-mirastros-gold mx-auto mb-4"></div>
-          <p className="text-gray-400">Загрузка лунных данных...</p>
-        </div>
-      </div>
-    );
-  }
-
+    if (window.WebGL2RenderingContext && window.ResizeObserver) {
+      import('../../../../../../packages/mirastros-3d/scenes/lunar/moon')
+        .then(({ mount }) => {
+          if (live)
+            dispose = mount(
+              ref.current!,
+              value,
+              waxing,
+              () => {
+                if (live) setReady(true);
+              },
+              fail
+            );
+        })
+        .catch(fail);
+    }
+    return () => {
+      if (live) dispose?.();
+      live = false;
+    };
+  }, [value, waxing]);
   return (
-    <div className="min-h-screen py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-12 text-center">
-          <Link href="/dashboard" className="inline-block text-mirastros-gold hover:text-mirastros-gold/80 mb-4 transition">
-            ← Назад к панели
-          </Link>
-          <h1 className="font-cinzel text-4xl font-bold text-white mb-4">Лунный календарь</h1>
-          <p className="text-gray-400 max-w-2xl mx-auto">Благоприятные дни для важных дел</p>
-        </div>
-
-        {currentPhase && recommendations && (
-          <>
-            <div className="bg-white/5 border border-white/10 rounded-lg p-8 mb-8">
-              <div className="text-center mb-8">
-                <div className="text-8xl mb-4">{currentPhase.emoji || '🌙'}</div>
-                <h2 className="font-cinzel text-3xl font-bold text-white mb-2">{currentPhase.name}</h2>
-                <p className="text-gray-400">Лунный день: {currentPhase.day} • Освещенность: {currentPhase.percent}%</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-6">
-                  <h3 className="font-cinzel text-xl font-bold text-white mb-4">✓ Благоприятно</h3>
-                  <ul className="space-y-2">
-                    {recommendations.favorable?.map((item: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2 text-gray-300">
-                        <span className="text-green-400">•</span><span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-6">
-                  <h3 className="font-cinzel text-xl font-bold text-white mb-4">✗ Неблагоприятно</h3>
-                  <ul className="space-y-2">
-                    {recommendations.unfavorable?.map((item: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2 text-gray-300">
-                        <span className="text-red-400">•</span><span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {currentPhase.energy && (
-                <div className="bg-mirastros-gold/10 border border-mirastros-gold/30 rounded-lg p-6">
-                  <h3 className="font-cinzel text-lg font-bold text-white mb-3">Энергия дня</h3>
-                  <p className="text-gray-300 text-sm leading-relaxed">{currentPhase.energy}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white/5 border border-white/10 rounded-lg p-6">
-              <h3 className="font-cinzel text-lg font-bold text-white mb-3">О лунном календаре</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">
-                Луна влияет на все живое на Земле. Лунный календарь помогает выбрать благоприятное время для важных дел: 
-                стрижки, свадьбы, начала бизнеса, медицинских процедур и многого другого.
-              </p>
-            </div>
-          </>
-        )}
+    <div className={css.orbit} aria-hidden="true">
+      <div className={css.disc}>
+        {!ready && <MoonDisc percent={value} waxing={waxing} />}
+        <canvas ref={ref} style={{ opacity: ready ? 1 : 0 }} />
       </div>
     </div>
+  );
+}
+
+function today() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+export default function LunarPage() {
+  const [date, setDate] = useState('');
+  const [data, setData] = useState<DailyMoon | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    setDate(today());
+  }, []);
+  useEffect(() => {
+    if (!date) return;
+    let live = true;
+    const query = '?target_date=' + encodeURIComponent(date);
+    setFailed(false);
+    setData(null);
+    api
+      .request<DailyMoon>('/lunar/current' + query)
+      .then((v) => {
+        if (
+          v.date !== date ||
+          illuminationOf(v) === null ||
+          !MOON_PHASE_NAMES_EXTENDED[v.phase]
+        )
+          throw Error();
+        if (live) setData(v);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [date, attempt]);
+  function move(delta: number) {
+    const next = new Date(date + 'T12:00:00Z');
+    next.setUTCDate(next.getUTCDate() + delta);
+    setDate(next.toISOString().slice(0, 10));
+  }
+  const phase = data?.date === date ? data : null;
+  return (
+    <main className={css.page}>
+      <header>
+        <Link href="/dashboard">← Сводка дня</Link>
+        <span>✧　МИРАСТРОС</span>
+        <button onClick={() => setDate(today())}>Сегодня</button>
+      </header>
+      <section className={css.panel}>
+        <div className={css.art}>
+          {phase ? (
+            <Moon
+              key={date}
+              value={phase.illumination!}
+              waxing={side(phase.phase, phase.waxing)}
+            />
+          ) : (
+            <span>☾</span>
+          )}
+        </div>
+        <div className={css.reading}>
+          <small>ЛУННЫЙ КАЛЕНДАРЬ</small>
+          <nav>
+            <button
+              disabled={!date}
+              aria-label="Предыдущий день"
+              onClick={() => move(-1)}
+            >
+              ‹
+            </button>
+            <time dateTime={date}>
+              {date &&
+                new Date(date + 'T12:00:00Z').toLocaleDateString('ru-RU', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                })}
+            </time>
+            <button
+              disabled={!date}
+              aria-label="Следующий день"
+              onClick={() => move(1)}
+            >
+              ›
+            </button>
+          </nav>
+          <div aria-live="polite">
+            {failed ? (
+              <button onClick={() => retry((n) => n + 1)}>
+                Нет данных · Повторить
+              </button>
+            ) : phase ? (
+              <>
+                <h1>{MOON_PHASE_NAMES_EXTENDED[phase.phase]}</h1>
+                <p>
+                  Освещено <b>{phase.illumination?.toLocaleString('ru-RU')}%</b>{' '}
+                  ·{' '}
+                  {resolveZodiac(phase.zodiac_sign)?.[1].name ||
+                    phase.zodiac_sign}{' '}
+                  · 12:00 UTC
+                </p>
+                <p className={css.note}>Символическая подсказка</p>
+                <p>{lunarRhythm(phase)?.text}</p>
+                <details>
+                  <summary>Как рассчитана фаза?</summary>
+                  <p>
+                    Для выбранной даты берём разность долгот Луны и Солнца по
+                    Swiss Ephemeris в 12:00 UTC. Доля света приблизительно равна
+                    половине разности единицы и косинуса этого угла. Растущая
+                    Луна освещена справа. Поворот диска относительно местного
+                    горизонта не учитывается.
+                  </p>
+                  <p>
+                    Карты поверхности ·{' '}
+                    <a href="https://svs.gsfc.nasa.gov/4720/">
+                      NASA SVS, LRO, LROC и LOLA ↗
+                    </a>
+                  </p>
+                </details>
+                {phase.description && (
+                  <details>
+                    <summary>Совет на день</summary>
+                    <p>{phase.description}</p>
+                  </details>
+                )}
+              </>
+            ) : (
+              <p>Рассчитываем фазу…</p>
+            )}
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }

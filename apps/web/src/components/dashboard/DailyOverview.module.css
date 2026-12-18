@@ -393,3 +393,4 @@
  .metrics .dailyAction a { font-size:15px; }
  .rail .historyPanel { padding:4px 10px; }
 }
+.miniDeck {display:inline-grid;place-items:center;vertical-align:middle;width:13px;height:18px;border:1px solid #ecc888;border-radius:2px;box-shadow:-2px 1px #704059,-3px 1px #bd975d;transform:rotate(9deg);background:radial-gradient(#92526b,#36122d);margin-inline:4px;color:#ffe1a0}

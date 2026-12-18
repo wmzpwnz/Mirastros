@@ -9,6 +9,7 @@ export interface DailyForecast {
 }
 
 export interface DailyMoon {
+  waxing?: boolean;
   date: string;
   phase: string;
   phase_name: string;
