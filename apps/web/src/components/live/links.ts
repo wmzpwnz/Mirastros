@@ -42,3 +42,20 @@ export function findLinks(dreams: DreamEntry[], readings: Ritual[]) {
   }
   return pairs.sort((a, b) => Number(b.selected) - Number(a.selected));
 }
+
+export type Entry = { id: string; day: string; type: string; excerpt: string };
+export type Week = {
+  start: string;
+  end: string;
+  timezone: string;
+  counts: Record<string, number>;
+  records: Entry[];
+};
+export function recurring(records: Entry[]) {
+  return motifs
+    .map(([label, pattern]) => ({
+      label,
+      entries: records.filter((entry) => pattern.test(entry.excerpt)),
+    }))
+    .filter((group) => new Set(group.entries.map((e) => e.type)).size > 1);
+}

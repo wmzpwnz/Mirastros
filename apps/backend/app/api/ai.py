@@ -32,7 +32,7 @@ async def predict(
     """Generate AI prediction"""
     
     # Check cache for horoscopes
-    if request.service_type == "horoscope":
+    if request.service_type == "horoscope" and not request.use_rag:
         cache_key = f"horoscope:{request.query}"
         cached = await redis.get(cache_key)
         if cached:
@@ -42,14 +42,17 @@ async def predict(
     context = ""
     sources = []
     if request.use_rag:
-        context = await rag_service.get_context(
-            db,
-            request.query,
-            category=request.service_type
-        )
         chunks = await rag_service.retrieve(db, request.query, category=request.service_type)
-        sources = [{"title": c["title"], "similarity": c["similarity"]} for c in chunks]
-    
+        if not chunks:
+            message = "В проверяемой библиотеке пока нет подходящих фрагментов."
+            if request.stream:
+                return StreamingResponse(iter([f"data: {json.dumps({'text': message})}\n\n",
+                                               "data: [DONE]\n\n"]), media_type="text/event-stream")
+            return PredictResponse(response=message, sources=[])
+        context = rag_service.format_context(chunks)
+        sources = [{"title": c["title"], "similarity": c["similarity"],
+                    "citation": c["citation"], "id": f"S{c['id']}"} for c in chunks]
+
     # Generate response
     if request.stream:
         async def generate_stream():
@@ -80,7 +83,7 @@ async def predict(
         await db.commit()
         
         # Cache horoscopes
-        if request.service_type == "horoscope":
+        if request.service_type == "horoscope" and not request.use_rag:
             await redis.set(
                 cache_key,
                 {"response": response, "sources": sources},

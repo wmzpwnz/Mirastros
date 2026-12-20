@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { WeekReview } from './WeekReview';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { findLinks, type DreamEntry, type Ritual } from './links';
@@ -116,7 +117,8 @@ function Comparison() {
   );
 }
 export function Memory() {
-  const [open, toggle] = useState(false);
+  const [view, change] = useState<'week' | 'compare' | null>(null);
+  const open = view === 'compare';
   useEffect(() => {
     function clear(event: Event) {
       if (
@@ -125,7 +127,7 @@ export function Memory() {
         !['accessToken', 'token'].includes(event.key)
       )
         return;
-      toggle(false);
+      change(null);
     }
     window.addEventListener('storage', clear);
     window.addEventListener('pagehide', clear);
@@ -142,12 +144,22 @@ export function Memory() {
         отправки в ИИ. Совпадение слов не предсказывает события.
       </p>
       <div className={css.bar}>
-        <button aria-expanded={open} onClick={() => toggle(!open)}>
+        <button
+          aria-expanded={open}
+          onClick={() => change(open ? null : 'compare')}
+        >
           {open ? 'Закрыть сравнение' : 'Сопоставить сны и Таро'}
+        </button>
+        <button
+          aria-expanded={view === 'week'}
+          onClick={() => change(view === 'week' ? null : 'week')}
+        >
+          {view === 'week' ? 'Закрыть сводку' : 'Моя неделя'}
         </button>
         <Link href="/methods/v1#memory">Как это работает?</Link>
       </div>
       {open && <Comparison />}
+      {view === 'week' && <WeekReview />}
     </section>
   );
 }

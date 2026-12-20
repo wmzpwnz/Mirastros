@@ -1,99 +1,61 @@
-"""Unit tests for RAG service"""
+"""Unit tests for the library without external models or a database."""
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from fastapi import HTTPException
+
+from app.api.documents import editor, pdf_pages
 from app.services.rag import RAGService
-from app.services.embedding import EmbeddingService
+from app.services.embedding import embedding_service
 
 
-class TestRAGService:
-    """Test RAG service"""
-    
-    @pytest.mark.asyncio
-    async def test_chunk_text(self):
-        """Test text chunking"""
-        service = RAGService()
-        
-        text = "This is a test. " * 100  # Long text
-        chunks = service.chunk_text(text, chunk_size=100, overlap=20)
-        
-        assert len(chunks) > 1
-        assert all(len(chunk) <= 120 for chunk in chunks)  # chunk_size + overlap
-    
-    @pytest.mark.asyncio
-    async def test_ingest_document(self, db_session, mocker):
-        """Test document ingestion"""
-        # Mock embedding service
-        mock_embedding = AsyncMock()
-        mock_embedding.embed_batch.return_value = [[0.1] * 384] * 3
-        
-        mocker.patch.object(
-            RAGService,
-            "embedding_service",
-            mock_embedding
-        )
-        
-        service = RAGService()
-        
-        doc_id = await service.ingest_document(
-            db=db_session,
-            title="Test Document",
-            content="This is test content. " * 50,
-            category="astrology"
-        )
-        
-        assert doc_id is not None
-    
-    @pytest.mark.asyncio
-    async def test_retrieve_chunks(self, db_session, mocker):
-        """Test chunk retrieval"""
-        # Mock embedding service
-        mock_embedding = AsyncMock()
-        mock_embedding.embed_text.return_value = [0.1] * 384
-        
-        service = RAGService()
-        service.embedding_service = mock_embedding
-        
-        # Mock database query
-        mock_result = MagicMock()
-        mock_result.scalars.return_value.all.return_value = []
-        
-        mocker.patch.object(
-            db_session,
-            "execute",
-            return_value=mock_result
-        )
-        
-        chunks = await service.retrieve(
-            db=db_session,
-            query="What is astrology?",
-            top_k=5
-        )
-        
-        assert isinstance(chunks, list)
-    
-    @pytest.mark.asyncio
-    async def test_get_context(self, db_session, mocker):
-        """Test context generation"""
-        service = RAGService()
-        
-        # Mock retrieve method
-        mock_chunks = [
-            {"chunk_text": "Astrology is the study of celestial bodies."},
-            {"chunk_text": "Planets influence human affairs."}
-        ]
-        
-        mocker.patch.object(
-            service,
-            "retrieve",
-            return_value=mock_chunks
-        )
-        
-        context = await service.get_context(
-            db=db_session,
-            query="What is astrology?"
-        )
-        
-        assert isinstance(context, str)
-        assert len(context) > 0
-        assert "Astrology" in context
+def test_chunk_text():
+    chunks = RAGService.chunk_text("This is a test. " * 100, 100, 20)
+    assert len(chunks) > 1
+    assert all(0 < len(chunk) <= 100 for chunk in chunks)
+    with pytest.raises(ValueError):
+        RAGService.chunk_text("text", 20, 20)
+
+
+@pytest.mark.asyncio
+async def test_ingest_document(monkeypatch):
+    monkeypatch.setattr(embedding_service, "model", None)
+    db = AsyncMock()
+    db.add = MagicMock()
+    await RAGService().ingest_document(db, "Book", "one two", pages=["one", "", "two"])
+    assert [row["page"] for row in db.execute.await_args.args[1]] == [1, 3]
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_retrieve_chunks(monkeypatch):
+    db = AsyncMock()
+    result = MagicMock()
+    result.mappings.return_value.all.return_value = []
+    db.execute.return_value = result
+    monkeypatch.setattr(embedding_service, "model", None)
+    assert await RAGService().retrieve(db, "Вода", category="dreams") == []
+    sql, params = db.execute.await_args.args
+    assert "<=>" not in str(sql)
+    assert params["category"] == "dreams"
+
+
+@pytest.mark.asyncio
+async def test_get_context():
+    service = RAGService()
+    service.retrieve = AsyncMock(return_value=[dict(id=8, citation="Book, 12", text="Astrology")])
+    assert await service.get_context(None, "What?") == "[S8] Book, 12\nAstrology"
+
+
+@pytest.mark.asyncio
+async def test_unverified_editor_denied():
+    with pytest.raises(HTTPException) as error:
+        await editor(SimpleNamespace(email_verified=False))
+    assert error.value.status_code == 403
+
+
+def test_empty_pdf_rejected():
+    with pytest.raises(HTTPException) as error:
+        pdf_pages(b"not a pdf")
+    assert error.value.status_code == 422

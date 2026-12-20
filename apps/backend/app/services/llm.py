@@ -93,7 +93,10 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
         if not self.api_key:
             raise AIProviderUnavailable("AI provider is not configured")
 
-        if settings.AI_RESULT_EXPLANATIONS_ONLY and purpose not in ("result_explanation", "welcome_message", "dream_scene"):
+        if purpose == "library_quote" and (stream or not settings.LIBRARY_AI_PREVIEW):
+            raise AIProviderUnavailable("Library preview disabled")
+
+        if settings.AI_RESULT_EXPLANATIONS_ONLY and purpose not in ("result_explanation", "welcome_message", "dream_scene", "library_quote"):
             raise AIProviderUnavailable("Only bounded AI operations are enabled")
 
         if stream and purpose == "welcome_message":

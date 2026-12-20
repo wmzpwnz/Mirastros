@@ -1,6 +1,6 @@
 """Unified consultation history API"""
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import Response, APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db, get_current_user
@@ -13,6 +13,7 @@ from app.schemas.history import (
     CONSULTATION_TYPES,
 )
 from app.services.history_service import (
+    weekly_review,
     get_unified_history,
     get_consultation_detail,
     delete_consultation as svc_delete_consultation,
@@ -59,6 +60,13 @@ async def list_history(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to load history: {str(e)}",
         )
+
+
+@router.get("/week")
+async def week(response: Response, db: AsyncSession = Depends(get_db),
+               current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return await weekly_review(db, current_user.id, current_user.timezone)
 
 
 @router.get("/stats", response_model=HistoryStatsResponse)

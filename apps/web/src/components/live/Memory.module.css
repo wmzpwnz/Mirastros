@@ -59,3 +59,35 @@
   background: #281829;
   border-color: #c99564;
 }
+.editor {
+  border: 0;
+  min-width: 0;
+}
+.editor label,
+.editor details,
+.editor article {
+  display: block;
+  margin: 12px 0;
+}
+.editor article,
+.editor details {
+  border-top: 1px solid #aa855755;
+}
+.editor input:not([type='checkbox']),
+.editor textarea,
+.editor select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid #a68b69;
+  background: #15172a;
+  color: #fff;
+  padding: 10px;
+  font-size: 16px;
+  min-height: 44px;
+}
+.editor input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}

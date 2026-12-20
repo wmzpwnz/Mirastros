@@ -65,3 +65,27 @@ it('waits for consent, clears the comparison and retries without stale data', as
   await ui.findByRole('alert');
   cleanup();
 });
+
+it('compares distinct services only after weekly review is requested', async () => {
+  const records = ['dreams', 'iching', 'lenormand'].map((type, i) => ({
+    type,
+    id: String(i),
+    day: '2026-03-03',
+    excerpt: i === 2 ? 'Река' : 'Дорога',
+  }));
+  vi.mocked(api.request).mockResolvedValueOnce({
+    records,
+    start: '2026-03-01',
+    end: '2026-03-07',
+    timezone: 'UTC',
+    counts: { dreams: 1, iching: 1, lenormand: 1 },
+  });
+  const ui = render(<Memory />);
+  fireEvent.click(ui.getByText('Моя неделя'));
+  await ui.findByText(/Дорога · 2/);
+  expect(ui.queryByText(/Вода · 1/)).toBeNull();
+  expect(ui.getByText(/Ицзин ↗/).getAttribute('href')).toBe(
+    '/history/iching/1'
+  );
+  cleanup();
+});

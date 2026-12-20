@@ -198,7 +198,7 @@ class ApiClient {
     const token = publicCredentials ? null : this.getToken();
 
     const headers: HeadersInit = {
-      'Content-Type': 'application/json',
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...options.headers,
     };
 

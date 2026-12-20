@@ -278,7 +278,7 @@ class DestinyMatrixService:
         rag_context = await self.rag_service.get_context(
             db=db,
             query=rag_query,
-            category="astrology",
+            category="destiny_matrix",
         )
 
         prompt = self._build_interpretation_prompt(

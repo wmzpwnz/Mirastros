@@ -274,3 +274,38 @@ async def get_history_stats(db: AsyncSession, user_id: str) -> dict:
         "last_consultation_at": last_at,
         "favorites_count": favorites_count,
     }
+
+
+async def weekly_review(db, user_id: UUID, zone: str, now=None):
+    """Seven account-local calendar dates through now. Storage is naive UTC."""
+    from datetime import timezone, timedelta, time
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    try:
+        tz = ZoneInfo(zone or "UTC")
+    except (ValueError, ZoneInfoNotFoundError):
+        tz = ZoneInfo("UTC")
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(tz).date()
+    first = today - timedelta(days=6)
+    start = datetime.combine(first, time.min, tz).astimezone(timezone.utc)
+    counts, records = {}, []
+    for kind, (model, date_field, *_) in SERVICE_TABLES.items():
+        stamp = getattr(model, date_field)
+        conditions = (model.user_id == user_id, stamp >= start.replace(tzinfo=None),
+                      stamp <= now.astimezone(timezone.utc).replace(tzinfo=None))
+        # Never pass names, generated interpretations or chart details to motif matching.
+        column = {"dreams": "dream_description", "tarot": "question",
+                  "iching": "question", "lenormand": "question"}.get(kind)
+        fields = [model.id, stamp, func.count().over()]
+        if column:
+            fields.append(func.left(getattr(model, column), 500))
+        rows = (await db.execute(select(*fields).where(*conditions)
+                                .order_by(stamp.desc(), model.id.desc()).limit(30))).all()
+        counts[kind] = rows[0][2] if rows else 0
+        for row in rows:
+            records.append({"id": str(row[0]), "type": kind,
+                            "day": row[1].replace(tzinfo=timezone.utc).astimezone(tz).date(),
+                            "excerpt": (row[3] or "") if column else ""})
+    return {"start": first, "end": today, "timezone": tz.key, "counts": counts,
+            "records": sorted(records, key=lambda row: row["day"], reverse=True)}

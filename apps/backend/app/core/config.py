@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     WELCOME_AI_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
     WELCOME_AI_DAILY_LIMIT: int = Field(default=100, ge=1, le=1000)
     AI_RESULT_EXPLANATIONS_ONLY: bool = True
+    LIBRARY_AI_PREVIEW: bool = False
     LEGACY_AI_CHAT_ENABLED: bool = False
     AI_EXPLANATION_DAILY_LIMIT: int = Field(default=5, ge=1, le=20)
     AI_EXPLANATION_TRIAL_CREDITS: int = Field(default=0, ge=0, le=10)

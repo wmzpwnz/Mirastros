@@ -33,8 +33,7 @@ class EmbeddingService:
     async def embed_text(self, text: str) -> List[float]:
         """Generate embedding for a single text"""
         if not SENTENCE_TRANSFORMERS_AVAILABLE:
-            # Return dummy embedding for local development
-            return [0.0] * 384
+            raise RuntimeError("Embedding model unavailable")
         if not self.model:
             await self.load_model()
         embedding = self.model.encode(text, convert_to_numpy=True)
@@ -43,8 +42,7 @@ class EmbeddingService:
     async def embed_batch(self, texts: List[str]) -> List[List[float]]:
         """Generate embeddings for multiple texts"""
         if not SENTENCE_TRANSFORMERS_AVAILABLE:
-            # Return dummy embeddings for local development
-            return [[0.0] * 384 for _ in texts]
+            raise RuntimeError("Embedding model unavailable")
         if not self.model:
             await self.load_model()
         embeddings = self.model.encode(texts, convert_to_numpy=True)
