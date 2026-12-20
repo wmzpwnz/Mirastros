@@ -4,15 +4,7 @@ import { api } from '../../services/api';
 import styles from './Live.module.css';
 
 type Dream = { id: string; dream_description: string; created_at: string };
-const motifs = [
-  [
-    'Вода',
-    /(?:^|[^а-яё])(?:вод(?:а|ы|у|е|ой|ою)|мор(?:е|я|ю|ем)|рек(?:а|и|у|е|ой)|океан[а-я]*)(?![а-яё])/iu,
-  ],
-  ['Дом', /(?:^|[^а-яё])дом(?:а|е|у|ом|ов|ах)?(?![а-яё])/iu],
-  ['Дорога', /(?:^|[^а-яё])дорог(?:а|и|у|е|ой|ам|ах)?(?![а-яё])/iu],
-] as const;
-
+import {motifs} from './links';
 function DreamLine({
   matches,
   index: current,

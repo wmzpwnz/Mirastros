@@ -1,5 +1,6 @@
 'use client';
 
+import {Memory} from '../../components/live/Memory';
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -105,6 +106,7 @@ export default function HistoryPage() {
               Все ваши сеансы в одном месте
             </p>
             <HistoryStats stats={stats} loading={statsLoading} />
+            <Memory key={deletingId || "history"} />
           </Section>
           <Section backgroundColor="transparent" padding="md">
             <HistoryFilters

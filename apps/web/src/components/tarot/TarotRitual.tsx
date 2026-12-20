@@ -467,6 +467,7 @@ export default function TarotRitual() {
                     </label>
                     <button type="button" disabled={noteState === 'Сохраняем…'} onClick={saveReflection}>Сохранить заметку</button>
                     <span role="status">{noteState}</span>
+                    <p><Link href="/methods/v1#tarot">Как выбираются карты?</Link></p>
                     <p><Link href={`/services/dream?reading=${reading.reading_id}`}>Сопоставить со своим сном →</Link></p>
                   </details>
                   <details className={styles.explainDisclosure}>

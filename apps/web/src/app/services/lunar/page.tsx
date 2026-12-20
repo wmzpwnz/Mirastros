@@ -166,6 +166,7 @@ export default function LunarPage() {
                 <p>{lunarRhythm(phase)?.text}</p>
                 <details>
                   <summary>Как рассчитана фаза?</summary>
+                  <Link href="/methods/v1#moon">Пример расчёта и источник →</Link>
                   <p>
                     Для выбранной даты берём разность долгот Луны и Солнца по
                     Swiss Ephemeris в 12:00 UTC. Доля света приблизительно равна

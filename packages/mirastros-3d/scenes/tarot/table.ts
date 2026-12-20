@@ -1,5 +1,6 @@
 import {
   AmbientLight,
+  PointLight,
   BufferGeometry,
   Float32BufferAttribute,
   Points,
@@ -36,7 +37,8 @@ export function mount(
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 2000);
   camera.position.z = 1000;
   const key = new DirectionalLight(0xffedcd, 2.4);
-  scene.add(key, new AmbientLight(0xffedff, 1.8));
+  const glint = new PointLight(0xffcf77, 0, 0, 2);
+  scene.add(glint, key, new AmbientLight(0xffedff, 1.8));
   const map = tarotBack();
   const edge = new MeshStandardMaterial({
     color: 0xe9ad59,
@@ -116,6 +118,7 @@ export function mount(
       0.42,
       1.3
     );
+    glint.intensity = 0;
     cards.forEach((card, i) => {
       const progress = Math.min(1, Math.max(0, (time - i * 29) / 580));
       const open = !state.fan.length
@@ -145,6 +148,16 @@ export function mount(
         p.rotation
       );
       card.mesh.scale.setScalar(width * p.scale);
+      // A local reflection travels across the lifted back, then fades with it.
+      if (i === pickedSlot && life >= 0 && life < 0.32) {
+        const t = life / 0.32;
+        glint.position.copy(card.mesh.position);
+        glint.position.x += width * (t - 0.5);
+        glint.position.y += width * (t - 0.5) * 1.4;
+        glint.position.z += width * 0.31;
+        glint.distance = width * 0.8;
+        glint.intensity = width ** 2 * 0.32 * Math.sin(Math.PI * t);
+      }
       card.mesh.visible = card.taken < 0.985;
       card.back.opacity = 1 - card.taken;
       card.back.emissive.setRGB(0.13, 0.058, 0.018).multiplyScalar(card.lift);
