@@ -54,3 +54,7 @@ These references document calculation software, not the Mirastros interpretive c
 ## Design contract
 
 The Horoscope section uses a warm gold and violet celestial palette, differentiated from the Matrix and Tarot palettes. Keep the Sun-sign artwork intact and visible, frame the daily reading as an illuminated observatory panel, and use restrained orbit and breathing motion. Main action and daily meaning remain compact on mobile; planetary data and calculation details are secondary and expandable. Respect `prefers-reduced-motion` and safe areas. Do not borrow the Lunar Calendar's phase/illumination visual as a horoscope metric.
+
+### Быстрый просмотр
+
+HoroscopeQuickView обращается к серверной методике через общий клиент. Дублирующий маршрут Next.js со случайной генерацией удалён. Недоступность API не даёт оснований формировать запасной прогноз из случайных текстов.

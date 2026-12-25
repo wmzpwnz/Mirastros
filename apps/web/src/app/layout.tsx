@@ -18,19 +18,21 @@ const display = localFont({ src: '../fonts/CormorantGaramond-variable.woff2', we
 
 // Configure fonts
 const cinzel = Cinzel({
-  subsets: ['latin', 'latin-ext'],
+  preload: false,
+  subsets: ['latin'],
   variable: '--font-cinzel',
   display: 'swap',
 });
 
 const inter = Inter({
-  subsets: ['latin', 'latin-ext', 'cyrillic'],
+  subsets: ['latin', 'cyrillic'],
   variable: '--font-inter',
   display: 'swap',
 });
 
 const manrope = Manrope({
-  subsets: ['latin', 'latin-ext', 'cyrillic'],
+  preload: false,
+  subsets: ['latin', 'cyrillic'],
   variable: '--font-manrope',
   display: 'swap',
 });

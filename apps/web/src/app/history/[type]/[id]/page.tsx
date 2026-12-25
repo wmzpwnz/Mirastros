@@ -108,7 +108,14 @@ export default function ConsultationDetailPage() {
   const label = SERVICE_LABELS[detail.type] || detail.type;
 
   return (
-    <div className="min-h-screen py-12 px-4">
+    <div className="min-h-screen py-12 px-4" data-report>
+      <style>{`@media print {
+        html,body,[data-report], [data-report] * { overflow:visible!important; height:auto!important; max-height:none!important; color:#151323!important; background:white!important; box-shadow:none!important; }
+        [data-report] button,[data-report] a,[data-report] [data-actions] {display:none!important}
+        [data-report] p {orphans:3;widows:3}
+        [data-report] [data-copy] {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+        [data-report] h1 {font:24pt Georgia}
+      }`}</style>
       <Container size="md">
         <Stack direction="column" gap="lg">
           <Link href="/history" className="text-mirastros-gold hover:text-mirastros-gold/80 transition text-sm">
@@ -123,6 +130,7 @@ export default function ConsultationDetailPage() {
                 </h1>
                 <p className="text-gray-400 text-sm mt-2">{formatDate(detail.created_at)}</p>
               </div>
+              <button onClick={()=>window.print()} style={{minHeight:44,color:'#edce94'}}>Печать / PDF</button>
               <Button
                 variant="danger"
                 size="sm"
@@ -141,11 +149,12 @@ export default function ConsultationDetailPage() {
             )}
             <div className="mt-6 p-4 rounded-lg bg-white/5 border border-white/10">
               <p className="text-sm text-gray-400 mb-2">Результат</p>
-              <div className="text-white whitespace-pre-wrap leading-relaxed">
+              <div data-copy className="text-white whitespace-pre-wrap leading-relaxed">
                 {detail.result}
               </div>
             </div>
-            <ClarifyButton contextType={detail.type} contextData={{ reading_id: detail.id }} />
+            <p>Mirastros · личная запись · символическое толкование</p>
+            <div data-actions><ClarifyButton contextType={detail.type} contextData={{ reading_id: detail.id }} /></div>
           </Section>
         </Stack>
       </Container>

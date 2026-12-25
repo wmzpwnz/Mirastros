@@ -141,6 +141,8 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                 
                 if response.status_code == 200:
                     result = response.json()
+                    if isinstance(result.get("usage"), dict):
+                        await record_usage(result["usage"])
                     return result.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
                 else:
                     raise RuntimeError(f"DeepSeek API returned HTTP {response.status_code}")
@@ -278,3 +280,20 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
 
 # Global instance
 llm_service = UnifiedLLMService()
+
+
+async def record_usage(usage):
+    """Persist counters only, independent of the customer transaction."""
+    import logging
+    from app.core.database import AsyncSessionLocal
+    from app.models.analytics_event import AnalyticsEvent
+    data = {k: usage.get(k) for k in ("prompt_tokens", "completion_tokens")}
+    if not all(type(v) is int and v >= 0 for v in data.values()):
+        return
+    try:
+        async with asyncio.timeout(1.5):
+            async with AsyncSessionLocal() as db:
+                db.add(AnalyticsEvent(event_type="server.ai.usage", event_metadata=data))
+                await db.commit()
+    except Exception:
+        logging.getLogger(__name__).warning("AI counters unavailable")

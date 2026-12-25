@@ -2,9 +2,12 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Header
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import update
+from sqlalchemy import update, select
+from decimal import Decimal
+import re
 from typing import Optional
-import json
+from uuid import UUID
+from app.core.config import get_settings
 
 from app.core.deps import get_db, get_current_user
 from app.models.user import User
@@ -49,7 +52,14 @@ async def create_payment(
     """
     try:
         # Get order
-        order = await shop_service.get_order(db, payment_request.order_id, str(current_user.id))
+        try:
+            oid = UUID(payment_request.order_id)
+        except ValueError:
+            raise HTTPException(422, "Invalid order ID")
+        if not payment_request.return_url.startswith(get_settings().FRONTEND_URL.rstrip("/") + "/"):
+            raise HTTPException(422, "Invalid return URL")
+        order = await db.scalar(select(Order).where(
+            Order.id == oid, Order.user_id == current_user.id).with_for_update())
         if not order:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -57,10 +67,10 @@ async def create_payment(
             )
         
         # Check if order is already paid
-        if order.status == "paid":
+        if order.status != "pending" or order.payment_id:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Order is already paid"
+                detail="Order is not available for a new payment"
             )
         
         # Validate payment method
@@ -73,17 +83,20 @@ async def create_payment(
         # Determine currency based on payment method
         currency = "RUB" if payment_request.payment_method == "yookassa" else "USD"
         
+        if order.currency != currency:
+            raise HTTPException(422, "Payment method does not support this currency")
+
         # Create payment
         payment_data = await payment_service.create_payment(
             amount=order.total_amount,
             currency=currency,
-            order_id=payment_request.order_id,
+            order_id=str(order.id),
             description=f"Order {order.order_number}",
             payment_method=payment_request.payment_method,
             return_url=payment_request.return_url,
             metadata={
                 "user_id": str(current_user.id),
-                "order_number": order.order_number
+                "order_number": order.order_number, "order_id": str(order.id)
             }
         )
         
@@ -93,7 +106,7 @@ async def create_payment(
         # Use SQLAlchemy update() to prevent SQL injection
         await db.execute(
             update(Order)
-            .where(Order.id == payment_request.order_id)
+            .where(Order.id == oid)
             .values(
                 payment_method=payment_request.payment_method,
                 payment_id=payment_id
@@ -128,7 +141,7 @@ async def create_payment(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create payment: {str(e)}"
+            detail="Payment creation failed"
         )
 
 
@@ -136,6 +149,7 @@ async def create_payment(
 async def get_payment_status(
     payment_id: str,
     payment_method: str,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
     payment_service: PaymentService = Depends(get_payment_service)
 ):
@@ -147,6 +161,9 @@ async def get_payment_status(
     
     Returns current payment status
     """
+    if not await db.scalar(select(Order.id).where(Order.payment_id == payment_id,
+                Order.user_id == current_user.id, Order.payment_method == payment_method)):
+        raise HTTPException(404, "Payment not found")
     try:
         payment_data = await payment_service.get_payment_status(payment_id, payment_method)
         
@@ -172,7 +189,7 @@ async def get_payment_status(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to get payment status: {str(e)}"
+            detail="Payment status unavailable"
         )
 
 
@@ -188,42 +205,34 @@ async def yookassa_webhook(
     
     Receives payment notifications from YooKassa
     """
+    event = await request.json()
+    obj = event.get("object") if isinstance(event, dict) else None
+    key = obj.get("id") if isinstance(obj, dict) else None
+    if not isinstance(key, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,64}", key):
+        raise HTTPException(400, "Invalid payment reference")
+    order = await db.scalar(select(Order).where(
+        Order.payment_method == "yookassa", Order.payment_id == key, Order.status == "pending"))
+    if not order:
+        return {"status": "ignored"}
     try:
-        # Get raw body and signature
-        body = await request.body()
-        signature = request.headers.get("X-Yookassa-Signature", "")
-        
-        # Verify signature
-        if not payment_service.yookassa.verify_webhook(body.decode(), signature):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid webhook signature"
-            )
-        
-        # Parse event
-        event = json.loads(body)
-        payment_data = event.get("object", {})
-        
-        # Get order ID from metadata
-        order_id = payment_data.get("metadata", {}).get("order_id")
-        if not order_id:
-            return {"status": "ignored"}
-        
-        # Update order status based on payment status
-        payment_status = payment_data.get("status")
-        if payment_status == "succeeded":
-            await shop_service.update_order_status(db, order_id, "paid")
-        elif payment_status == "canceled":
-            await shop_service.update_order_status(db, order_id, "cancelled")
-        
-        return {"status": "ok"}
-    
-    except Exception as e:
-        print(f"YooKassa webhook error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Webhook processing failed: {str(e)}"
-        )
+        actual = await payment_service.yookassa.get_payment(key)
+    except Exception as exc:
+        raise HTTPException(503, "Cannot verify payment") from exc
+    amount = actual.get("amount") or {}
+    if (actual.get("id") != key or (actual.get("metadata") or {}).get("order_id") != str(order.id)
+            or amount.get("currency") != order.currency or order.currency != "RUB"
+            or Decimal(amount.get("value", "-1")) != order.total_amount):
+        raise HTTPException(409, "Payment does not match order")
+    if actual.get("status") == "succeeded" and actual.get("paid") is True:
+        target = "paid"
+    elif actual.get("status") == "canceled":
+        target = "cancelled"
+    else:
+        return {"status": "ignored"}
+    await db.execute(update(Order).where(Order.id == order.id, Order.status == "pending",
+                     Order.payment_id == key).values(status=target))
+    await db.commit()
+    return {"status": "ok"}
 
 
 @router.post("/webhook/stripe")
@@ -260,17 +269,25 @@ async def stripe_webhook(
         if not order_id:
             return {"status": "ignored"}
         
-        # Update order status based on event type
-        if event_type == "payment_intent.succeeded":
-            await shop_service.update_order_status(db, order_id, "paid")
-        elif event_type == "payment_intent.payment_failed":
-            await shop_service.update_order_status(db, order_id, "cancelled")
-        
-        return {"status": "ok"}
-    
-    except Exception as e:
-        print(f"Stripe webhook error: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Webhook processing failed: {str(e)}"
-        )
+        if event_type != "payment_intent.succeeded":
+            return {"status": "ignored"}
+        try:
+            oid = UUID(order_id)
+        except (ValueError, TypeError, AttributeError):
+            return {"status": "ignored"}
+        received = payment_intent.get("amount_received")
+        key = payment_intent.get("id")
+        if (payment_intent.get("currency") != "usd" or not key or
+                not isinstance(received, int) or received <= 0):
+            return {"status": "ignored"}
+        result = await db.execute(update(Order).where(
+            Order.id == oid, Order.status == "pending", Order.payment_method == "stripe",
+            Order.payment_id == key, Order.currency == "USD",
+            Order.total_amount == Decimal(received) / 100,
+        ).values(status="paid"))
+        await db.commit()
+        return {"status": "ok" if result.rowcount else "ignored"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(500, "Webhook processing failed") from exc

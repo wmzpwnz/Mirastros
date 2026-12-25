@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { api } from '../../services/api';
 import { motion } from 'framer-motion';
 
 const ZODIAC_SIGNS = [
@@ -36,13 +37,18 @@ export const HoroscopeQuickView = ({
         setLoading(true);
 
         try {
-            const response = await fetch(`/api/horoscope/daily/${signId}`);
-            const data = await response.json();
-
-            setHoroscope(data.text);
+            const now = new Date();
+            const day = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+            const data = await api.request<{plain_text?:string; prediction:string; date:string}>(
+                `/horoscope/daily/${signId}?target_date=${day}`
+            );
+            if (data.date?.slice(0,10) !== day || !(data.plain_text || data.prediction)?.trim()) {
+                throw new Error('Missing forecast');
+            }
+            setHoroscope(data.plain_text || data.prediction);
             setLoading(false);
         } catch (error) {
-            console.error('Failed to fetch horoscope:', error);
+            setHoroscope('Гороскоп пока недоступен. Попробуйте ещё раз.');
             setLoading(false);
         }
     };

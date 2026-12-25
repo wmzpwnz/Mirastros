@@ -145,12 +145,16 @@ async def require_admin(
     current_user: User = Depends(get_current_active_user)
 ) -> User:
     """Require admin role (for now, check if user has admin email or specific flag)."""
-    admin_emails = list(get_settings().ADMIN_EMAILS) if get_settings().ADMIN_EMAILS else []
 
-    if current_user.email not in admin_emails:
+    if not is_admin(current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required"
         )
     
     return current_user
+
+
+def is_admin(user: User) -> bool:
+    allowed = get_settings().ADMIN_EMAILS
+    return bool(user.email_verified and isinstance(allowed, list) and user.email in allowed)

@@ -194,6 +194,8 @@ async def create_order(
     try:
         order = await shop_service.create_order(db, str(current_user.id), order_data)
         return order
+    except ValueError as exc:
+        raise HTTPException(422, "Проверьте товары, валюту и количество.") from exc
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

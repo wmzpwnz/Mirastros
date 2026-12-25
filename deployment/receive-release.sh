@@ -6,6 +6,10 @@ release="${SSH_ORIGINAL_COMMAND:-}"
 [[ "$release" =~ ^[0-9a-f]{40}$ ]] || { echo 'Expected a full Git commit SHA' >&2; exit 2; }
 root=/srv/mirastros
 test -f "$root/shared/backend.env"
+exec 9>"$root/deploy.lock"
+flock -n 9 || { echo 'Another deployment is running' >&2; exit 1; }
+previous=$(readlink -e "$root/current" || true)
+if [[ -L "$root/current" && ! -d "$previous" ]]; then exit 1; fi
 archive="$(mktemp /srv/mirastros-release.XXXXXX.tar.gz)"
 trap 'rm -f "$archive"' EXIT
 # Limit the upload to 400 MB. The build artifact is much smaller.
@@ -41,13 +45,16 @@ runuser -u mirastros -- "$next/venv/bin/pip" install --no-cache-dir --disable-pi
   source "$root/shared/backend.env"
   set +a
   cd "$next/backend"
+  if [ -n "$previous" ]; then
+    systemctl start mirastros-backup.service
+  fi
   runuser -u mirastros -- "$next/venv/bin/python" initialize_database.py --if-empty
 )
-previous="$(readlink -f "$root/current" || true)"
+
 ln -s "$next" "$root/current.next"
 mv -Tf "$root/current.next" "$root/current"
-systemctl restart mirastros-api mirastros-web
 ready=false
+if systemctl restart mirastros-api mirastros-web; then
 for attempt in $(seq 1 30); do
   if curl -fsS --max-time 5 http://127.0.0.1:8000/health/readiness >/dev/null && \
      curl -fsS --max-time 5 http://127.0.0.1:3000/auth/login >/dev/null; then
@@ -55,6 +62,7 @@ for attempt in $(seq 1 30); do
   fi
   sleep 2
 done
+fi
 if [ "$ready" != true ]; then
   if [ -n "$previous" ] && [ -d "$previous" ]; then
     ln -s "$previous" "$root/current.rollback"
@@ -67,3 +75,7 @@ if [ "$ready" != true ]; then
   exit 1
 fi
 echo "Release $release is healthy"
+if [ -n "$previous" ]; then
+  python3 /usr/local/lib/mirastros/prune-releases.py "$root" "$previous"
+fi
+systemctl enable --now mirastros-backup.timer

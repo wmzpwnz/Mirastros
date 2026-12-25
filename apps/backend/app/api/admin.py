@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import Request, Response, APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, or_
 from pydantic import BaseModel
@@ -64,7 +64,7 @@ class ServiceUsageResponse(BaseModel):
 
 class UpdateUserRequest(BaseModel):
     full_name: Optional[str] = None
-    subscription_tier: Optional[str] = None
+    subscription_tier: Optional[SubscriptionTier] = None
     subscription_expires: Optional[datetime] = None
 
 # User Management Endpoints
@@ -159,7 +159,11 @@ async def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     
-    # Update fields
+    if update_data.subscription_tier and SubscriptionTier(user.subscription_tier) != update_data.subscription_tier:
+        from app.models.analytics_event import AnalyticsEvent
+        db.add(AnalyticsEvent(event_type="server.admin.tier", user_id=_.id,
+                              event_metadata={"account": str(user.id), "from": SubscriptionTier(user.subscription_tier).value,
+                                              "to": update_data.subscription_tier.value}))
     if update_data.full_name:
         user.full_name = update_data.full_name
     if update_data.subscription_tier:
@@ -167,7 +171,7 @@ async def update_user(
     if update_data.subscription_expires:
         user.subscription_expires = update_data.subscription_expires
     
-    user.updated_at = datetime.now(timezone.utc)
+    user.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     
     await db.commit()
     await db.refresh(user)
@@ -232,7 +236,7 @@ async def get_user_stats(
     platinum_users = platinum_result.scalar()
     
     # Active users today
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(timezone.utc).replace(tzinfo=None).date()
     active_today_result = await db.execute(
         select(func.count(User.id)).where(
             func.date(User.last_login) == today
@@ -241,14 +245,14 @@ async def get_user_stats(
     active_users_today = active_today_result.scalar() or 0
     
     # New users this week
-    week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+    week_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=7)
     new_week_result = await db.execute(
         select(func.count(User.id)).where(User.created_at >= week_ago)
     )
     new_users_this_week = new_week_result.scalar()
     
     # New users this month
-    month_ago = datetime.now(timezone.utc) - timedelta(days=30)
+    month_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
     new_month_result = await db.execute(
         select(func.count(User.id)).where(User.created_at >= month_ago)
     )
@@ -270,7 +274,7 @@ async def get_subscription_stats(
     _: User = Depends(require_admin)
 ):
     """Get subscription statistics"""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     
     # Total subscriptions
     total_result = await db.execute(select(func.count(Subscription.id)))
@@ -626,3 +630,64 @@ async def clear_all_cache(
     """Clear all cache (use with caution!)"""
     await cache_service.clear_all_cache()
     return {"message": "All cache cleared"}
+
+
+@router.get("/overview")
+async def overview(request: Request, response: Response, db: AsyncSession = Depends(get_db),
+                   _: User = Depends(require_admin)):
+    """Aggregate only. Dn = at least one saved result on UTC date signup + n."""
+    from sqlalchemy import literal, union_all, cast, Date, distinct
+    from app.services.history_service import SERVICE_TABLES
+    from app.models.analytics_event import AnalyticsEvent
+    from app.core.config import get_settings
+    from app.services.embedding import embedding_service
+    from shutil import disk_usage
+
+    response.headers["Cache-Control"] = "private, no-store"
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    start = now - timedelta(days=30)
+    activity = union_all(*[
+        select(model.user_id.label("uid"), literal(kind).label("kind"),
+               getattr(model, field).label("at")).where(getattr(model, field).between(start, now))
+        for kind, (model, field, *_) in SERVICE_TABLES.items()
+    ]).subquery()
+    services = dict((await db.execute(select(activity.c.kind, func.count())
+                                      .group_by(activity.c.kind))).all())
+    tiers = (await db.execute(select(User.subscription_tier, func.count()).group_by(User.subscription_tier))).all()
+    retention = {}
+    for days in (1, 7):
+        eligible = (User.created_at >= start) & (User.created_at < datetime.combine(now.date()-timedelta(days=days), datetime.min.time()))
+        cohort = await db.scalar(select(func.count(User.id)).where(eligible))
+        returned = await db.scalar(select(func.count(distinct(User.id))).join(
+            activity, activity.c.uid == User.id).where(eligible,
+            cast(activity.c.at, Date) == cast(User.created_at, Date) + days))
+        retention[f"D{days}"] = {"eligible": cohort, "returned": returned}
+    first = (select(activity.c.uid, func.min(activity.c.at).label("at"))
+             .join(User, User.id == activity.c.uid)
+             .where(User.created_at >= start, activity.c.at >= User.created_at)
+             .group_by(activity.c.uid).subquery())
+    settled = Order.status.in_(["paid", "processing", "shipped", "delivered"])
+    funnel = (await db.execute(select(
+        func.count(distinct(first.c.uid)), func.count(distinct(Order.user_id)),
+        func.count(distinct(Order.user_id)).filter(settled)
+    ).select_from(first).outerjoin(Order, (Order.user_id == first.c.uid) &
+        Order.created_at.between(first.c.at, now)))).one()
+    paid = (await db.execute(select(Order.currency, func.count(), func.sum(Order.total_amount))
+            .where(Order.created_at.between(start, now), Order.status.in_(["paid", "processing", "shipped", "delivered"]))
+            .group_by(Order.currency))).all()
+    ai = (await db.execute(select(func.count(), *[
+        func.sum(AnalyticsEvent.event_metadata[key].as_integer())
+        for key in ("prompt_tokens", "completion_tokens")
+    ]).where(AnalyticsEvent.event_type == "server.ai.usage",
+             AnalyticsEvent.timestamp.between(start, now)))).one()
+    settings = get_settings()
+    return {"registrations": await db.scalar(select(func.count(User.id)).where(User.created_at.between(start, now))),
+            "active": await db.scalar(select(func.count(distinct(activity.c.uid)))),
+            "funnel": {"saved": funnel[0], "ordered": funnel[1], "paid": funnel[2]},
+            "tiers": {tier.value: total for tier,total in tiers},
+            "retention": retention, "services": {k: services.get(k, 0) for k in SERVICE_TABLES},
+            "orders": [{"currency": currency, "count": n, "amount": str(amount)} for currency,n,amount in paid],
+            "server_errors": request.app.state.server_errors, "database": "ok", "free_mb": disk_usage(".").free // 1048576,
+            "model": settings.DEEPSEEK_MODEL, "llm": bool(settings.DEEPSEEK_API_KEY.strip()),
+            "usage": {"calls": ai[0], "input": ai[1], "output": ai[2]},
+            "vectors": embedding_service.model is not None}

@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timedelta
 from typing import Optional
 from app.core.deps import get_db, get_current_user, require_admin
+from app.core.deps import is_admin
+from uuid import UUID
 from app.services.analytics import AnalyticsService
 from app.models.user import User
 from app.models.analytics_event import EventType
@@ -103,7 +105,7 @@ async def get_conversions(
 async def get_service_usage(
     start_date: Optional[datetime] = Query(None),
     end_date: Optional[datetime] = Query(None),
-    user_id: Optional[int] = Query(None),
+    user_id: Optional[UUID] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -114,7 +116,7 @@ async def get_service_usage(
     """
     try:
         # Non-admin users can only see their own stats
-        if not current_user.is_admin and user_id != current_user.id:
+        if not is_admin(current_user):
             user_id = current_user.id
         
         stats = await AnalyticsService.get_service_usage(

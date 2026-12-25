@@ -276,8 +276,8 @@ async def get_history_stats(db: AsyncSession, user_id: str) -> dict:
     }
 
 
-async def weekly_review(db, user_id: UUID, zone: str, now=None):
-    """Seven account-local calendar dates through now. Storage is naive UTC."""
+async def weekly_review(db, user_id: UUID, zone: str, now=None, *, days=7):
+    """Account-local calendar dates through now. Storage is naive UTC."""
     from datetime import timezone, timedelta, time
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -287,7 +287,9 @@ async def weekly_review(db, user_id: UUID, zone: str, now=None):
         tz = ZoneInfo("UTC")
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(tz).date()
-    first = today - timedelta(days=6)
+    if days not in (7, 30):
+        raise ValueError("Invalid review period")
+    first = today - timedelta(days=days - 1)
     start = datetime.combine(first, time.min, tz).astimezone(timezone.utc)
     counts, records = {}, []
     for kind, (model, date_field, *_) in SERVICE_TABLES.items():

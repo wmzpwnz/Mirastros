@@ -3,8 +3,6 @@
 from typing import Optional, Dict, Any
 from decimal import Decimal
 import httpx
-import hashlib
-import hmac
 import json
 from datetime import datetime
 
@@ -98,17 +96,6 @@ class YooKassaService:
             else:
                 raise Exception(f"YooKassa cancel payment failed: {response.text}")
     
-    def verify_webhook(self, payload: str, signature: str) -> bool:
-        """Verify webhook signature"""
-        expected_signature = hmac.new(
-            self.secret_key.encode(),
-            payload.encode(),
-            hashlib.sha256
-        ).hexdigest()
-        
-        return hmac.compare_digest(signature, expected_signature)
-
-
 class StripeService:
     """Stripe payment gateway service for international market"""
     
@@ -143,6 +130,7 @@ class StripeService:
                 f"{self.api_url}/payment_intents",
                 headers={
                     "Authorization": f"Bearer {self.api_key}",
+                    "Idempotency-Key": order_id,
                     "Content-Type": "application/x-www-form-urlencoded"
                 },
                 data={

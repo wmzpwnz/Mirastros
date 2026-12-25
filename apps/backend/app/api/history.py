@@ -69,6 +69,13 @@ async def week(response: Response, db: AsyncSession = Depends(get_db),
     return await weekly_review(db, current_user.id, current_user.timezone)
 
 
+@router.get("/month")
+async def month(response: Response, db: AsyncSession = Depends(get_db),
+                current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return await weekly_review(db, current_user.id, current_user.timezone, days=30)
+
+
 @router.get("/stats", response_model=HistoryStatsResponse)
 async def get_stats(
     db: AsyncSession = Depends(get_db),

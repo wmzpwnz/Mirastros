@@ -58,6 +58,14 @@ with tempfile.TemporaryFile() as log:
             assert client.get('/auth/onboarding/state', headers=headers).json()['completed']
             assert client.get('/auth/me', headers=headers).json()['birth_date'] == '1990-01-01'
             assert client.get('/auth/onboarding/state').status_code in (401, 403)
+            assert client.get('/admin/overview', headers=headers).status_code == 403
+            for path, days in [('/history/week', 7), ('/history/month', 30)]:
+                from datetime import date
+                review = client.get(path, headers=headers)
+                assert review.status_code == 200 and 'no-store' in review.headers['cache-control']
+                period = review.json()
+                assert (date.fromisoformat(period['end']) - date.fromisoformat(period['start'])).days == days - 1
+                assert client.get(path).status_code in (401, 403)
             natal_payload = {
                 'birth_data': {
                     'name': 'CI Smoke Test',

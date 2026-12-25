@@ -26,7 +26,7 @@ try {
   }
   assert(ready, 'Packaged server did not start');
   const assets = new Set();
-  for (const route of ['/', '/auth/login', '/services/tarot', '/tunnel-preview', '/diagnostics.html']) {
+  for (const route of ['/', '/auth/login', '/services/tarot', '/services/natal', '/admin', '/admin/library', '/history',  '/tunnel-preview', '/diagnostics.html']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 200, route);
     if (route !== '/diagnostics.html') assert.match(response.headers.get('cache-control') || '', /no-store/, 'Entry HTML must not retain obsolete chunk URLs after releases: ' + route);
@@ -38,6 +38,9 @@ try {
       assets.add(match[1]);
     }
   }
+  assets.add('/mirastros.svg');
+  assets.add('/manifest.webmanifest');
+  assets.add('/robots.txt');
   assets.add('/images/preloader-zodiac-gold.webp');
   assert(assets.size > 5, 'Expected JS/CSS/font assets in rendered HTML');
   for (const asset of assets) {

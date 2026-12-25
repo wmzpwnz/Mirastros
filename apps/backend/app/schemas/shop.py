@@ -1,6 +1,6 @@
 """Shop Pydantic Schemas"""
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, validator, field_validator
 from typing import List, Optional
 from datetime import datetime
 from decimal import Decimal
@@ -90,6 +90,11 @@ class OrderCreate(BaseModel):
 
 
 class OrderResponse(BaseModel):
+    @field_validator("id", "user_id", mode="before")
+    @classmethod
+    def serialize_id(cls, value):
+        return str(value)
+
     """Schema for order response"""
     id: str
     user_id: str

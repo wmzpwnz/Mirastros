@@ -227,6 +227,22 @@ async def root():
         "health": "/health"
     }
 
+# Per-process counters only. No account IDs, paths, query strings or payloads.
+app.state.server_errors = 0
+
+
+@app.middleware("http")
+async def count_errors(request: Request, call_next):
+    try:
+        response = await call_next(request)
+    except Exception:
+        request.app.state.server_errors += 1
+        raise
+    if response.status_code >= 500:
+        request.app.state.server_errors += 1
+    return response
+
+
 # Exception handlers with CORS headers
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
@@ -244,7 +260,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail},
+        content={"detail": exc.detail if exc.status_code < 500 else "Сервис временно недоступен."},
         headers=headers
     )
 
@@ -264,7 +280,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": exc.errors()},
+        content={"detail": [{k: e[k] for k in ("loc", "type", "msg")} for e in exc.errors()]},
         headers=headers
     )
 
@@ -301,15 +317,14 @@ async def general_exception_handler(request: Request, exc: Exception):
             )
         )
 
-    app_logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    app_logger.error("Unhandled exception %s", type(exc).__name__)
 
     if _is_database_unavailable_error(exc):
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
                 "detail": (
-                    "База данных недоступна. Запустите PostgreSQL на localhost:5432 "
-                    "или задайте DATABASE_URL в apps/backend/.env"
+                    "База данных временно недоступна."
                 )
             },
             headers=headers,

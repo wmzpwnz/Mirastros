@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"  # development, staging, production
 
     # Admin
-    ADMIN_EMAILS: Union[str, List[str]] = ["admin@mirastros.com"]
+    ADMIN_EMAILS: Union[str, List[str]] = []
 
     @field_validator('ADMIN_EMAILS', mode='before')
     @classmethod
@@ -90,8 +90,8 @@ class Settings(BaseSettings):
             except (json.JSONDecodeError, ValueError):
                 # Fallback: split by comma
                 emails = [email.strip() for email in v.split(',') if email.strip()]
-                return emails if emails else ["admin@mirastros.com"]
-        return v if isinstance(v, list) else ["admin@mirastros.com"]
+                return emails if emails else []
+        return v if isinstance(v, list) else []
 
     # Email: credentials are supplied through the runtime environment.
     SMTP_HOST: str = ""

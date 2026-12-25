@@ -1,57 +1,17 @@
-#!/bin/bash
-# Mirastros Database Backup Script
-# Создает резервные копии PostgreSQL базы данных
-
-BACKUP_DIR="/var/backups/mirastros"
-DATE=$(date +%Y%m%d_%H%M%S)
-DB_NAME="mirastros"
-DB_USER="mirastros"
-RETENTION_DAYS=7
-
-# Colors
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
-
-echo "========================================="
-echo "Mirastros Database Backup"
-echo "Date: $(date '+%Y-%m-%d %H:%M:%S')"
-echo "========================================="
-
-# Create backup directory if it doesn't exist
-mkdir -p $BACKUP_DIR
-
-# Backup filename
-BACKUP_FILE="$BACKUP_DIR/${DB_NAME}_${DATE}.sql.gz"
-
-echo -n "Creating backup: "
-# Perform backup
-if pg_dump -U $DB_USER $DB_NAME | gzip > $BACKUP_FILE 2>/dev/null; then
-    BACKUP_SIZE=$(du -h $BACKUP_FILE | cut -f1)
-    echo -e "${GREEN}✅ SUCCESS${NC}"
-    echo "File: $BACKUP_FILE"
-    echo "Size: $BACKUP_SIZE"
-else
-    echo -e "${RED}❌ FAILED${NC}"
-    exit 1
-fi
-
-# Remove old backups
-echo -n "Cleaning old backups (older than $RETENTION_DAYS days): "
-DELETED_COUNT=$(find $BACKUP_DIR -name "${DB_NAME}_*.sql.gz" -mtime +$RETENTION_DAYS -delete -print | wc -l)
-echo -e "${GREEN}✅ Removed $DELETED_COUNT old backups${NC}"
-
-# List current backups
-echo ""
-echo "Current backups:"
-ls -lh $BACKUP_DIR/${DB_NAME}_*.sql.gz 2>/dev/null | awk '{print "  " $9 " (" $5 ")"}'
-
-# Total backup size
-TOTAL_SIZE=$(du -sh $BACKUP_DIR | cut -f1)
-echo ""
-echo "Total backup size: $TOTAL_SIZE"
-
-echo "========================================="
-echo "Backup Complete"
-echo "========================================="
+#!/usr/bin/env bash
+# Run as the database maintenance role. Use libpq environment or peer auth.
+set -euo pipefail
+umask 077
+dir="${BACKUP_DIR:-/var/backups/mirastros}"
+db="${PGDATABASE:-mirastros}"
+mkdir -p "$dir"
+exec 9>"$dir/.backup.lock"
+flock -n 9
+tmp=$(mktemp "$dir/.partial.XXXXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+pg_dump --format=custom --no-owner --no-acl --dbname="$db" > "$tmp"
+pg_restore --list "$tmp" >/dev/null
+out="$dir/mirastros-$(date -u +%Y%m%dT%H%M%SZ)-${tmp##*.}.dump"
+mv "$tmp" "$out"
+echo "$out"
+# Do not expire the previous generation until a newer restore has succeeded.

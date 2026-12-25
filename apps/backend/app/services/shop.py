@@ -120,7 +120,7 @@ class ShopService:
         for field, value in update_data.items():
             setattr(product, field, value)
         
-        product.updated_at = datetime.now(timezone.utc)
+        product.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         
         await db.commit()
         await db.refresh(product)
@@ -153,11 +153,23 @@ class ShopService:
         order_data: OrderCreate
     ) -> OrderResponse:
         """Create a new order"""
-        # Calculate total amount
-        total_amount = Decimal(0)
+        quantities = {}
         for item in order_data.items:
-            total_amount += item.price * item.quantity
-        
+            key = uuid.UUID(item.product_id)
+            quantities[key] = quantities.get(key, 0) + item.quantity
+        products = (await db.scalars(select(Product).where(
+            Product.id.in_(quantities), Product.is_active.is_(True)))).all()
+        if len(products) != len(quantities) or len({p.currency for p in products}) != 1:
+            raise ValueError("Invalid basket")
+        items, total_amount = [], Decimal(0)
+        for product in products:
+            quantity = quantities[product.id]
+            if product.price <= 0 or quantity > product.stock_quantity:
+                raise ValueError("Unavailable item")
+            total_amount += product.price * quantity
+            items.append(dict(product_id=str(product.id), price=str(product.price),
+                              quantity=quantity, name=product.name))
+
         # Generate order number
         order_number = f"ORD-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
         
@@ -167,9 +179,9 @@ class ShopService:
             user_id=uuid.UUID(user_id),
             order_number=order_number,
             status="pending",
-            items=[item.model_dump() for item in order_data.items],
+            items=items,
             total_amount=total_amount,
-            currency="USD",
+            currency=products[0].currency,
             shipping_address=order_data.shipping_address.model_dump(),
             notes=order_data.notes
         )
@@ -244,7 +256,7 @@ class ShopService:
         order.status = status
         if tracking_number:
             order.tracking_number = tracking_number
-        order.updated_at = datetime.now(timezone.utc)
+        order.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         
         await db.commit()
         await db.refresh(order)

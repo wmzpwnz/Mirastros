@@ -16,13 +16,13 @@ const titles: Record<string, string> = {
 function dateLabel(s: string) {
   return s.split('-').reverse().join('.');
 }
-export function WeekReview() {
+export function WeekReview({ period }: { period: 'month' | 'week' }) {
   const [week, setWeek] = useState<Week>();
   const [error, fail] = useState(false);
   useEffect(() => {
     let active = true;
     api
-      .request<Week>('/history/week')
+      .request<Week>('/history/' + period)
       .then((data) => {
         if (active) setWeek(data);
       })
@@ -32,10 +32,10 @@ export function WeekReview() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [period]);
   if (error)
     return (
-      <p role="alert">Неделя недоступна. Закройте сводку и откройте снова.</p>
+      <p role="alert">Сводка недоступна. Закройте сводку и откройте снова.</p>
     );
   if (!week) return <p role="status">Собираем записи…</p>;
   const groups = recurring(week.records);
@@ -45,7 +45,7 @@ export function WeekReview() {
         {dateLabel(week.start)} — {dateLabel(week.end)} · {week.timezone}
       </p>
       {!week.records.length ? (
-        <p>За эти семь дней записей пока нет.</p>
+        <p>За этот период записей пока нет.</p>
       ) : (
         <>
           <div className={css.pair}>
@@ -72,7 +72,7 @@ export function WeekReview() {
               ))}
           </div>
           <h3>Что повторялось в разных разделах</h3>
-          {!groups.length && <p>Общих образов на этой неделе пока нет.</p>}
+          {!groups.length && <p>Общих образов за этот период пока нет.</p>}
           {groups.map((g) => (
             <details key={g.label}>
               <summary>

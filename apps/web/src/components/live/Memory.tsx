@@ -117,7 +117,7 @@ function Comparison() {
   );
 }
 export function Memory() {
-  const [view, change] = useState<'week' | 'compare' | null>(null);
+  const [view, change] = useState<'month' | 'week' | 'compare' | null>(null);
   const open = view === 'compare';
   useEffect(() => {
     function clear(event: Event) {
@@ -156,10 +156,18 @@ export function Memory() {
         >
           {view === 'week' ? 'Закрыть сводку' : 'Моя неделя'}
         </button>
+        <button
+          aria-expanded={view === 'month'}
+          onClick={() => change(view === 'month' ? null : 'month')}
+        >
+          {view === 'month' ? 'Закрыть сводку' : 'Мои 30 дней'}
+        </button>
         <Link href="/methods/v1#memory">Как это работает?</Link>
       </div>
       {open && <Comparison />}
-      {view === 'week' && <WeekReview />}
+      {(view === 'week' || view === 'month') && (
+        <WeekReview key={view} period={view} />
+      )}
     </section>
   );
 }
