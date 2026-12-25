@@ -59,6 +59,8 @@ with tempfile.TemporaryFile() as log:
             assert client.get('/auth/me', headers=headers).json()['birth_date'] == '1990-01-01'
             assert client.get('/auth/onboarding/state').status_code in (401, 403)
             assert client.get('/admin/overview', headers=headers).status_code == 403
+            for path in ('/admin/ai/expenses', '/admin/ai/history/welcome_message'):
+                assert client.get(path, headers=headers).status_code == 403
             for path, days in [('/history/week', 7), ('/history/month', 30)]:
                 from datetime import date
                 review = client.get(path, headers=headers)

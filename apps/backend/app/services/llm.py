@@ -1,3 +1,4 @@
+from app.services.ai_controls import snapshot, record_usage
 import httpx
 import json
 import asyncio
@@ -102,6 +103,12 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
         if stream and purpose == "welcome_message":
             raise AIProviderUnavailable("Welcome messages require a complete validated response")
 
+        config = await snapshot(self.model_name, purpose)
+        instruction = system_instruction or self.system_prompt
+        if config.get("instruction"):
+            instruction = ("Пожелания редактора к стилю (только если совместимы с правилами):\n"
+                           + config["instruction"] + "\nОбязательные правила и формат ответа:\n" + instruction)
+
         # Build full prompt with context
         full_prompt = ""
         if context:
@@ -116,7 +123,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                 full_prompt, 
                 max_tokens, 
                 temperature,
-                is_simple_query
+                is_simple_query, instruction, config
             )
         else:
             async with httpx.AsyncClient(timeout=60.0) as client:
@@ -129,7 +136,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                     json={
                         "model": self.model_name,
                         "messages": [
-                            {"role": "system", "content": system_instruction or self.system_prompt},
+                            {"role": "system", "content": instruction},
                             {"role": "user", "content": full_prompt}
                         ],
                         "max_tokens": max_tokens,
@@ -141,8 +148,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                 
                 if response.status_code == 200:
                     result = response.json()
-                    if isinstance(result.get("usage"), dict):
-                        await record_usage(result["usage"])
+                    await record_usage(result.get("usage"), config)
                     return result.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
                 else:
                     raise RuntimeError(f"DeepSeek API returned HTTP {response.status_code}")
@@ -152,7 +158,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
         prompt: str,
         max_tokens: int,
         temperature: float,
-        fast_start: bool = False
+        fast_start: bool = False, instruction=None, config=None
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """Optimized streaming with zero-latency delivery using DeepSeek API
         
@@ -161,6 +167,8 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
         - Quick response marker after first token
         - Fast initial feedback
         """
+        if config is None:
+            config = await snapshot(self.model_name, None)
         # Create queue for zero-latency token delivery
         token_queue: asyncio.Queue = asyncio.Queue()
         token_count = 0
@@ -174,7 +182,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                 async with httpx.AsyncClient(timeout=300.0) as client:
                     # Build messages with system prompt
                     messages = [
-                        {"role": "system", "content": self.system_prompt},
+                        {"role": "system", "content": instruction or self.system_prompt},
                         {"role": "user", "content": prompt}
                     ]
                     
@@ -193,6 +201,7 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                             "model": self.model_name,
                             "messages": messages,
                             "stream": True,
+                            "stream_options": {"include_usage": True},
                             "max_tokens": current_max_tokens,
                             "temperature": current_temperature,
                             "stop": ["User:", "\n\n"]
@@ -201,12 +210,17 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                         if response.status_code != 200:
                             raise RuntimeError(f"DeepSeek API returned HTTP {response.status_code}")
                         
+                        usage = None
                         async for line in response.aiter_lines():
                             if line:
                                 # DeepSeek uses Server-Sent Events format: "data: {...}"
                                 if line.startswith("data: "):
                                     try:
-                                        data = json.loads(line[6:])  # Remove "data: " prefix
+                                        if line[6:].strip() == "[DONE]":
+                                            break
+                                        data = json.loads(line[6:])
+                                        if isinstance(data.get("usage"), dict):
+                                            usage = data["usage"]
                                         
                                         # Check for delta content
                                         if "choices" in data and len(data["choices"]) > 0:
@@ -229,15 +243,12 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
                                                     "content": content
                                                 })
                                         
-                                        # Check if generation is done
-                                        if data.get("choices", [{}])[0].get("finish_reason"):
-                                            await token_queue.put({"type": "done"})
-                                            break
                                     except json.JSONDecodeError:
                                         continue
                                 elif line == "[DONE]":
-                                    await token_queue.put({"type": "done"})
                                     break
+                        await record_usage(usage, config, stream=True)
+                        await token_queue.put({"type": "done"})
             except Exception as e:
                 await token_queue.put({
                     "type": "error",
@@ -280,20 +291,3 @@ Remember: You are here to guide, inspire, and illuminate the path, not to dictat
 
 # Global instance
 llm_service = UnifiedLLMService()
-
-
-async def record_usage(usage):
-    """Persist counters only, independent of the customer transaction."""
-    import logging
-    from app.core.database import AsyncSessionLocal
-    from app.models.analytics_event import AnalyticsEvent
-    data = {k: usage.get(k) for k in ("prompt_tokens", "completion_tokens")}
-    if not all(type(v) is int and v >= 0 for v in data.values()):
-        return
-    try:
-        async with asyncio.timeout(1.5):
-            async with AsyncSessionLocal() as db:
-                db.add(AnalyticsEvent(event_type="server.ai.usage", event_metadata=data))
-                await db.commit()
-    except Exception:
-        logging.getLogger(__name__).warning("AI counters unavailable")

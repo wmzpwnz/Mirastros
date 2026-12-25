@@ -14,6 +14,7 @@ from app.models.journal_entry import JournalEntry, EntryType
 from app.models.product import Product
 from app.models.order import Order
 from app.models.analytics_event import AnalyticsEvent, EventType
+from app.models.ai_revision import AIRevision
 from app.models.push_token import PushToken
 from app.models.notification_preference import NotificationPreference
 from app.models.lenormand_reading import LenormandReading
@@ -44,6 +45,7 @@ __all__ = [
     "Product",
     "Order",
     "AnalyticsEvent",
+    "AIRevision",
     "EventType",
     "PushToken",
     "NotificationPreference",

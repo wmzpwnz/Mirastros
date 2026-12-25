@@ -114,6 +114,7 @@ export default function Control() {
       <div className={css.bar}>
         <Link href="/dashboard">← Мирастрос</Link>
         <Link href="/admin/library">Библиотека →</Link>
+        <Link href="/admin/ai">Голос и расходы ИИ →</Link>
       </div>
       <h2>Панель управления</h2>
       <p role="status">{message || (!overview ? 'Загружаем сводку…' : '')}</p>
@@ -182,8 +183,8 @@ export default function Control() {
                 ))
               : 'Оплаченных заказов нет'}
             <p>
-              {overview.model} · ответов со статистикой {overview.usage.calls}.
-              Токены без потоковой генерации · вход{' '}
+              {overview.model} · зарегистрированных ответов {overview.usage.calls}.
+              Известные токены · вход{' '}
               {overview.usage.input ?? '—'}, выход{' '}
               {overview.usage.output ?? '—'}.
             </p>

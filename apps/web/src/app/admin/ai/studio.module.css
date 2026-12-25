@@ -1,0 +1,46 @@
+.studio {
+  max-width: 820px;
+  margin: clamp(8px, 2vw, 24px) auto;
+  border-radius: 14px;
+}
+.studio h1 {
+  font: clamp(26px, 5vw, 39px) Georgia, serif;
+  color: #f6d79a;
+  margin: 14px 0;
+}
+.studio fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0 0 20px;
+}
+.studio nav {
+  justify-content: space-between;
+}
+.studio section {
+  border-top: 1px solid #aa855766;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.studio h2 {
+  margin: 10px 0;
+}
+.studio small {
+  display: block;
+  color: #c4b8da;
+  margin-bottom: 12px;
+}
+.studio button:first-child {
+  background: linear-gradient(130deg, #593862, #30254d);
+}
+.studio summary:before {
+  content: '✧';
+  margin-right: 8px;
+}
+.studio details[open] summary:before {
+  content: '✦';
+}
+.prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 10px;
+}

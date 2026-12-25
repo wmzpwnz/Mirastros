@@ -94,3 +94,10 @@ async def test_welcome_preserves_paragraphs_and_uses_its_own_voice(monkeypatch):
     assert await service.generate("Verified facts", purpose="welcome_message", system_instruction="Third person guide") == "First\n\nSecond\n\nThird"
     with pytest.raises(llm.AIProviderUnavailable, match="complete validated"):
         await service.generate("Verified facts", stream=True, purpose="welcome_message")
+
+
+@pytest.fixture(autouse=True)
+def isolated_editor(monkeypatch):
+    from unittest.mock import AsyncMock
+    monkeypatch.setattr(llm, "snapshot", AsyncMock(return_value={}))
+    monkeypatch.setattr(llm, "record_usage", AsyncMock())
