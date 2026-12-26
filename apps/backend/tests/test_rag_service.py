@@ -59,3 +59,23 @@ def test_empty_pdf_rejected():
     with pytest.raises(HTTPException) as error:
         pdf_pages(b"not a pdf")
     assert error.value.status_code == 422
+
+
+def test_collection_vocabulary_does_not_expand_ambiguous_or_partial_terms():
+    from app.services.library_terms import normalize_query
+    assert normalize_query("Гуляю в роще", "dreams") == "Гуляю в лес"
+    assert normalize_query("Морские суда", "dreams") == "корабли"
+    assert normalize_query("Решение суда", "dreams") == "Решение суда"
+    assert normalize_query("С лодочником", "tarot") == "С перевозчик"
+    assert normalize_query("С лодочником", "dreams") == "С лодочником"
+    assert normalize_query("Парусник", None) == "Парусник"
+    assert normalize_query("Прощение", "dreams") == "Прощение"
+
+
+def test_weak_reranking_requires_textual_support():
+    from app.services.rag import accepts_candidate
+    row = dict(all_words=False, lexical=0, text="Вода. На лодке идут к берегу.")
+    assert accepts_candidate("Переправа через реку", row, -6)
+    assert not accepts_candidate("Птица на запястье", row, -6)
+    assert not accepts_candidate("Переправа через реку", row, -9)
+    assert accepts_candidate("Жидкость", row, -1)

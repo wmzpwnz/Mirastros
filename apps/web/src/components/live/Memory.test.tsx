@@ -56,6 +56,12 @@ it('waits for consent, clears the comparison and retries without stale data', as
     fireEvent.click(ui.getByRole('button', { name: /Сопоставить|Закрыть/ }));
   toggle();
   await ui.findByText('Маг ↓');
+  const hits = () =>
+    Array.from(ui.container.querySelectorAll('mark'), (el) => el.textContent);
+  expect(hits()).toEqual(['моря', 'реки']);
+  fireEvent.click(ui.getByRole('button', { name: 'Дорога' }));
+  expect(hits()).toEqual(['дороге', 'дорогу']);
+  expect(request).toHaveBeenCalledTimes(2);
   toggle();
   expect(ui.queryByText('Маг ↓')).toBeNull();
   toggle();
@@ -118,6 +124,15 @@ it('requests no private data and restricts sources to the active category and mo
       category: 'dreams',
       quote: 'Верная цитата',
       citation: 'Школа',
+      source: 'https://www.gutenberg.org/ebooks/926',
+    },
+    {
+      id: 4,
+      motif: 'Дом',
+      category: 'dreams',
+      source: 'javascript:alert(1)',
+      quote: 'Без ссылки',
+      citation: 'Книга',
     },
     { id: 2, motif: 'Дом', category: 'tarot', quote: 'Другой раздел' },
     { id: 3, motif: 'Вода', category: 'dreams', quote: 'Другой образ' },
@@ -126,6 +141,9 @@ it('requests no private data and restricts sources to the active category and mo
   expect(request).not.toHaveBeenCalled();
   fireEvent.click(ui.getByText('Источники по образу'));
   await ui.findByText(/Верная цитата/);
+  expect(ui.getByRole('link').getAttribute('href')).toBe(
+    'https://www.gutenberg.org/ebooks/926'
+  );
   expect(request.mock.calls).toEqual([
     ['/documents/passages', { cache: 'no-store' }],
   ]);

@@ -48,14 +48,20 @@ async def test_library_and_private_week(monkeypatch):
         transaction = await conn.begin()
         async with AsyncSession(conn, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
             category = str(uuid4())
-            meta = dict(status="released", author="А", edition="1", school="Тест")
+            meta = dict(status="released", rights="Тест", author="А", edition="1", school="Тест")
             monkeypatch.setattr(embedding_service, "model", None)
             await rag_service.ingest_document(db, "Draft", "дорога", category=category)
+            await rag_service.ingest_document(db, "No rights", "дорога", "test", category,
+                                              provenance=dict(meta, rights="  "))
             await rag_service.ingest_document(db, "Book", "Дороги", "источник", category,
                                               pages=["", "Дороги"], provenance=meta)
             matches = await rag_service.retrieve(db, "дорога", category=category)
             assert len(matches) == 1 and "стр. PDF 2" in matches[0]["citation"]
             assert not await rag_service.retrieve(db, "вода", category=category)
+            await rag_service.ingest_document(db, "Ship", "Корабли", "test", category,
+                                              provenance=dict(meta, author="Г. Х. Миллер"))
+            assert await rag_service.retrieve(db, "Как Миллер трактовал корабли?", category=category)
+            assert not await rag_service.retrieve(db, "Как Уэйт трактовал корабли?", category=category)
             await rag_service.ingest_document(db, "Multi", "дорога", "test", category,
                 pages=["дорога дорога дорога", "дорога и дом", "дом и дорога"], provenance=meta)
             await rag_service.ingest_document(db, "Second", "дом дорога", "test", category, provenance=meta)
@@ -129,7 +135,8 @@ async def check_editor_routes(db, user, category):
         response = await client.get("/documents/passages")
         assert "no-store" in response.headers["cache-control"]
         entry = next(r for r in response.json() if r["id"] == chunk_id)
-        assert set(entry) == {"id", "motif", "quote", "citation", "category"}
+        assert set(entry) == {"id", "motif", "quote", "citation", "category", "source"}
+        assert entry["source"] == "manual"
         assert entry["quote"] == quote and "Скрытый" not in str(entry)
         assert (await client.delete(path+"/Зеркало")).status_code == 200
         assert entry not in (await client.get("/documents/passages")).json()
@@ -233,7 +240,7 @@ async def check_dense_index(db, category, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(dense, "encoder", Encoder())
         patch.setattr(dense, "ranker", Ranker())
-        meta = dict(status="released", author="A", edition="1", school="Тест")
+        meta = dict(status="released", rights="Тест", author="A", edition="1", school="Тест")
         key = await rag_service.ingest_document(db, "Книга", "берег", "источник", category,
                                                pages=["лес", "берег"], provenance=meta)
         assert not await dense.index(db, key)

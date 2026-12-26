@@ -4,7 +4,13 @@ import { WeekReview } from './WeekReview';
 import { MotifSources } from './MotifSources';
 import Link from 'next/link';
 import { api } from '../../services/api';
-import { findLinks, type DreamEntry, type Ritual } from './links';
+import {
+  evidence,
+  reflectionFor,
+  findLinks,
+  type DreamEntry,
+  type Ritual,
+} from './links';
 import css from './Memory.module.css';
 function shortDate(iso: string) {
   const date = new Date(iso);
@@ -18,6 +24,7 @@ function shortDate(iso: string) {
 }
 function Comparison() {
   const [pairs, setPairs] = useState<ReturnType<typeof findLinks>>();
+  const [focus, choose] = useState(0);
   const [index, select] = useState(0);
   const [failed, fail] = useState(false);
   useEffect(() => {
@@ -52,13 +59,22 @@ function Comparison() {
       </p>
     );
   const { dream, reading, topics, selected } = pairs[index];
+  const topic = topics[focus];
+  function highlight(text: string) {
+    return evidence(text, topic).map((part, i) =>
+      part.hit ? <mark key={i}>{part.text}</mark> : part.text
+    );
+  }
   return (
     <div aria-live="polite">
       <div className={css.bar}>
         <button
           aria-label="Предыдущая связь"
           disabled={!index}
-          onClick={() => select(index - 1)}
+          onClick={() => {
+            choose(0);
+            select(index - 1);
+          }}
         >
           ←
         </button>
@@ -68,32 +84,49 @@ function Comparison() {
         <button
           aria-label="Следующая связь"
           disabled={index === pairs.length - 1}
-          onClick={() => select(index + 1)}
+          onClick={() => {
+            choose(0);
+            select(index + 1);
+          }}
         >
           →
         </button>
       </div>
       {selected && <p>Вы выбрали этот расклад при записи сна.</p>}
       {topics.length > 0 && (
-        <p>
-          Общий образ · {topics.join(' · ')}. Он встречается во сне и в вашем
-          вопросе или заметке к раскладу.
-        </p>
+        <div className={css.focus}>
+          <p>Какие слова связывают эти записи?</p>
+          <div className={css.bar} role="group" aria-label="Общие образы">
+            {topics.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={i === focus}
+                onClick={() => choose(i)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p>{reflectionFor(topic)}</p>
+        </div>
       )}
       <div className={css.pair}>
         <article>
           <strong>Сон · {shortDate(dream.created_at)}</strong>
-          <p>{dream.dream_description}</p>
+          <p>{highlight(dream.dream_description)}</p>
         </article>
         <article>
           <strong>Таро · {shortDate(reading.timestamp)}</strong>
-          <p>{reading.question}</p>
+          <p>{highlight(reading.question || '')}</p>
           <p>
             {reading.cards
               .map((card) => card.name + (card.reversed ? ' ↓' : ''))
               .join(' · ')}
           </p>
-          {reading.reflection && <p>Ваша заметка — {reading.reflection}</p>}
+          {reading.reflection && (
+            <p>Ваша заметка — {highlight(reading.reflection)}</p>
+          )}
           {reading.natal_context && (
             <details>
               <summary>Из натальной карты</summary>
@@ -115,10 +148,10 @@ function Comparison() {
       </div>
       <MotifSources
         key={dream.id + reading.reading_id}
-        topics={topics}
+        topics={topic ? [topic] : []}
         sections={['dreams', 'tarot']}
       />
-      <p>Что для вас изменилось между этими записями?</p>
+      {!topic && <p>Что для вас изменилось между этими записями?</p>}
     </div>
   );
 }

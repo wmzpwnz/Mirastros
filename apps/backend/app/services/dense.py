@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 from threading import Lock
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.dialects.postgresql import insert
 from app.models.document import DenseChunk, DocumentChunk, Document
 
@@ -74,6 +74,7 @@ class DenseSearch:
                  .join(Document, Document.id == DocumentChunk.document_id)
                  .outerjoin(DenseChunk, DenseChunk.chunk_id == DocumentChunk.id)
                  .where(Document.provenance["status"].as_string() == "released",
+                        func.length(func.trim(Document.provenance["rights"].as_string())) > 0,
                         DenseChunk.encoder.is_distinct_from(self.encoder.key)))
         if doc_id is not None:
             query = query.where(Document.id == doc_id)

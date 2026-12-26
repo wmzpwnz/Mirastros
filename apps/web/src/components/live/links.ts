@@ -62,3 +62,27 @@ export function recurring(records: Entry[]) {
     }))
     .filter((group) => new Set(group.entries.map((e) => e.type)).size > 1);
 }
+
+export function evidence(text: string, label?: string) {
+  const item = vocabulary.find((v) => v.label === label);
+  if (!item) return [{ text, hit: false }];
+  const spans = [];
+  let cursor = 0;
+  for (const match of text.matchAll(new RegExp(item.pattern, 'giu'))) {
+    // The vocabulary consumes one left delimiter for Safari compatibility.
+    const word = match[0].replace(/^[^а-яё]/iu, '');
+    const end = match.index! + match[0].length;
+    const start = end - word.length;
+    if (start > cursor)
+      spans.push({ text: text.slice(cursor, start), hit: false });
+    spans.push({ text: word, hit: true });
+    cursor = end;
+  }
+  if (cursor < text.length)
+    spans.push({ text: text.slice(cursor), hit: false });
+  return spans;
+}
+
+export function reflectionFor(label?: string) {
+  return vocabulary.find((v) => v.label === label)?.question;
+}

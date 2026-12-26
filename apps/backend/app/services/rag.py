@@ -9,9 +9,21 @@ from app.core.config import get_settings
 from app.models.document import Document, DocumentChunk
 from app.services.embedding import embedding_service
 from app.services.dense import dense
+from app.services.motifs import shared_images
+from app.services.library_terms import author_request, normalize_query
 
 settings = get_settings()
 log = logging.getLogger(__name__)
+
+
+def accepts_candidate(query, row, logit):
+    """Pilot cutoffs for the local BGE reranker, not confidence percentages."""
+    if row["all_words"] or logit >= -2:
+        return True
+    if logit < -7:
+        return False
+    # Require additional textual evidence for borderline model suggestions.
+    return row["lexical"] > 0 or bool(shared_images(query, row["text"], None))
 
 
 def valid_vector(values):
@@ -72,7 +84,9 @@ class RAGService:
         doc.title, doc.content, doc.category, doc.source = title, content, category, source
         doc.provenance = provenance
         vectors = None
-        if provenance and not dense.encoder and await supports_vectors(db):
+        released = (provenance and provenance.get("status") == "released"
+                    and (provenance.get("rights") or "").strip())
+        if released and not dense.encoder and await supports_vectors(db):
             try:
                 result = await asyncio.to_thread(embedding_service.model.encode,
                                                  [body for _, body in parts])
@@ -94,7 +108,7 @@ class RAGService:
                                       chunk_text=b, embedding=vectors[i])
                         for i, (p, b) in enumerate(parts)])
         key = doc.id
-        if dense.encoder and provenance and provenance.get("status") == "released":
+        if dense.encoder and released:
             try:
                 async with db.begin_nested():
                     await dense.index(db, key)
@@ -106,13 +120,23 @@ class RAGService:
     async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid"):
         if not query.strip():
             return []
+        author, original = author_request(query[:500])
+        query = normalize_query(original, category)
         terms = re.findall(r"[^\W_]+", query[:500])
         if category == "dreams":
             terms = [t for t in terms if t.casefold() not in {"снится", "снятся", "приснился", "приснилась", "приснилось", "сон", "сне"}]
         if not terms:
             return []
         params = dict(phrase=" ".join(terms), q=" OR ".join(terms), limit=min(10, max(1, top_k or settings.TOP_K_RESULTS)))
-        where = "d.provenance->>'status' = 'released'"
+        if original != query:
+            # Preserve literal matches in editions using the original vocabulary.
+            for word in re.findall(r"[^\W_]+", original):
+                if normalize_query(word, category) != word:
+                    params["q"] += " OR " + word
+        where = "d.provenance->>'status' = 'released' AND length(trim(d.provenance->>'rights'))>0"
+        if author:
+            where += " AND lower(d.provenance->>'author') ~ :author"
+            params["author"] = r"\m" + author + r"\M"
         if category:
             where += " AND d.category=:category"
             params["category"] = category
@@ -177,9 +201,8 @@ class RAGService:
                     pairs = [(query[:500], r["text"]) for r in results[i:i+4]]
                     scores.extend(await asyncio.to_thread(dense.ranker.run, pairs))
                 ranked = sorted(zip(scores, results, strict=True), key=lambda pair: -pair[0])
-                # Raw cross-encoder logits, calibrated on the small Russian pilot.
                 results = [dict(r, reranked=True) for score, r in ranked
-                           if r["all_words"] or score >= -7]
+                           if accepts_candidate(query, r, score)]
             except Exception:
                 log.warning("Reranking unavailable, keeping hybrid order")
                 results = [r for r in results if r["lexical"] > 0 or r["similarity"] >= 0.55]

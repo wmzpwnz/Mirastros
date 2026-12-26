@@ -174,7 +174,7 @@ async def passages(response: Response, db: AsyncSession = Depends(get_db),
         ORDER BY d.id DESC, dc.id, p.key
     """))).mappings()
     return [dict(id=r["id"], motif=r["motif"], category=r["category"], quote=r["quote"],
-                 citation=citation(r)) for r in rows if r["motif"] in MOTIFS]
+                 source=r["source"], citation=citation(r)) for r in rows if r["motif"] in MOTIFS]
 
 
 @router.get("/editions")

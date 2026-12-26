@@ -1,5 +1,7 @@
 """Small public fixture, not a relevance benchmark for an entire library."""
 import asyncio
+from time import perf_counter
+from statistics import median
 from app.services.dense import dense
 from app.services.rag import rag_service
 from app.core.config import get_settings
@@ -37,28 +39,74 @@ HOLDOUT = [
 ]
 
 
+CHALLENGE = [
+    ("tarot", "Где женщина держит птицу на запястье?", "Nine of Pentacles"),
+    ("tarot", "На какой карте две женщины поднимают букеты?", "Four of Wands"),
+    ("tarot", "Где встречаются виноградные лозы?", "Nine of Pentacles"),
+    ("tarot", "На какой карте мост проложен через ров?", "Four of Wands"),
+    ("dreams", "Что значит гулять в роще?", "Forest"),
+    ("dreams", "Как объяснить сон про строительство жилища?", "House"),
+    ("tarot", "Где найти железнодорожную станцию?", None),
+    ("dreams", "К чему снится решение суда?", None),
+    ("dreams", "К чему снится птица на запястье?", None),
+    ("tarot", "На какой карте космонавт?", None),
+]
+
+
+# Written after calibration. Keep failures visible when changing the corpus.
+REVIEW = [
+    ("tarot", "За какой фигурой можно разглядеть крепость?", "Five of Cups"),
+    ("tarot", "Кто доставляет пассажиров к другому берегу?", "Six of Swords"),
+    ("tarot", "На какой карте наблюдатель повёрнут ко мне спиной?", "Three of Wands"),
+    ("tarot", "Где изображена хозяйка среди виноградников?", "Nine of Pentacles"),
+    ("tarot", "Уэйт описывает гирлянду на четырёх опорах. Где это?", "Four of Wands"),
+    ("dreams", "Как Миллер объясняет благополучный переход через мост?", "Bridge"),
+    ("dreams", "Снился целый флот кораблей", "Ship"),
+    ("dreams", "Какой смысл у чистой воды во сне?", "Water"),
+    ("dreams", "Во сне я строила себе дом", "House"),
+    ("dreams", "Где говорится о душевном покое среди цветов?", "Garden"),
+    ("dreams", "С обеих сторон дороги росли цветы", "Road"),
+    ("dreams", "К чему видеть величественные деревья в листве?", "Forest"),
+    ("dreams", "Видел во сне светофор", None),
+    ("dreams", "Что Уэйт писал о чистой воде?", None),
+    ("tarot", "На какой карте есть подводная лодка?", None),
+    ("tarot", "На какой карте художник пишет портрет?", None),
+]
+
+
 async def main():
-    import sys
-    cases = HOLDOUT if "--holdout" in sys.argv else CASES
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW}
+    for name in [*suites, "all"]:
+        group.add_argument("--" + name, action="store_const", const=name, dest="suite")
+    suite = parser.parse_args().suite or "base"
+    selected = suites if suite == "all" else {suite: suites[suite]}
     await dense.load(get_settings())
     try:
         async with AsyncSessionLocal() as db:
-            for mode in ("lexical", "dense", "hybrid"):
-                if mode != "lexical" and not dense.encoder:
-                    continue
-                if mode == "hybrid" and not dense.ranker:
-                    continue
-                hits = abstentions = 0
-                for category, question, target in cases:
-                    result = await rag_service.retrieve(db, question, category=category, mode=mode)
-                    title = result[0]["title"] if result else ""
-                    print(mode, question, title or "—")
-                    if target:
-                        hits += target in title
-                    else:
-                        abstentions += not result
-                print(mode, "top1", hits, f"/{sum(bool(c[2]) for c in cases)}, correct abstentions",
-                      abstentions, f"/{sum(c[2] is None for c in cases)}")
+            for name, cases in selected.items():
+                print("Series", name)
+                for mode in ("lexical", "dense", "hybrid"):
+                    if mode != "lexical" and not dense.encoder:
+                        continue
+                    if mode == "hybrid" and not dense.ranker:
+                        continue
+                    hits = abstentions = 0
+                    times = []
+                    for category, question, target in cases:
+                        start = perf_counter()
+                        result = await rag_service.retrieve(db, question, category=category, mode=mode)
+                        times.append(1000 * (perf_counter() - start))
+                        title = result[0]["title"] if result else ""
+                        print(mode, question, title or "—", "fallback" if mode == "hybrid" and result and not result[0].get("reranked") else "")
+                        if target:
+                            hits += target in title
+                        else:
+                            abstentions += not result
+                    print(mode, "median ms", round(median(times)), "top1", hits, f"/{sum(bool(c[2]) for c in cases)}, correct abstentions",
+                          abstentions, f"/{sum(c[2] is None for c in cases)}")
     finally:
         await engine.dispose()
 

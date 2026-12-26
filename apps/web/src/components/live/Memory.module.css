@@ -91,3 +91,19 @@
   height: 20px;
   vertical-align: middle;
 }
+.focus {
+  margin: 16px 0;
+  padding: 4px 14px;
+  border-inline-start: 2px solid #c8a572;
+  background: linear-gradient(100deg, #ab7d391a, transparent);
+}
+.focus button[aria-pressed='true'] {
+  color: #251942;
+  background: linear-gradient(135deg, #ffebc1, #e1bb86);
+  box-shadow: 0 0 18px #e2a35329;
+}
+.pair mark {
+  color: #ffe4a1;
+  background: #e8ba6e24;
+  border-bottom: 1px solid #d5ab73;
+}

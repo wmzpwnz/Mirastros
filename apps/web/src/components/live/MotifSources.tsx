@@ -10,7 +10,18 @@ export type Passage = {
   motif: string;
   quote: string;
   citation: string;
+  source?: string;
 };
+function sourceUrl(source?: string) {
+  if (!source) return null;
+  try {
+    const url = new URL(source);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url;
+  } catch {
+    // Print editions can have a bibliographic identifier instead of a URL.
+  }
+  return null;
+}
 export function MotifSources({
   topics,
   sections,
@@ -68,15 +79,29 @@ export function MotifSources({
               Редактор связал цитаты с образом. У разных традиций могут быть
               свои прочтения.
             </p>
-            {matches.map((r) => (
-              <article key={r.id + r.motif}>
-                <strong>
-                  {r.motif} · {r.category === 'dreams' ? 'Сны' : 'Таро'}
-                </strong>
-                <blockquote>«{r.quote}»</blockquote>
-                <small>{r.citation}</small>
-              </article>
-            ))}
+            {matches.map((r) => {
+              const url = sourceUrl(r.source);
+              return (
+                <article key={r.id + r.motif}>
+                  <strong>
+                    {r.motif} · {r.category === 'dreams' ? 'Сны' : 'Таро'}
+                  </strong>
+                  <blockquote>«{r.quote}»</blockquote>
+                  <small>{r.citation}</small>
+                  {url && (
+                    <div>
+                      <a
+                        href={url.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Открыть источник · {url.hostname} ↗
+                      </a>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </>
         ))}
     </div>
