@@ -89,3 +89,46 @@ it('compares distinct services only after weekly review is requested', async () 
   );
   cleanup();
 });
+
+import { DreamMemory, MotifSources } from './MotifSources';
+it('matches a dream locally and requires an explicit selection', () => {
+  const choose = vi.fn();
+  const ui = render(
+    <DreamMemory
+      readings={[{ ...ritual, question: 'На мосту у леса', reflection: null }]}
+      selected=""
+      choose={choose}
+      dream="У моста был лес. Дома стояли рядом."
+    />
+  );
+  fireEvent.click(ui.getByText('Найти знакомые образы в Таро'));
+  expect(ui.getByText(/Мост · Лес/)).toBeTruthy();
+  expect(choose).not.toHaveBeenCalled();
+  fireEvent.click(ui.getByText('Сравнить с этим раскладом'));
+  expect(choose).toHaveBeenCalledWith('two');
+  cleanup();
+});
+it('requests no private data and restricts sources to the active category and motif', async () => {
+  const request = vi.mocked(api.request);
+  request.mockClear();
+  request.mockResolvedValueOnce([
+    {
+      id: 1,
+      motif: 'Дом',
+      category: 'dreams',
+      quote: 'Верная цитата',
+      citation: 'Школа',
+    },
+    { id: 2, motif: 'Дом', category: 'tarot', quote: 'Другой раздел' },
+    { id: 3, motif: 'Вода', category: 'dreams', quote: 'Другой образ' },
+  ]);
+  const ui = render(<MotifSources topics={['Дом']} sections={['dreams']} />);
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(ui.getByText('Источники по образу'));
+  await ui.findByText(/Верная цитата/);
+  expect(request.mock.calls).toEqual([
+    ['/documents/passages', { cache: 'no-store' }],
+  ]);
+  expect(ui.queryByText(/Другой/)).toBeNull();
+  cleanup();
+});

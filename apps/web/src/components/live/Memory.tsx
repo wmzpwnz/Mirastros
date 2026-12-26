@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { WeekReview } from './WeekReview';
+import { MotifSources } from './MotifSources';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { findLinks, type DreamEntry, type Ritual } from './links';
@@ -112,6 +113,11 @@ function Comparison() {
           </Link>
         </article>
       </div>
+      <MotifSources
+        key={dream.id + reading.reading_id}
+        topics={topics}
+        sections={['dreams', 'tarot']}
+      />
       <p>Что для вас изменилось между этими записями?</p>
     </div>
   );

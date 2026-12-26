@@ -3,13 +3,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from pydantic import BaseModel, Field
 from typing import List
 from app.core.database import get_db
-from app.core.deps import require_admin
+from app.core.deps import require_admin, get_current_user
+from datetime import datetime, timezone
+from fastapi import Response
 from app.models.user import User
-from app.services.rag import rag_service, select_quote
+from app.services.rag import rag_service, select_quote, citation
 from app.services.llm import llm_service
+from app.services.motifs import MOTIFS
 from app.core.config import get_settings
 from app.models.document import Document
-from sqlalchemy import select
+from sqlalchemy import select, text
 import PyPDF2
 from fastapi import Form
 from sqlalchemy import delete
@@ -103,6 +106,77 @@ async def quote(request: Search, db: AsyncSession = Depends(get_db),
         raise HTTPException(503, "Подбор цитаты временно недоступен.") from exc
 
 
+
+
+class Passage(BaseModel):
+    motif: str
+    quote: str = Field(min_length=12, max_length=350)
+    confirmed: bool = False
+
+
+@router.post("/passages/{chunk_id}")
+async def approve(chunk_id: int, passage: Passage, db: AsyncSession = Depends(get_db),
+                  user: User = Depends(editor)):
+    if not passage.confirmed or passage.motif not in MOTIFS:
+        raise HTTPException(422, "Выберите образ и подтвердите права на показ.")
+    doc = await db.scalar(select(Document).join(DocumentChunk, Document.id == DocumentChunk.document_id)
+                          .where(DocumentChunk.id == chunk_id).with_for_update(of=Document))
+    if not doc or doc.category not in ("dreams", "tarot"):
+        raise HTTPException(404, "Фрагмент недоступен.")
+    meta = doc.provenance or {}
+    if meta.get("status") != "released" or not meta.get("rights"):
+        raise HTTPException(409, "Издание не выпущено или не указаны права.")
+    body = await db.scalar(select(DocumentChunk.chunk_text).where(
+        DocumentChunk.id == chunk_id, DocumentChunk.document_id == doc.id))
+    quote = passage.quote.strip()
+    if not body or len(quote) < 12 or quote not in body:
+        raise HTTPException(422, "Нужна точная цитата из выбранного фрагмента.")
+    approved = dict(meta.get("passages", {}))
+    if passage.motif in approved:
+        raise HTTPException(409, "Для этого образа уже есть цитата. Сначала отзовите её.")
+    approved[passage.motif] = dict(id=chunk_id, quote=quote, editor=str(user.id),
+                                    at=datetime.now(timezone.utc).isoformat())
+    doc.provenance = dict(meta, passages=approved)
+    await db.commit()
+    return {"ok": True}
+
+
+@router.delete("/passages/{chunk_id}/{motif}")
+async def revoke(chunk_id: int, motif: str, db: AsyncSession = Depends(get_db),
+                 _: User = Depends(editor)):
+    doc = await db.scalar(select(Document).join(DocumentChunk, Document.id == DocumentChunk.document_id)
+                          .where(DocumentChunk.id == chunk_id).with_for_update(of=Document))
+    meta = doc.provenance if doc and doc.provenance else {}
+    approved = dict(meta.get("passages", {}))
+    if approved.get(motif, {}).get("id") != chunk_id:
+        raise HTTPException(404, "Цитата недоступна.")
+    del approved[motif]
+    doc.provenance = dict(meta, passages=approved)
+    await db.commit()
+    return {"ok": True}
+
+
+@router.get("/passages")
+async def passages(response: Response, db: AsyncSession = Depends(get_db),
+                   _: User = Depends(get_current_user)):
+    """Return a common catalogue. Never request the reader's question or dream."""
+    response.headers["Cache-Control"] = "private, no-store"
+    rows = (await db.execute(text("""
+        SELECT dc.id, dc.page_number, dc.chunk_index, d.title, d.source, d.category, d.provenance,
+               p.key AS motif, p.value->>'quote' AS quote
+        FROM documents d
+        CROSS JOIN LATERAL json_each(d.provenance->'passages') p
+        JOIN document_chunks dc ON dc.document_id=d.id AND dc.id=(p.value->>'id')::int
+        WHERE d.provenance->>'status'='released' AND d.category IN ('dreams','tarot')
+          AND length(trim(d.provenance->>'rights'))>0
+          AND length(p.value->>'quote') BETWEEN 12 AND 350
+          AND strpos(dc.chunk_text,p.value->>'quote')>0
+        ORDER BY d.id DESC, dc.id, p.key
+    """))).mappings()
+    return [dict(id=r["id"], motif=r["motif"], category=r["category"], quote=r["quote"],
+                 citation=citation(r)) for r in rows if r["motif"] in MOTIFS]
+
+
 @router.get("/editions")
 async def editions(db: AsyncSession = Depends(get_db), _: User = Depends(editor)):
     docs = (await db.scalars(select(Document).order_by(Document.id.desc()).limit(100))).all()
@@ -176,7 +250,8 @@ async def upload_pdf(
 @router.get("/", response_model=List[DocumentResponse])
 async def list_documents(
     category: str = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(editor)
 ):
     """List all documents"""
     query = select(Document)
@@ -199,7 +274,8 @@ async def list_documents(
 @router.get("/{document_id}", response_model=DocumentResponse)
 async def get_document(
     document_id: int,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(editor)
 ):
     """Get a specific document"""
     result = await db.execute(select(Document).where(Document.id == document_id))

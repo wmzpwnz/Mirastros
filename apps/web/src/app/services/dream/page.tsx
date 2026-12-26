@@ -1,4 +1,6 @@
 'use client';
+import { DreamMemory, MotifSources } from '../../../components/live/MotifSources';
+import { motifs, type Ritual } from '../../../components/live/links';
 import { DreamFilm, DreamJournal, Dictate } from '../../../components/live/DreamJournal';
 
 import React, { useEffect, useState } from 'react';
@@ -14,14 +16,18 @@ import { ErrorDisplay } from '../../../components/ui/ErrorDisplay';
 export default function DreamPage() {
   const [dreamText, setDreamText] = useState('');
   const [readingId, setReadingId] = useState('');
-  const [readings, setReadings] = useState<{reading_id: string; cards: {name: string}[]; timestamp: string}[]>([]);
+  const [readings, setReadings] = useState<Ritual[]>([]);
   useEffect(() => {
     let active = true;
     const linked = new URLSearchParams(window.location.search).get('reading');
     if (linked) setReadingId(linked);
     api.request<{readings: typeof readings}>('/tarot/rituals/history')
       .then(result => { if (active) setReadings(result.readings); }).catch(() => {});
-    return () => { active = false; };
+    const clear = (e: StorageEvent) => {
+      if (!e.key || ['token','accessToken'].includes(e.key)) window.location.reload();
+    };
+    window.addEventListener('storage',clear);
+    return () => { active = false; window.removeEventListener('storage',clear); };
   }, []);
   const [mood, setMood] = useState('');
   const [interpretation, setInterpretation] = useState<any>(null);
@@ -50,6 +56,7 @@ export default function DreamPage() {
 
   const handleNewDream = () => {
     setInterpretation(null);
+    setReadingId('');
     setDreamText('');
     setMood('');
     setError('');
@@ -83,14 +90,6 @@ export default function DreamPage() {
               </h2>
 
               <div className="space-y-6">
-                {(readings.length > 0 || readingId) && <label className="block">
-                  С каким раскладом сравнить сон?
-                  <select className="block w-full bg-slate-950 p-2" value={readingId} onChange={e => setReadingId(e.target.value)}>
-                    <option value="">Только этот сон</option>
-                    {readingId && !readings.some(r => r.reading_id === readingId) && <option value={readingId}>Расклад, из которого вы перешли</option>}
-                    {readings.map(r => <option key={r.reading_id} value={r.reading_id}>{new Date(r.timestamp).toLocaleDateString('ru-RU')} · {r.cards.map(c => c.name).join(', ')}</option>)}
-                  </select>
-                </label>}
                 {/* Dream Text Input */}
                 <Dictate append={text => setDreamText(old => (old + " " + text).trim())} />
                 <QuestionForm
@@ -102,6 +101,17 @@ export default function DreamPage() {
                   placeholder="Опишите ваш сон как можно подробнее: что вы видели, чувствовали, кто присутствовал..."
                   submitButtonText="Получить толкование"
                   rows={8}
+                  beforeSubmit={<fieldset disabled={loading} className="min-w-0">
+                {(readings.length > 0 || readingId) && <label className="block">
+                  С каким раскладом сравнить сон?
+                  <select className="block w-full bg-slate-950 p-2" value={readingId} onChange={e => setReadingId(e.target.value)}>
+                    <option value="">Только этот сон</option>
+                    {readingId && !readings.some(r => r.reading_id === readingId) && <option value={readingId}>Расклад, из которого вы перешли</option>}
+                    {readings.map(r => <option key={r.reading_id} value={r.reading_id}>{new Date(r.timestamp).toLocaleDateString('ru-RU')} · {r.cards.map(c => c.name).join(', ')}</option>)}
+                  </select>
+                </label>}
+                <DreamMemory dream={dreamText} readings={readings} selected={readingId} choose={setReadingId} />
+                  </fieldset>}
                 />
 
                 {/* Mood Selection */}
@@ -183,6 +193,7 @@ export default function DreamPage() {
               )}
 
               {interpretation.reading_context && <p className="mb-4">Вы выбрали для сравнения · <Link href={`/services/tarot?reading=${interpretation.reading_context.reading_id}`}>{interpretation.reading_context.cards.map((c: {name: string}) => c.name).join(', ')}</Link></p>}
+              <MotifSources topics={motifs.filter(([,pattern])=>pattern.test(interpretation.dream)).map(([label])=>label)} sections={['dreams']} />
               {/* Interpretation */}
               <ResultText
                 title="Толкование"

@@ -13,6 +13,7 @@ from app.data.dream_dictionary import get_all_symbols, search_symbols
 from app.core.config import get_settings
 from app.services.llm import UnifiedLLMService
 from app.services.rag import RAGService
+from app.services.motifs import comparison
 from app.services.astro_context import merge_astro_context
 from app.models.dream_interpretation import DreamInterpretation
 
@@ -57,6 +58,9 @@ class DreamService:
             reading_context=reading_context
         )
         
+        if reading_context and reading_context.get("motifs_v1"):
+            interpretation_data["interpretation"] += "\n\n" + comparison(reading_context["motifs_v1"])
+
         # Store in database if user_id is provided
         dream_id = None
         if user_id:
@@ -119,9 +123,9 @@ class DreamService:
                     "Назови чувство в этот момент и вспомни, когда ты ощущал его наяву.")
             if reading_context:
                 names = ", ".join(card['name'] for card in reading_context['cards'])
-                text += (f" В выбранном раскладе выпали карты: {names}. "
-                         "Какой образ перекликается со сном? Если сходства нет, "
-                         "сохрани сон как отдельную историю.")
+                text += f" В выбранном раскладе выпали карты {names}."
+                if not reading_context.get("motifs_v1"):
+                    text += " Что связывает этот расклад со сном для вас? Можно оставить их отдельными историями."
             return {"interpretation": text, "themes": [], "emotions": []}
 
         # Build context from RAG

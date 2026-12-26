@@ -56,6 +56,12 @@ async def test_library_and_private_week(monkeypatch):
             matches = await rag_service.retrieve(db, "дорога", category=category)
             assert len(matches) == 1 and "стр. PDF 2" in matches[0]["citation"]
             assert not await rag_service.retrieve(db, "вода", category=category)
+            await rag_service.ingest_document(db, "Multi", "дорога", "test", category,
+                pages=["дорога дорога дорога", "дорога и дом", "дом и дорога"], provenance=meta)
+            await rag_service.ingest_document(db, "Second", "дом дорога", "test", category, provenance=meta)
+            ranked = await rag_service.retrieve(db, "дом дорога", top_k=2, category=category)
+            assert {r["title"] for r in ranked} == {"Multi", "Second"}
+            assert all(r["all_words"] for r in ranked)
             monkeypatch.setattr(embedding_service, "model", Encoder())
             await rag_service.ingest_document(db, "Other", "Река", "источник", category, provenance=meta)
             matches = await rag_service.retrieve(db, "вода", category=category)
@@ -71,6 +77,7 @@ async def test_library_and_private_week(monkeypatch):
                                     created_at=datetime(2026, 1, 1, hour)))
             await db.flush()
             await check_editor_routes(db, users[0], category)
+            await check_accounts(db, users, monkeypatch)
             result = await weekly_review(db, users[0].id, "Europe/Moscow",
                                          datetime(2026, 1, 8, 8, tzinfo=timezone.utc))
             assert sum(result["counts"].values()) == 1
@@ -101,3 +108,102 @@ async def check_editor_routes(db, user, category):
         assert "Редакция" in search.json()["results"][0]["citation"]
         assert (await client.put(f"/documents/{doc}", json=form)).status_code == 409
         assert (await client.delete(f"/documents/{doc}")).status_code == 200
+
+        # A released edition is not permission to show the entire text to readers.
+        assert (await client.get("/documents/passages")).status_code in (401, 403)
+        app.dependency_overrides[documents.get_current_user] = lambda: user
+        quote = "Зеркало отражает свет в доме"
+        content = quote + ". Скрытый материал"
+        published = await client.post("/documents/editions", data=dict(
+            form, confirmed="true", category="dreams", content=content))
+        from sqlalchemy import select
+        chunk_id = await db.scalar(select(documents.DocumentChunk.id).where(
+            documents.DocumentChunk.document_id == published.json()["id"]))
+        path = f"/documents/passages/{chunk_id}"
+        payload = dict(motif="Зеркало", quote=quote, confirmed=True)
+        for override in [dict(confirmed=False), dict(quote=quote+"!"), dict(motif="wrong")]:
+            assert (await client.post(path, json={**payload, **override})).status_code == 422
+        assert (await client.post(path, json=payload)).status_code == 200
+        assert (await client.post(path, json=payload)).status_code == 409
+        response = await client.get("/documents/passages")
+        assert "no-store" in response.headers["cache-control"]
+        entry = next(r for r in response.json() if r["id"] == chunk_id)
+        assert set(entry) == {"id", "motif", "quote", "citation", "category"}
+        assert entry["quote"] == quote and "Скрытый" not in str(entry)
+        assert (await client.delete(path+"/Зеркало")).status_code == 200
+        assert entry not in (await client.get("/documents/passages")).json()
+
+
+def test_motifs_are_bounded_and_do_not_infer_fate():
+    from app.services.motifs import shared_images, comparison
+    assert shared_images("У моста был лес", "К мосту", "В лесу") == ["Мост", "Лес"]
+    assert shared_images("Горе и дорогой подарок", "Гора и дорога", None) == []
+    assert shared_images("Вода", None, None) == []
+    assert "другом берегу" in comparison(["Мост"])
+
+
+@pytest.mark.asyncio
+async def test_selected_reading_is_private_and_comparison_is_persisted(monkeypatch):
+    from app.api.dream import interpret_dream, DreamInterpretationRequest, DreamService
+    from app.core.config import get_settings
+    from fastapi import HTTPException
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from sqlalchemy.dialects import postgresql
+    user = SimpleNamespace(id=uuid4())
+    request = DreamInterpretationRequest(dream_description="Мне приснился мост в тумане", reading_id=uuid4())
+    db = AsyncMock()
+    db.add = Mock()
+    db.scalar.return_value = None
+    provider = AsyncMock()
+    service = DreamService(provider, AsyncMock())
+    monkeypatch.setattr(get_settings(), "AI_RESULT_EXPLANATIONS_ONLY", True)
+    with pytest.raises(HTTPException) as exc:
+        await interpret_dream.__wrapped__(request, db, user, service)
+    assert exc.value.status_code == 404
+    statement = db.scalar.await_args.args[0].compile(dialect=postgresql.dialect())
+    assert user.id in statement.params.values() and request.reading_id in statement.params.values()
+    db.add.assert_not_called()
+    db.scalar.return_value = SimpleNamespace(id=request.reading_id, created_at=datetime.now(timezone.utc),
+        question="Личная деталь про мост", reflection="Секрет", cards=[{"name":"Маг","reversed":False}])
+    result = await interpret_dream.__wrapped__(request, db, user, service)
+    assert result["reading_context"]["motifs_v1"] == ["Мост"]
+    assert "Секрет" not in str(result) and "Личная деталь" not in str(result)
+    assert "другом берегу" in result["interpretation"] == db.add.call_args.args[0].interpretation
+    provider.generate.assert_not_called()
+
+
+async def check_accounts(db, users, monkeypatch):
+    from app.api.dream import interpret_dream, DreamInterpretationRequest, DreamService
+    from app.core.config import get_settings
+    from app.models.dream_interpretation import DreamInterpretation
+    from app.services.history_service import delete_consultation
+    from fastapi import HTTPException
+    from sqlalchemy import select
+
+    monkeypatch.setattr(get_settings(), "AI_RESULT_EXPLANATIONS_ONLY", True)
+    owner, other = users
+    row = TarotReading(user_id=owner.id, spread_type="ritual:test", interpretation="private",
+                       cards=[dict(name="Маг", position="Шаг", reversed=False)],
+                       question="Закрытая запись", reflection="У моста")
+    db.add(row)
+    await db.flush()
+    request = DreamInterpretationRequest(dream_description="Приснился мост в тумане", reading_id=row.id)
+    service = DreamService(AsyncMock(), AsyncMock())
+    with pytest.raises(HTTPException) as exc:
+        await interpret_dream.__wrapped__(request, db, other, service)
+    assert exc.value.status_code == 404
+    result = await interpret_dream.__wrapped__(request, db, owner, service)
+    assert result["reading_context"]["motifs_v1"] == ["Мост"]
+    assert "Закрытая запись" not in str(result) and "У моста" not in str(result)
+    dream_id = result["dream_id"]
+    assert not await delete_consultation(db, other.id, "dreams", dream_id)
+    row.reflection = None
+    await db.flush()
+    saved = await db.scalar(select(DreamInterpretation.reading_context)
+                            .where(DreamInterpretation.id == dream_id))
+    assert saved == result["reading_context"]
+    assert await delete_consultation(db, owner.id, "dreams", dream_id)
+    assert not await db.scalar(select(DreamInterpretation.id).where(DreamInterpretation.id == dream_id))
+    await db.refresh(row)
+    assert row.cards[0]["name"] == "Маг" and row.cards[0]["reversed"] is False

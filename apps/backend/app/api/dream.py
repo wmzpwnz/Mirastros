@@ -9,6 +9,7 @@ from app.models.user import User
 from app.models.tarot_reading import TarotReading
 from sqlalchemy import select
 from app.services.dream import DreamService
+from app.services.motifs import shared_images
 from app.services.llm import UnifiedLLMService
 from app.services.rag import RAGService
 from app.schemas.dream import (
@@ -58,6 +59,7 @@ async def interpret_dream(
             if reading is None:
                 raise HTTPException(404, 'Выбранный расклад недоступен.')
             reading_context = {
+                'motifs_v1': shared_images(request.dream_description, reading.question, reading.reflection),
                 'reading_id': str(reading.id), 'date': reading.created_at.date().isoformat(),
                 'cards': [{key: card.get(key) for key in ('name', 'position', 'reversed')}
                           for card in reading.cards],

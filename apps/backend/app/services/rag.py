@@ -100,7 +100,9 @@ class RAGService:
         if not query.strip():
             return []
         terms = re.findall(r"[^\W_]+", query[:500])
-        params = dict(q=" OR ".join(terms), limit=min(10, max(1, top_k or settings.TOP_K_RESULTS)))
+        if not terms:
+            return []
+        params = dict(phrase=" ".join(terms), q=" OR ".join(terms), limit=min(10, max(1, top_k or settings.TOP_K_RESULTS)))
         where = "d.provenance->>'status' = 'released'"
         if category:
             where += " AND d.category=:category"
@@ -122,16 +124,25 @@ class RAGService:
         # Only constant fragments are interpolated. User values are bound separately.
         rows = (await db.execute(text(f"""
             WITH ranked AS (
-              SELECT dc.id,dc.chunk_index,dc.page_number,dc.chunk_text AS text,
+              SELECT dc.id,d.id AS edition_id,dc.chunk_index,dc.page_number,dc.chunk_text AS text,
                 d.title,d.source,d.category,d.provenance,
+                to_tsvector('russian',dc.chunk_text) @@
+                    plainto_tsquery('russian',:phrase) AS all_words,
                 ts_rank_cd(to_tsvector('russian',dc.chunk_text),
                     websearch_to_tsquery('russian',:q),32) AS lexical,
                 {similarity} AS similarity
               FROM document_chunks dc JOIN documents d ON d.id=dc.document_id
               WHERE {where}
+            ), candidates AS (
+              SELECT *, lexical + 0.25 * greatest(0,similarity) AS score
+              FROM ranked WHERE lexical>0 OR similarity>=0.55
+            ), diverse AS (
+              SELECT *, row_number() OVER (
+                PARTITION BY edition_id ORDER BY all_words DESC,score DESC,id
+              ) AS position_in_book FROM candidates
             )
-            SELECT * FROM ranked WHERE lexical>0 OR similarity>=0.55
-            ORDER BY (lexical + 0.25 * greatest(0,similarity)) DESC,id LIMIT :limit
+            SELECT * FROM diverse
+            ORDER BY all_words DESC, position_in_book, score DESC,id LIMIT :limit
         """), params)).mappings().all()
         return [dict(row, citation=citation(row)) for row in rows]
 

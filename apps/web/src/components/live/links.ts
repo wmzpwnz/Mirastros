@@ -1,11 +1,7 @@
-export const motifs = [
-  [
-    'Вода',
-    /(?:^|[^а-яё])(?:вод(?:а|ы|у|е|ой|ою)|мор(?:е|я|ю|ем)|рек(?:а|и|у|е|ой)|океан(?:а|у|ом|е|ы|ов|ам|ами|ах)?)(?![а-яё])/iu,
-  ],
-  ['Дом', /(?:^|[^а-яё])дом(?:а|е|у|ом|ов|ах|ам|ами)?(?![а-яё])/iu],
-  ['Дорога', /(?:^|[^а-яё])дорог(?:а|и|у|е|ою|ам|ами|ах)(?![а-яё])/iu],
-] as const;
+import vocabulary from '../../../../backend/app/data/motifs.json';
+export const motifs = vocabulary.map(
+  ({ label, pattern }) => [label, new RegExp(pattern, 'iu')] as const
+);
 
 export type DreamEntry = {
   id: string;

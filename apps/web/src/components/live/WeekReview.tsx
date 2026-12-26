@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { MotifSources } from './MotifSources';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { recurring, type Week } from './links';
@@ -90,6 +91,10 @@ export function WeekReview({ period }: { period: 'month' | 'week' }) {
                 В каком из этих эпизодов образ «{g.label}» значил для вас больше
                 всего?
               </p>
+              <MotifSources
+                topics={[g.label]}
+                sections={g.entries.map((e) => e.type)}
+              />
             </details>
           ))}
           <p>

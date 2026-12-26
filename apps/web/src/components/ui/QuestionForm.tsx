@@ -12,6 +12,7 @@ interface QuestionFormProps {
   placeholder?: string;
   submitButtonText?: string;
   rows?: number;
+  beforeSubmit?: React.ReactNode;
 }
 
 export function QuestionForm({
@@ -23,6 +24,7 @@ export function QuestionForm({
   placeholder = 'Задайте ваш вопрос...',
   submitButtonText = 'Получить ответ',
   rows = 4,
+  beforeSubmit,
 }: QuestionFormProps) {
   const handleSubmit = () => {
     // Validate: question must not be empty or only whitespace
@@ -47,6 +49,7 @@ export function QuestionForm({
         />
       </div>
 
+      {beforeSubmit}
       {/* Error Message */}
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '../../../services/api';
+import { motifs } from '../../../components/live/links';
+import type { Passage } from '../../../components/live/MotifSources';
 import css from '../../../components/live/Memory.module.css';
 
 type Edition = {
@@ -21,6 +23,11 @@ const fields = [
 ];
 export default function Library() {
   const [docs, save] = useState<Edition[]>();
+  const [passages, list] = useState<Passage[]>();
+  const loadQuotes = () =>
+    api
+      .request<Passage[]>('/documents/passages', { cache: 'no-store' })
+      .then(list);
   const [category, choose] = useState('runes');
   const [question, ask] = useState('');
   const [results, show] = useState<Result[]>();
@@ -134,6 +141,55 @@ export default function Library() {
               <strong>
                 S{r.id} · {r.citation}
               </strong>
+              {(category === 'dreams' || category === 'tarot') && (
+                <details>
+                  <summary>Выбрать цитату для читателей</summary>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      const f = new FormData(form);
+                      void action(async () => {
+                        await api.request('/documents/passages/' + r.id, {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            motif: f.get('motif'),
+                            quote: f.get('quote'),
+                            confirmed: f.has('confirmed'),
+                          }),
+                        });
+                        form.reset();
+                        tell('Цитата опубликована.');
+                        await loadQuotes();
+                      });
+                    }}
+                  >
+                    <label>
+                      Образ
+                      <select name="motif">
+                        {motifs.map(([label]) => (
+                          <option key={label}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Точная цитата из фрагмента S{r.id}
+                      <textarea
+                        name="quote"
+                        required
+                        minLength={12}
+                        maxLength={350}
+                      />
+                    </label>
+                    <label>
+                      <input type="checkbox" name="confirmed" required /> Сверил
+                      смысл, реквизиты и право показать этот отрывок всем
+                      зарегистрированным читателям.
+                    </label>
+                    <button>Опубликовать цитату</button>
+                  </form>
+                </details>
+              )}
             </article>
           ))}
           {!!results?.length && (
@@ -201,6 +257,41 @@ export default function Library() {
               </label>
               <button>Выпустить издание</button>
             </form>
+          </details>
+          <details>
+            <summary>Цитаты для читателей</summary>
+            <button type="button" onClick={() => void action(loadQuotes)}>
+              Загрузить цитаты
+            </button>
+            {passages?.length === 0 && <p>Пока нет опубликованных цитат.</p>}
+            {passages?.map((r) => (
+              <article key={r.id + r.motif}>
+                <strong>
+                  {r.motif} · {r.category === 'dreams' ? 'Сны' : 'Таро'}
+                </strong>
+                <p>{r.quote}</p>
+                <p>{r.citation}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Убрать цитату из личных разборов?'))
+                      void action(async () => {
+                        await api.request(
+                          '/documents/passages/' +
+                            r.id +
+                            '/' +
+                            encodeURIComponent(r.motif),
+                          { method: 'DELETE' }
+                        );
+                        await loadQuotes();
+                        tell('Цитата отозвана.');
+                      });
+                  }}
+                >
+                  Отозвать
+                </button>
+              </article>
+            ))}
           </details>
           <details>
             <summary>Последние 100 загрузок</summary>
