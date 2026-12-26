@@ -39,7 +39,14 @@ export function findLinks(dreams: DreamEntry[], readings: Ritual[]) {
   return pairs.sort((a, b) => Number(b.selected) - Number(a.selected));
 }
 
-export type Entry = { id: string; day: string; type: string; excerpt: string };
+export type Entry = {
+  reading?: string;
+  natal?: { planet: string; sign: string };
+  id: string;
+  day: string;
+  type: string;
+  excerpt: string;
+};
 export type Week = {
   start: string;
   end: string;

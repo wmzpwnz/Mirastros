@@ -12,6 +12,9 @@ cp -a apps/web/public/. "$release_dir/web/apps/web/public/"
 # Include the official Node runtime used for the successful build.
 cp "$(command -v node)" "$release_dir/bin/node"
 cp -a apps/backend/app apps/backend/alembic "$release_dir/backend/"
+mkdir -p "$release_dir/backend/scripts"
+cp apps/backend/scripts/{library_index,check_search}.py "$release_dir/backend/scripts/"
+cp apps/backend/requirements-semantic.txt "$release_dir/backend/"
 cp apps/backend/requirements-server.txt apps/backend/alembic.ini apps/backend/initialize_database.py "$release_dir/backend/"
 find "$release_dir" -type d -name __pycache__ -prune -exec rm -rf {} +
 tar -czf mirastros-release.tar.gz -C "$release_dir" .

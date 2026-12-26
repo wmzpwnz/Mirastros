@@ -132,3 +132,33 @@ it('requests no private data and restricts sources to the active category and mo
   expect(ui.queryByText(/Другой/)).toBeNull();
   cleanup();
 });
+
+import { ExperienceMap, threads } from './ExperienceMap';
+it('traverses a saved dream, spread and natal snapshot even without shared words', () => {
+  const dreamRow = {
+    id: 'd',
+    type: 'dreams',
+    day: '2026-03-01',
+    excerpt: 'река',
+    reading: 't',
+  };
+  const card = {
+    id: 't',
+    type: 'tarot',
+    day: '2026-02-28',
+    excerpt: 'Мой вопрос',
+    natal: { planet: 'Венера', sign: 'Овен' },
+  };
+  expect(threads([dreamRow])).toEqual([]);
+  const ui = render(
+    <ExperienceMap
+      records={[dreamRow, card]}
+      titles={{ dreams: 'Сны', tarot: 'Таро' }}
+    />
+  );
+  fireEvent.click(ui.getByRole('button', { name: 'Таро' }));
+  expect(ui.getByText('Мой вопрос')).toBeTruthy();
+  fireEvent.click(ui.getByRole('button', { name: 'Натальная карта' }));
+  expect(ui.getByText(/Венера · Овен/)).toBeTruthy();
+  cleanup();
+});

@@ -641,6 +641,7 @@ async def overview(request: Request, response: Response, db: AsyncSession = Depe
     from app.models.analytics_event import AnalyticsEvent
     from app.core.config import get_settings
     from app.services.embedding import embedding_service
+    from app.services.dense import dense
     from shutil import disk_usage
 
     response.headers["Cache-Control"] = "private, no-store"
@@ -690,4 +691,4 @@ async def overview(request: Request, response: Response, db: AsyncSession = Depe
             "server_errors": request.app.state.server_errors, "database": "ok", "free_mb": disk_usage(".").free // 1048576,
             "model": settings.DEEPSEEK_MODEL, "llm": bool(settings.DEEPSEEK_API_KEY.strip()),
             "usage": {"calls": ai[0], "input": ai[1], "output": ai[2]},
-            "vectors": embedding_service.model is not None}
+            "vectors": dense.encoder is not None or embedding_service.model is not None}

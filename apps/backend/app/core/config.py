@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     AI_EXPLANATION_DAILY_LIMIT: int = Field(default=5, ge=1, le=20)
     AI_EXPLANATION_TRIAL_CREDITS: int = Field(default=0, ge=0, le=10)
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
+    BGE_M3_DIR: str = ""
+    BGE_RERANKER_DIR: str = ""
 
     # Legacy Ollama (deprecated, kept for backward compatibility)
     OLLAMA_URL: str = "http://localhost:11434"

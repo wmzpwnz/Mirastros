@@ -45,6 +45,9 @@ runuser -u mirastros -- "$next/venv/bin/pip" install --no-cache-dir --disable-pi
   source "$root/shared/backend.env"
   set +a
   cd "$next/backend"
+  if [[ -n ${BGE_M3_DIR:-} || -n ${BGE_RERANKER_DIR:-} ]]; then
+    runuser -u mirastros -- "$next/venv/bin/pip" install --no-cache-dir --disable-pip-version-check -r "$next/backend/requirements-semantic.txt"
+  fi
   if [ -n "$previous" ]; then
     systemctl start mirastros-backup.service
   fi

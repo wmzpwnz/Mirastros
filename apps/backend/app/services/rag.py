@@ -8,6 +8,7 @@ from sqlalchemy import delete, text
 from app.core.config import get_settings
 from app.models.document import Document, DocumentChunk
 from app.services.embedding import embedding_service
+from app.services.dense import dense
 
 settings = get_settings()
 log = logging.getLogger(__name__)
@@ -71,7 +72,7 @@ class RAGService:
         doc.title, doc.content, doc.category, doc.source = title, content, category, source
         doc.provenance = provenance
         vectors = None
-        if provenance and await supports_vectors(db):
+        if provenance and not dense.encoder and await supports_vectors(db):
             try:
                 result = await asyncio.to_thread(embedding_service.model.encode,
                                                  [body for _, body in parts])
@@ -93,13 +94,21 @@ class RAGService:
                                       chunk_text=b, embedding=vectors[i])
                         for i, (p, b) in enumerate(parts)])
         key = doc.id
+        if dense.encoder and provenance and provenance.get("status") == "released":
+            try:
+                async with db.begin_nested():
+                    await dense.index(db, key)
+            except Exception:
+                log.warning("Initial BGE batch deferred to offline indexing")
         await db.commit()
         return key
 
-    async def retrieve(self, db, query, top_k=None, category=None):
+    async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid"):
         if not query.strip():
             return []
         terms = re.findall(r"[^\W_]+", query[:500])
+        if category == "dreams":
+            terms = [t for t in terms if t.casefold() not in {"снится", "снятся", "приснился", "приснилась", "приснилось", "сон", "сне"}]
         if not terms:
             return []
         params = dict(phrase=" ".join(terms), q=" OR ".join(terms), limit=min(10, max(1, top_k or settings.TOP_K_RESULTS)))
@@ -108,7 +117,17 @@ class RAGService:
             where += " AND d.category=:category"
             params["category"] = category
         similarity = "0.0::float"
-        if await supports_vectors(db):
+        join = ""
+        if mode != "lexical" and dense.encoder:
+            try:
+                vector, = await asyncio.to_thread(dense.encoder.run, [query[:500]])
+                if len(vector) == 1024 and all(math.isfinite(x) for x in vector) and any(vector):
+                    params.update(vec=json.dumps(vector), encoder=dense.encoder.key)
+                    join = "LEFT JOIN bge_chunks b ON b.chunk_id=dc.id AND b.encoder=:encoder"
+                    similarity = "COALESCE(1-(b.embedding <=> CAST(:vec AS vector)),0)"
+            except Exception:
+                log.warning("BGE query failed, using words only")
+        elif mode != "lexical" and await supports_vectors(db):
             try:
                 vector = await asyncio.to_thread(embedding_service.model.encode, query[:500])
                 if valid_vector(vector):
@@ -121,6 +140,11 @@ class RAGService:
         if similarity == "0.0::float":
             # Make the lexical-only path eligible for the GIN index.
             where += " AND to_tsvector('russian',dc.chunk_text) @@ websearch_to_tsquery('russian',:q)"
+        limit = params["limit"]
+        rerank = mode == "hybrid" and dense.ranker is not None
+        params["threshold"] = 0.45 if rerank and join else 0.55
+        if rerank:
+            params["limit"] = max(limit, 12)
         # Only constant fragments are interpolated. User values are bound separately.
         rows = (await db.execute(text(f"""
             WITH ranked AS (
@@ -132,10 +156,11 @@ class RAGService:
                     websearch_to_tsquery('russian',:q),32) AS lexical,
                 {similarity} AS similarity
               FROM document_chunks dc JOIN documents d ON d.id=dc.document_id
+              {join}
               WHERE {where}
             ), candidates AS (
               SELECT *, lexical + 0.25 * greatest(0,similarity) AS score
-              FROM ranked WHERE lexical>0 OR similarity>=0.55
+              FROM ranked WHERE lexical>0 OR similarity>=:threshold
             ), diverse AS (
               SELECT *, row_number() OVER (
                 PARTITION BY edition_id ORDER BY all_words DESC,score DESC,id
@@ -144,7 +169,21 @@ class RAGService:
             SELECT * FROM diverse
             ORDER BY all_words DESC, position_in_book, score DESC,id LIMIT :limit
         """), params)).mappings().all()
-        return [dict(row, citation=citation(row)) for row in rows]
+        results = [dict(row, citation=citation(row)) for row in rows]
+        if rerank and results:
+            try:
+                scores = []
+                for i in range(0, len(results), 4):
+                    pairs = [(query[:500], r["text"]) for r in results[i:i+4]]
+                    scores.extend(await asyncio.to_thread(dense.ranker.run, pairs))
+                ranked = sorted(zip(scores, results, strict=True), key=lambda pair: -pair[0])
+                # Raw cross-encoder logits, calibrated on the small Russian pilot.
+                results = [dict(r, reranked=True) for score, r in ranked
+                           if r["all_words"] or score >= -7]
+            except Exception:
+                log.warning("Reranking unavailable, keeping hybrid order")
+                results = [r for r in results if r["lexical"] > 0 or r["similarity"] >= 0.55]
+        return results[:limit]
 
     @staticmethod
     def format_context(chunks):

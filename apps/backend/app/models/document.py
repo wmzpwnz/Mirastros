@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Index, text
+from sqlalchemy import ForeignKey, JSON, Index, text
 from sqlalchemy import Column, Integer, String, Text, DateTime, Float
 from sqlalchemy.dialects.postgresql import ARRAY
 from app.core.database import Base
@@ -45,3 +45,11 @@ class UserQuery(Base):
     response = Column(Text)
     service_type = Column(String(50))  # horoscope, tarot, natal
     created_at = Column(DateTime, default=_utc_now)
+
+
+class DenseChunk(Base):
+    """Separate from the legacy MiniLM space, even on older bytea installations."""
+    __tablename__ = "bge_chunks"
+    chunk_id = Column(Integer, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True)
+    encoder = Column(String(96), nullable=False)
+    embedding = Column(Vector(1024), nullable=False)

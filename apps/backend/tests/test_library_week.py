@@ -76,6 +76,7 @@ async def test_library_and_private_week(monkeypatch):
                                     interpretation="private", cards=[], question="Дом",
                                     created_at=datetime(2026, 1, 1, hour)))
             await db.flush()
+            await check_dense_index(db, category+"-dense", monkeypatch)
             await check_editor_routes(db, users[0], category)
             await check_accounts(db, users, monkeypatch)
             result = await weekly_review(db, users[0].id, "Europe/Moscow",
@@ -185,7 +186,8 @@ async def check_accounts(db, users, monkeypatch):
     owner, other = users
     row = TarotReading(user_id=owner.id, spread_type="ritual:test", interpretation="private",
                        cards=[dict(name="Маг", position="Шаг", reversed=False)],
-                       question="Закрытая запись", reflection="У моста")
+                       question="Закрытая запись", reflection="У моста",
+                       natal_context={"planet":"Венера", "sign":"Овен", "chart_id":"private_chart"})
     db.add(row)
     await db.flush()
     request = DreamInterpretationRequest(dream_description="Приснился мост в тумане", reading_id=row.id)
@@ -197,6 +199,11 @@ async def check_accounts(db, users, monkeypatch):
     assert result["reading_context"]["motifs_v1"] == ["Мост"]
     assert "Закрытая запись" not in str(result) and "У моста" not in str(result)
     dream_id = result["dream_id"]
+    review = await weekly_review(db, owner.id, "UTC")
+    assert any(r.get("reading") == str(row.id) for r in review["records"])
+    assert any(r.get("natal") == {"planet":"Венера","sign":"Овен"} for r in review["records"])
+    assert "private_chart" not in str(review)
+    assert str(row.id) not in str(await weekly_review(db, other.id, "UTC"))
     assert not await delete_consultation(db, other.id, "dreams", dream_id)
     row.reflection = None
     await db.flush()
@@ -207,3 +214,38 @@ async def check_accounts(db, users, monkeypatch):
     assert not await db.scalar(select(DreamInterpretation.id).where(DreamInterpretation.id == dream_id))
     await db.refresh(row)
     assert row.cards[0]["name"] == "Маг" and row.cards[0]["reversed"] is False
+
+
+async def check_dense_index(db, category, monkeypatch):
+    from app.services.dense import dense
+    from app.models.document import DenseChunk, Document
+    from sqlalchemy import delete, select
+
+    class Encoder:
+        key = "test-dense-1024"
+        def run(self, texts):
+            return [[1.0] + [0.0]*1023 for _ in texts]
+
+    class Ranker:
+        def run(self, pairs):
+            return [2 if "берег" in body else -10 for _, body in pairs]
+
+    with monkeypatch.context() as patch:
+        patch.setattr(dense, "encoder", Encoder())
+        patch.setattr(dense, "ranker", Ranker())
+        meta = dict(status="released", author="A", edition="1", school="Тест")
+        key = await rag_service.ingest_document(db, "Книга", "берег", "источник", category,
+                                               pages=["лес", "берег"], provenance=meta)
+        assert not await dense.index(db, key)
+        matches = await rag_service.retrieve(db, "паром", category=category)
+        assert [r["text"] for r in matches] == ["берег"]
+        assert matches[0]["reranked"]
+        assert not await rag_service.retrieve(db, "паром", category=category, mode="lexical")
+        dense.encoder.key = "other"
+        assert not await rag_service.retrieve(db, "паром", category=category)
+        assert await dense.index(db, key) == 2
+        from app.models.document import DocumentChunk
+        ids = (await db.scalars(select(DocumentChunk.id).where(DocumentChunk.document_id == key))).all()
+        await db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == key))
+        assert not await db.scalar(select(DenseChunk.chunk_id).where(DenseChunk.chunk_id.in_(ids)))
+        await db.execute(delete(Document).where(Document.id == key))

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { ExperienceMap } from './ExperienceMap';
 import { MotifSources } from './MotifSources';
 import Link from 'next/link';
 import { api } from '../../services/api';
@@ -72,6 +73,7 @@ export function WeekReview({ period }: { period: 'month' | 'week' }) {
                 </article>
               ))}
           </div>
+          <ExperienceMap records={week.records} titles={titles} />
           <h3>Что повторялось в разных разделах</h3>
           {!groups.length && <p>Общих образов за этот период пока нет.</p>}
           {groups.map((g) => (

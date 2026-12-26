@@ -12,6 +12,7 @@ from sqlalchemy import text
 from app.core.monitoring import init_sentry, app_logger
 from app.services.llm import llm_service
 from app.services.embedding import embedding_service
+from app.services.dense import dense
 from app.core.advanced_monitoring import metrics_collector
 from app.core.alerting import start_monitoring, initialize_standard_alerts
 from app.middleware.rate_limit import RateLimitMiddleware
@@ -53,7 +54,9 @@ async def lifespan(app: FastAPI):
         app_logger.warning(f"LLM service loading failed: {e}. Continuing without LLM.")
 
     try:
-        await embedding_service.load_model()
+        await dense.load(settings)
+        if not dense.encoder:
+            await embedding_service.load_model()
     except Exception as e:
         app_logger.warning(f"Embedding service loading failed: {e}. Continuing without embeddings.")
 

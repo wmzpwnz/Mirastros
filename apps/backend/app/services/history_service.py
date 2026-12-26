@@ -302,12 +302,25 @@ async def weekly_review(db, user_id: UUID, zone: str, now=None, *, days=7):
         fields = [model.id, stamp, func.count().over()]
         if column:
             fields.append(func.left(getattr(model, column), 500))
+        if kind == "dreams":
+            fields.append(model.reading_context["reading_id"].as_string())
+        if kind == "tarot":
+            fields.extend([model.natal_context[k].as_string() for k in ("planet", "sign")])
         rows = (await db.execute(select(*fields).where(*conditions)
                                 .order_by(stamp.desc(), model.id.desc()).limit(30))).all()
         counts[kind] = rows[0][2] if rows else 0
         for row in rows:
-            records.append({"id": str(row[0]), "type": kind,
+            link = {}
+            if kind == "dreams" and row[4]:
+                link["reading"] = row[4]
+            if kind == "tarot" and row[4] and row[5]:
+                link["natal"] = {"planet": row[4], "sign": row[5]}
+            records.append({**link, "id": str(row[0]), "type": kind,
                             "day": row[1].replace(tzinfo=timezone.utc).astimezone(tz).date(),
                             "excerpt": (row[3] or "") if column else ""})
+    visible = {r["id"] for r in records if r["type"] == "tarot"}
+    for record in records:
+        if record.get("reading") not in visible:
+            record.pop("reading", None)
     return {"start": first, "end": today, "timezone": tz.key, "counts": counts,
             "records": sorted(records, key=lambda row: row["day"], reverse=True)}

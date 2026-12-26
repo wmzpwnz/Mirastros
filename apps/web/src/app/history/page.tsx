@@ -106,8 +106,8 @@ export default function HistoryPage() {
               Все ваши сеансы в одном месте
             </p>
             <HistoryStats stats={stats} loading={statsLoading} />
-            <Memory key={deletingId || "history"} />
           </Section>
+          <Memory key={deletingId || "history"} />
           <Section backgroundColor="transparent" padding="md">
             <HistoryFilters
               serviceType={serviceType}
