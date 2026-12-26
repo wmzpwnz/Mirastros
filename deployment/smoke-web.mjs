@@ -26,7 +26,7 @@ try {
   }
   assert(ready, 'Packaged server did not start');
   const assets = new Set();
-  for (const route of ['/', '/auth/login', '/services/tarot', '/services/natal', '/admin', '/admin/library', '/admin/ai', '/history', '/tunnel-preview', '/diagnostics.html']) {
+  for (const route of ['/', '/auth/login', '/services/tarot', '/services/natal', '/admin', '/admin/library', '/admin/ai', '/history', '/practice', '/tunnel-preview', '/diagnostics.html']) {
     const response = await fetch(origin + route);
     assert.equal(response.status, 200, route);
     if (route !== '/diagnostics.html') assert.match(response.headers.get('cache-control') || '', /no-store/, 'Entry HTML must not retain obsolete chunk URLs after releases: ' + route);

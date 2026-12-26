@@ -65,7 +65,7 @@ export default function MatrixAtlas() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <main className={styles.root}>
-    <header className={styles.header}><Link href="/dashboard"><img src="/logo.png" alt="Mirastros" width="145" /></Link><Link href="/dashboard">В кабинет ↗</Link></header>
+    <header className={styles.header}><Link href="/dashboard"><img src="/logo.png" alt="Mirastros" width="145" /></Link><Link href="/practice">Кабинет практика ↗</Link></header>
     <div className={styles.heading}><div><p>ЛИЧНЫЙ АТЛАС</p><h1>Твоя матрица{name ? `, ${name}` : ''}</h1></div>
       <form onSubmit={calculate}><label htmlFor="matrix-date">Дата рождения</label><div><input id="matrix-date" type="date" value={date} max={new Date().toISOString().slice(0, 10)} required disabled={busy} onChange={e => setDate(e.target.value)} /><button disabled={busy}>{busy ? 'Загрузка…' : 'Рассчитать матрицу'}</button></div></form>
     </div>

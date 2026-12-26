@@ -64,9 +64,11 @@ if __name__ == '__main__':
         expected.get('natal_charts', set()).discard('calculation_metadata')
         expected['tarot_readings'].difference_update({'natal_context', 'reflection'})
         expected['dream_interpretations'].discard('reading_context')
-        if version != '018_bge':
+        if version != '019_practice':
+            expected.pop('practice_reports', None)
+        if version not in ('018_bge', '019_practice'):
             expected.pop('bge_chunks', None)
-        if version not in ('017_ai_controls', '018_bge'):
+        if version not in ('017_ai_controls', '018_bge', '019_practice'):
             expected.pop('ai_revisions', None)
         expected['documents'].discard('provenance')
         expected['document_chunks'].discard('page_number')
@@ -89,7 +91,7 @@ if __name__ == '__main__':
         # adopt the verified pre-sync baseline and let only forward migrations
         # run. Revision 013's descendant migrations normalize legacy indexes
         # and add user/natal metadata columns.
-        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences', '016_library', '017_ai_controls', '018_bge'}
+        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences', '016_library', '017_ai_controls', '018_bge', '019_practice'}
         if version not in known_current:
             command.stamp(config, '013')
         command.upgrade(config, "head")

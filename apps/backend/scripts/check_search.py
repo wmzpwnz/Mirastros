@@ -13,12 +13,18 @@ CASES = [
     ("dreams", "Что означает чистая вода?", "Water"),
     ("dreams", "Что сулит удачный переход через мост?", "Bridge"),
     ("dreams", "К чему снятся корабли?", "Ship"),
+    ("dreams", "Что значит сад с цветами?", "Garden"),
+    ("dreams", "О чём говорит дорога, обсаженная деревьями?", "Road"),
+    ("dreams", "Что означает лес с пышной листвой?", "Forest"),
     ("dreams", "К чему снится космическая станция?", None),
     ("tarot", "Где изображены два слона?", None),
 ]
 
 
 HOLDOUT = [
+    ("dreams", "Где Миллер упоминает вечнозелёные растения?", "Garden"),
+    ("dreams", "Мне снился путь среди цветов, к чему это?", "Road"),
+    ("dreams", "Снилась роща с величественными кронами", "Forest"),
     ("tarot", "Из какой масти карта с лодочником?", "Six of Swords"),
     ("tarot", "На какой карте видна небольшая усадьба?", "Five of Cups"),
     ("tarot", "Где человек смотрит на море со скалы?", "Three of Wands"),
@@ -51,7 +57,8 @@ async def main():
                         hits += target in title
                     else:
                         abstentions += not result
-                print(mode, "top1", hits, "/7, correct abstentions", abstentions, "/2")
+                print(mode, "top1", hits, f"/{sum(bool(c[2]) for c in cases)}, correct abstentions",
+                      abstentions, f"/{sum(c[2] is None for c in cases)}")
     finally:
         await engine.dispose()
 
