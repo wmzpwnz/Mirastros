@@ -79,3 +79,29 @@ def test_weak_reranking_requires_textual_support():
     assert not accepts_candidate("Птица на запястье", row, -6)
     assert not accepts_candidate("Переправа через реку", row, -9)
     assert accepts_candidate("Жидкость", row, -1)
+
+
+def test_rerank_preserves_first_stage_on_close_scores_without_chained_ties():
+    from app.services.rag import rerank_candidates
+
+    class Ranker:
+        def run(self, pairs):
+            # Quantized scoring must not depend on length or order of adjacent texts.
+            (question, passage), = pairs
+            assert question == "запрос"
+            return [{"third": -1.16, "first": -1.08, "second": -1.0, "noise": -10}[passage]]
+
+    rows = [dict(text=label, lexical=1, all_words=False)
+            for label in ("third", "first", "noise", "second")]
+    for candidates in (rows, rows[:2] + rows[3:]):
+        ranked = rerank_candidates(Ranker(), "запрос", candidates)
+        assert [item["text"] for item in ranked] == ["first", "second", "third"]
+        assert all(item["reranked"] for item in ranked)
+    assert all("reranked" not in item for item in rows)
+
+
+def test_non_finite_relevance_triggers_fallback():
+    from app.services.rag import rerank_candidates
+    ranker = SimpleNamespace(run=lambda pairs: [float("nan")])
+    with pytest.raises(ValueError, match="relevance"):
+        rerank_candidates(ranker, "вода", [dict(text="Море", lexical=1, all_words=True)])

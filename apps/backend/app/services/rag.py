@@ -26,6 +26,31 @@ def accepts_candidate(query, row, logit):
     return row["lexical"] > 0 or bool(shared_images(query, row["text"], None))
 
 
+def rerank_candidates(ranker, query, candidates):
+    """Score each pair independently of padding and quantization in other pairs."""
+    accepted = []
+    for order, row in enumerate(candidates):
+        score, = ranker.run([(query[:500], row["text"])])
+        if not math.isfinite(score):
+            raise ValueError("Invalid relevance score")
+        if accepts_candidate(query, row, score):
+            accepted.append((score, order, row))
+
+    # Within a near tie preserve the deterministic first-stage order. Anchor
+    # every group at its best score to prevent a chain of overlapping ties.
+    accepted.sort(key=lambda hit: -hit[0])
+    results = []
+    while accepted:
+        best = accepted[0][0]
+        end = 1
+        while end < len(accepted) and best - accepted[end][0] <= 0.1:
+            end += 1
+        for _, _, row in sorted(accepted[:end], key=lambda hit: hit[1]):
+            results.append(dict(row, reranked=True))
+        accepted = accepted[end:]
+    return results
+
+
 def valid_vector(values):
     return (values is not None and len(values) == 384 and any(values)
             and all(math.isfinite(x) for x in values))
@@ -196,13 +221,7 @@ class RAGService:
         results = [dict(row, citation=citation(row)) for row in rows]
         if rerank and results:
             try:
-                scores = []
-                for i in range(0, len(results), 4):
-                    pairs = [(query[:500], r["text"]) for r in results[i:i+4]]
-                    scores.extend(await asyncio.to_thread(dense.ranker.run, pairs))
-                ranked = sorted(zip(scores, results, strict=True), key=lambda pair: -pair[0])
-                results = [dict(r, reranked=True) for score, r in ranked
-                           if accepts_candidate(query, r, score)]
+                results = await asyncio.to_thread(rerank_candidates, dense.ranker, query, results)
             except Exception:
                 log.warning("Reranking unavailable, keeping hybrid order")
                 results = [r for r in results if r["lexical"] > 0 or r["similarity"] >= 0.55]
