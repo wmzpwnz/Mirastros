@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { User } from '../../types';
 import { dailyPractice, dailyQuestion, dayInZone, forecastCopy, illuminationOf, lunarRhythm, nextMoonEvent, personalDay, resolveTimeZone, resolveZodiac } from './dailyOverviewModel';
 import { useDailyOverview } from './useDailyOverview';
+import { DayLinks } from './DayLinks';
 import { OrnamentFrame } from '../ornaments/OrnamentFrame';
 import { MOON_PHASE_NAMES_EXTENDED } from '../../constants/moon';
 import styles from './DailyOverview.module.css';
@@ -111,7 +112,8 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
       <div className={styles.content}>
         <div className={styles.heading}>
           <div><time dateTime={today}>{dateLabel}</time><h1 id="daily-overview-title">Ваш день, {name}</h1></div>
-          <div className={styles.freshness} role="status"><span>{loading ? 'Обновляем…' : partial ? 'Часть данных недоступна' : updatedLabel ? `Обновлено в ${updatedLabel}` : zoneLabel}</span>
+          <div className={styles.freshness}><span role="status">{loading ? 'Обновляем…' : partial ? 'Часть данных недоступна' : updatedLabel ? `Обновлено в ${updatedLabel}` : zoneLabel}</span>
+            <DayLinks key={user.id+today} account={user.id} today={today} forecast={forecast} href={forecastHref} card={cardToday?.name} />
             <button type="button" onClick={refresh} disabled={loading} aria-label="Обновить сводку">↻</button>
           </div>
         </div>

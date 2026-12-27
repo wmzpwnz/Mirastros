@@ -1,5 +1,8 @@
 """Unified consultation history API"""
-from typing import Optional
+from typing import Optional, Literal
+from uuid import UUID
+from pydantic import BaseModel
+from app.services.day_links import day_links
 from fastapi import Response, APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +63,20 @@ async def list_history(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to load history: {str(e)}",
         )
+
+
+class DayRequest(BaseModel):
+    account: UUID
+    consent: Literal[True]
+
+
+@router.post("/day-links")
+async def personal_day(data: DayRequest, response: Response, db: AsyncSession = Depends(get_db),
+                       current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    if data.account != current_user.id:
+        raise HTTPException(409, "Аккаунт изменился. Обновите страницу.")
+    return await day_links(db, current_user)
 
 
 @router.get("/week")

@@ -1,6 +1,7 @@
 import { ZODIAC_SIGNS } from '../../constants/zodiac';
 
 export interface DailyForecast {
+  transit_data?: { method_version?: string; interpretation_basis?: { trigger_sign?: string; theme?: string } };
   date: string;
   prediction: string;
   plain_text?: string;

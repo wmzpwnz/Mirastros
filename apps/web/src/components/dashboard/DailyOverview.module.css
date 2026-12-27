@@ -27,7 +27,7 @@
 .heading time,.label { color: var(--gold); font-size: 11px; font-weight: 500; letter-spacing: .10em; text-transform: uppercase; }
 .heading h1 { font-size: clamp(34px,3.2vw,52px); line-height: 1.12; color: #f5e8d6; margin: 4px 0 0; overflow-wrap: anywhere; }
 .freshness { font-size: 12px; color: var(--muted); gap: 4px; }
-.freshness button { color: var(--gold); background: none; border: 0; cursor: pointer; width: 42px; height: 44px; font-size: 23px; }
+.freshness > button { color: var(--gold); background: none; border: 0; cursor: pointer; width: 42px; height: 44px; font-size: 23px; }
 .hero,.panel,.directions { position: relative; isolation: isolate; border: 1px solid var(--line); border-radius: 5px; }
 .trim { inset: 4px; --ornament-color: #d9ae708a; --ornament-faint: #d9ae7029; pointer-events: none; }
 .trim>svg:not(:last-child) { width: 30px; }
@@ -121,7 +121,7 @@
   .root { padding: 0 13px calc(104px + env(safe-area-inset-bottom)); }
   .header { height: 54px; } .logo { width: 125px; } .account { gap: 10px; font-size: 11px; }
   .avatar { width: 32px; height: 32px; } .content { padding-top: 16px; }
-  .heading { margin-bottom: 13px; } .heading h1 { font-size: 32px; } .freshness span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .heading { margin-bottom: 13px; } .heading h1 { font-size: 32px; } .freshness > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .hero { padding: 19px 17px; min-height: 210px; align-items: flex-start; }
   .heroCopy { max-width:100%; } .hero .label,.hero h2 { max-width: calc(100% - 85px); }
   .hero h2 { font-size: 38px; } .hero .focus { margin-top: 22px; }
@@ -302,7 +302,7 @@
  .sky,.metrics { display:contents; }
  .heading { grid-column:1/-1; margin:0; align-items:center; }
  .heading>div:first-child { display:flex; align-items:baseline; gap:10px; }
- .heading h1 { font-size:20px; margin:0; } .freshness button { height:28px; }
+ .heading h1 { font-size:20px; margin:0; } .freshness > button { height:28px; }
  .sky .hero { min-height:0; display:block; } .sky .heroCopy { display:block; max-width:100%; }
  .sky .hero h2 { font-size:22px; } .sky .hero .label,.sky .hero h2 { max-width:calc(100% - 34px); }
  .sky .signArt { position:absolute; inset:10px 10px auto auto; width:36px; margin:0; }

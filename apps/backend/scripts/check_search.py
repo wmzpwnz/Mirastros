@@ -74,11 +74,21 @@ REVIEW = [
 ]
 
 
+WATER_AND_HOME = [
+    ("dreams", "Что говорит Миллер о спокойном океане?", "Ocean"),
+    ("dreams", "Что значит прозрачная река с плавным течением?", "River"),
+    ("tarot", "Где мужчина держит в руке глобус?", "Two of Wands"),
+    ("tarot", "Под какой аркой у дома стоят двое?", "Ten of Pentacles"),
+    ("dreams", "К чему приснился глобус в правой руке?", None),
+    ("tarot", "Кто летит на воздушном шаре?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     suite = parser.parse_args().suite or "base"
