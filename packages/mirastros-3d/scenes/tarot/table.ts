@@ -1,5 +1,7 @@
 import {
   AmbientLight,
+  TextureLoader,
+  SRGBColorSpace,
   PointLight,
   BufferGeometry,
   Float32BufferAttribute,
@@ -17,7 +19,13 @@ import { tarotBack } from '../../materials/tarotBack';
 import { quality } from '../../core/quality';
 import { pose } from './layout';
 
-export type State = { fan: number[]; choices: number[]; focus: number };
+export type State = {
+  back: string | null;
+  page: number;
+  fan: number[];
+  choices: number[];
+  focus: number;
+};
 export function mount(
   canvas: HTMLCanvasElement,
   initial: State,
@@ -81,6 +89,21 @@ export function mount(
     first = true,
     intro = true,
     reshuffle = false;
+  let direction = 0;
+  // Only public same-origin artwork. Leave the engraved plate visible on failure.
+  const source = initial.back && new URL(initial.back, location.href);
+  const artwork =
+    source && source.origin === location.origin
+      ? new TextureLoader().load(source.href, (texture) => {
+          if (disposed) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = SRGBColorSpace;
+          for (const card of cards) card.back.map = texture;
+          schedule();
+        })
+      : undefined;
   function schedule() {
     if (!frame && !disposed && visible && !document.hidden)
       frame = requestAnimationFrame(render);
@@ -120,9 +143,17 @@ export function mount(
     );
     glint.intensity = 0;
     cards.forEach((card, i) => {
-      const progress = Math.min(1, Math.max(0, (time - i * 29) / 580));
+      const progress = direction
+        ? Math.min(
+            1,
+            Math.max(0, (time - (direction > 0 ? i : 5 - i) * 21) / 310)
+          )
+        : Math.min(1, Math.max(0, (time - i * 29) / 580));
+      const slide = direction * (1 - progress) ** 3;
       const open = !state.fan.length
         ? 0
+        : direction
+        ? 1
         : reshuffle
         ? Math.cos(Math.PI * progress) ** 2
         : 1 - (1 - progress) ** 3;
@@ -138,13 +169,13 @@ export function mount(
         ? Math.sin(progress * Math.PI * 2) * (i % 2 ? 1 : -1) * width * 0.61
         : 0;
       card.mesh.position.set(
-        p.x + sweep,
+        p.x + sweep + slide * width * 6.4,
         p.y + rise * width,
         p.z + rise * width * 0.7
       );
       card.mesh.rotation.set(
         p.tilt + rise * 0.85,
-        (sweep / width) * 0.38,
+        (sweep / width) * 0.38 + slide * 0.65,
         p.rotation
       );
       card.mesh.scale.setScalar(width * p.scale);
@@ -204,7 +235,17 @@ export function mount(
       if (next.fan !== state.fan) {
         start = performance.now();
         intro = false;
-        reshuffle = !!state.fan.length;
+        direction =
+          next.page === state.page
+            ? 0
+            : (next.page - state.page + 13) % 13 === 1
+            ? 1
+            : -1;
+        reshuffle = !!state.fan.length && !direction;
+        for (const [i, card] of cards.entries()) {
+          card.lift = 0;
+          card.taken = Number(next.choices.includes(next.fan[i]));
+        }
       }
       if (next.choices.length > state.choices.length) {
         pickedSlot = next.fan.indexOf(next.choices[next.choices.length - 1]);
@@ -225,6 +266,7 @@ export function mount(
       sparksGeometry.dispose();
       gold.dispose();
       geometry.dispose();
+      artwork?.dispose();
       map.dispose();
       edge.dispose();
       renderer.dispose();

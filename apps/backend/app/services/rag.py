@@ -23,7 +23,10 @@ def accepts_candidate(query, row, logit):
     if logit < -7:
         return False
     # Require additional textual evidence for borderline model suggestions.
-    return row["lexical"] > 0 or bool(shared_images(query, row["text"], None))
+    lexical = row["lexical"]
+    # Near the lower cutoff one isolated matching verb is weak evidence.
+    return (lexical >= 0.15 or (lexical > 0 and logit >= -5)
+            or bool(shared_images(query, row["text"], None)))
 
 
 def rerank_candidates(ranker, query, candidates):

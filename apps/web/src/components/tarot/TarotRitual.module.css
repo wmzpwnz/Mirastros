@@ -590,3 +590,12 @@
 @media (orientation:landscape) and (max-height:520px) {
   .rootSession .pickedCard span {font-size:14px}
 }
+
+.fan[data-rendered] button img { visibility:hidden; }
+.deckNav {display:flex; align-items:center; justify-content:center; gap:8px; width:100%}
+.deckNav .drawButton { min-width:0; width:min(190px,calc(100% - 104px)); display:grid; justify-items:center; align-content:center; gap:2px; padding:3px !important; min-height:44px }
+.deckNav small { color:#ffe4b9; font:11px/1.1 system-ui; letter-spacing:.06em }
+.root .deckNav button[aria-label] { width:44px; height:44px; padding:0; border-radius:50%; font:26px/1 Georgia; color:#ffdfa3; border:1px solid #dbb26e77; background:radial-gradient(circle at 50% 30%,#672a42,#1a0d19); }
+.deckNav button:focus-visible {outline:2px solid #ffeab7;outline-offset:2px}
+.fan, .fan * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.fan button:disabled {pointer-events:none}

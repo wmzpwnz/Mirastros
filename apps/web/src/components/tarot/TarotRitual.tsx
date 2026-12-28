@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import { dealFans } from './fans';
 import { DeckCanvas } from './DeckCanvas';
 import Link from 'next/link';
 import { api } from '../../services/api';
@@ -45,6 +46,7 @@ type Reading = {
   timestamp: string;
 };
 
+const emptyFan: number[] = [];
 const cardCount = (n: number) => (n === 1 ? 'карта' : n < 5 ? 'карты' : 'карт');
 const categoryGlyph: Record<string, string> = {
   day: '✦', love: '♡', work: '✧', projects: '◇', choice: '⇄', self: '☾', team: '⊙',
@@ -95,7 +97,9 @@ export default function TarotRitual() {
   const [activeCard, setActiveCard] = useState(0);
   const [meaningOpen, setMeaningOpen] = useState(false);
   const [focusSlot, setFocusSlot] = useState(-1);
-  const [fan, setFan] = useState<number[]>([]);
+  const [fans, setFans] = useState<number[][]>([]);
+  const [page, setPage] = useState(0);
+  const fan = fans[page] || emptyFan;
   const swipe = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const [history, setHistory] = useState<Reading[]>([]);
@@ -184,12 +188,14 @@ export default function TarotRitual() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function shuffle() {
-    const deck = Array.from({ length: 78 }, (_, i) => i).filter(i => !choices.includes(i));
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    setFan(deck.slice(0, 6));
+    setFans(dealFans(choices));
+    setPage(0);
+    setFocusSlot(-1);
+  }
+  function turn(direction: number) {
+    if (!fans.length) return shuffle();
+    setFocusSlot(-1);
+    setPage(old => (old + direction + fans.length) % fans.length);
   }
   function reset() {
     if (pending.current) return;
@@ -197,7 +203,8 @@ export default function TarotRitual() {
     setSpread(null);
     setPicking(false);
     setChoices([]);
-    setFan([]);
+    setFans([]);
+    setPage(0);
     setActiveCard(0);
     setMeaningOpen(false);
     setError('');
@@ -207,7 +214,8 @@ export default function TarotRitual() {
     setSpread(value);
     setIncludeNatal(false);
     setChoices([]);
-    setFan([]);
+    setFans([]);
+    setPage(0);
     setQuestion('');
     setPicking(false);
     setError('');
@@ -578,14 +586,14 @@ export default function TarotRitual() {
                       }} onPointerCancel={() => { swipe.current = null; }} onPointerUp={e => {
                         if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 30 && !busy && choices.length < spread.positions.length) {
                           suppressClick.current = true;
-                          shuffle();
+                          turn(e.clientX < swipe.current ? 1 : -1);
                         }
                         swipe.current = null;
                       }}>
-                        {!catalog.deck.back && <DeckCanvas fan={fan} choices={choices} focus={focusSlot} />}
+                        <DeckCanvas key={catalog.deck.back} back={catalog.deck.back} page={page} fan={fan} choices={choices} focus={focusSlot} />
                         {(fan.length ? fan : [0,1,2,3,4,5]).map((index, i) => (
-                          <button key={index} type="button" className={fan.length ? styles.openCard : styles.stackedCard}
-                            aria-label={fan.length ? 'Выбрать карту ' + (i + 1) : 'Перемешать колоду'}
+                          <button key={i} type="button" className={fan.length ? styles.openCard : styles.stackedCard}
+                            aria-label={fan.length ? 'Выбрать карту ' + (page * 6 + i + 1) : 'Перемешать колоду'}
                             style={{ '--offset': i - 2.5 } as React.CSSProperties}
                             onPointerEnter={() => setFocusSlot(i)}
                             onPointerLeave={() => setFocusSlot(-1)}
@@ -598,13 +606,18 @@ export default function TarotRitual() {
                               if (!fan.length) shuffle();
                               else setChoices(old => [...old, index]);
                             }}>
-                            {catalog.deck.back ? <img alt="" src={catalog.deck.back} /> : <span aria-hidden="true">✧</span>}
+                            {catalog.deck.back ? <img draggable={false} alt="" src={catalog.deck.back} /> : <span aria-hidden="true">✧</span>}
                           </button>
                         ))}
                       </div>
-                      <button type="button" className={styles.drawButton} onClick={shuffle} disabled={busy || choices.length >= spread.positions.length}>
-                        Перемешать
-                      </button>
+                      <div className={styles.deckNav}>
+                        {fan.length > 0 && <button type="button" aria-label="Предыдущие шесть карт" onClick={() => turn(-1)} disabled={busy || choices.length >= spread.positions.length}>‹</button>}
+                        <button type="button" className={styles.drawButton} onClick={shuffle} disabled={busy || choices.length >= spread.positions.length}>
+                          Перемешать
+                          {fan.length > 0 && <small aria-live="polite">{page * 6 + 1}–{page * 6 + 6} из 78</small>}
+                        </button>
+                        {fan.length > 0 && <button type="button" aria-label="Следующие шесть карт" onClick={() => turn(1)} disabled={busy || choices.length >= spread.positions.length}>›</button>}
+                      </div>
                     </div>
                     <div
                       className={styles.pickedCards}

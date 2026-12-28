@@ -23,3 +23,16 @@ describe('Tarot table', () => {
     expect(quality(8, 1).ratio).toBe(1);
   });
 });
+
+import { dealFans } from './fans';
+it('offers every slot once and keeps previous picks reserved across shuffles', () => {
+  for (const picked of [[], [17], [0, 2, 55, 77]]) {
+    const fans = dealFans(picked);
+    expect(fans).toHaveLength(13);
+    expect(fans.every((f) => f.length === 6)).toBe(true);
+    expect(new Set(fans.flat())).toEqual(
+      new Set(Array.from({ length: 78 }, (_, i) => i))
+    );
+    expect(fans.flat().slice(78 - picked.length)).toEqual(picked);
+  }
+});

@@ -105,3 +105,10 @@ def test_non_finite_relevance_triggers_fallback():
     ranker = SimpleNamespace(run=lambda pairs: [float("nan")])
     with pytest.raises(ValueError, match="relevance"):
         rerank_candidates(ranker, "вода", [dict(text="Море", lexical=1, all_words=True)])
+
+
+def test_isolated_verb_cannot_rescue_low_scoring_passage():
+    from app.services.rag import accepts_candidate
+    row = dict(all_words=False, lexical=0.091, text="Над кубками поднимается кадуцей.")
+    assert not accepts_candidate("Кто поднимает якорь на пароходе?", row, -6.35)
+    assert accepts_candidate("Что поднимается над кубками?", dict(row, lexical=0.167), -6)

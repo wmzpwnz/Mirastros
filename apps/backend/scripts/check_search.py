@@ -94,11 +94,21 @@ WEEK = [
 ]
 
 
+DECK = [
+    ("tarot", "Где супруги смотрят на радугу?", "Ten of Cups"),
+    ("tarot", "Кто держит два меча на плечах?", "Two of Swords"),
+    ("tarot", "Где над кубками видна львиная голова?", "Two of Cups"),
+    ("tarot", "Кто оставляет кубки своего счастья?", "Eight of Cups"),
+    ("tarot", "Где изображены шахматные часы?", None),
+    ("tarot", "Кто поднимает якорь на пароходе?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     suite = parser.parse_args().suite or "base"
