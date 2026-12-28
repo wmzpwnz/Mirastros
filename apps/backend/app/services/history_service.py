@@ -292,6 +292,7 @@ async def weekly_review(db, user_id: UUID, zone: str, now=None, *, days=7):
     first = today - timedelta(days=days - 1)
     start = datetime.combine(first, time.min, tz).astimezone(timezone.utc)
     counts, records = {}, []
+    calendar = {(first + timedelta(days=i)).isoformat(): 0 for i in range(days)}
     for kind, (model, date_field, *_) in SERVICE_TABLES.items():
         stamp = getattr(model, date_field)
         conditions = (model.user_id == user_id, stamp >= start.replace(tzinfo=None),
@@ -306,21 +307,35 @@ async def weekly_review(db, user_id: UUID, zone: str, now=None, *, days=7):
             fields.append(model.reading_context["reading_id"].as_string())
         if kind == "tarot":
             fields.extend([model.natal_context[k].as_string() for k in ("planet", "sign")])
-        rows = (await db.execute(select(*fields).where(*conditions)
-                                .order_by(stamp.desc(), model.id.desc()).limit(30))).all()
+        # Count before truncating previews. Keep the first row per local day
+        # even when the latest 30 entries are all from a later day.
+        local_day = func.date(func.timezone(tz.key, func.timezone("UTC", stamp)))
+        order = (stamp.desc(), model.id.desc())
+        ranked = select(*fields, local_day.label("local_day"),
+                        func.count().over(partition_by=local_day).label("day_total"),
+                        func.row_number().over(order_by=order).label("position"),
+                        func.row_number().over(partition_by=local_day, order_by=order).label("day_position")
+                        ).where(*conditions).subquery()
+        rows = (await db.execute(select(ranked).where(
+            (ranked.c.position <= 30) | (ranked.c.day_position == 1)
+        ).order_by(ranked.c.position))).all()
         counts[kind] = rows[0][2] if rows else 0
         for row in rows:
+            if row.day_position == 1:
+                calendar[row.local_day.isoformat()] += row.day_total
+            if row.position > 30:
+                continue
             link = {}
             if kind == "dreams" and row[4]:
                 link["reading"] = row[4]
             if kind == "tarot" and row[4] and row[5]:
                 link["natal"] = {"planet": row[4], "sign": row[5]}
             records.append({**link, "id": str(row[0]), "type": kind,
-                            "day": row[1].replace(tzinfo=timezone.utc).astimezone(tz).date(),
+                            "day": row.local_day,
                             "excerpt": (row[3] or "") if column else ""})
     visible = {r["id"] for r in records if r["type"] == "tarot"}
     for record in records:
         if record.get("reading") not in visible:
             record.pop("reading", None)
     return {"start": first, "end": today, "timezone": tz.key, "counts": counts,
-            "records": sorted(records, key=lambda row: row["day"], reverse=True)}
+            "calendar": calendar, "records": sorted(records, key=lambda row: row["day"], reverse=True)}

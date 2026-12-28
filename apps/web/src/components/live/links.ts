@@ -48,6 +48,7 @@ export type Entry = {
   excerpt: string;
 };
 export type Week = {
+  calendar?: Record<string, number>;
   start: string;
   end: string;
   timezone: string;

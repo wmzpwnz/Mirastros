@@ -90,6 +90,21 @@ async def test_library_and_private_week(monkeypatch):
             assert sum(result["counts"].values()) == 1
             assert result["records"][0]["excerpt"] == "Дом"
             assert "private" not in str(result)
+            assert result["calendar"]["2026-01-02"] == 1
+            assert len(result["calendar"]) == 7
+            now = datetime(2026, 1, 8, 8, tzinfo=timezone.utc)
+            for i in range(32):
+                db.add(TarotReading(user_id=users[0].id, spread_type="ritual:test",
+                                    interpretation="private", cards=[], question="Лестница",
+                                    created_at=datetime(2026, 1, 8, 7, i)))
+            await db.flush()
+            crowded = await weekly_review(db, users[0].id, "Europe/Moscow", now)
+            assert crowded["calendar"]["2026-01-02"] == 1
+            assert crowded["calendar"]["2026-01-08"] == 32
+            assert sum(crowded["calendar"].values()) == 33 == sum(crowded["counts"].values())
+            assert len(crowded["records"]) == 30
+            month = await weekly_review(db, users[0].id, "Europe/Moscow", now, days=30)
+            assert len(month["calendar"]) == 30 and sum(month["calendar"].values()) == 34
         await transaction.rollback()
 
 
@@ -147,6 +162,9 @@ def test_motifs_are_bounded_and_do_not_infer_fate():
     assert shared_images("У моста был лес", "К мосту", "В лесу") == ["Мост", "Лес"]
     assert shared_images("Горе и дорогой подарок", "Гора и дорога", None) == []
     assert shared_images("Вода", None, None) == []
+    assert shared_images("У фонтана нашёл ключи", "Поиск ключа", "Фонтан") == ["Ключ", "Фонтан"]
+    assert shared_images("На лестнице маяка", "Маяк и лестница", None) == ["Лестница", "Маяк"]
+    assert shared_images("Заключение и ключевой", "ключ", None) == []
     assert "другом берегу" in comparison(["Мост"])
 
 

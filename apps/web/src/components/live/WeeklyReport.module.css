@@ -1,0 +1,136 @@
+.report {
+  position: relative;
+  isolation: isolate;
+  margin: 14px 0 20px;
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid #d5ac707d;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 82% 25%, #60306769, transparent 58%),
+    radial-gradient(ellipse at 18% 44%, #253c6b8c, transparent 58%), #0c0b1c;
+  box-shadow: inset 0 0 0 4px #0f1122, inset 0 0 0 5px #b58b542b;
+  color: #ede5f8;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.report small {
+  letter-spacing: 0.18em;
+  color: #e5c28a;
+  font-size: 10px;
+}
+.report h3 {
+  margin: 8px 0;
+  color: #ffdfaa;
+  font: 500 clamp(23px, 3vw, 32px) / 1.07 var(--font-display), Georgia, serif;
+}
+.report p {
+  margin: 6px 0;
+}
+.report .prompt {
+  font: italic 18px/1.26 Georgia, serif;
+  color: #f6dcb3;
+}
+.plot {
+  position: relative;
+  margin: 14px -6px 12px;
+}
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100px;
+  pointer-events: none;
+  background: radial-gradient(
+        circle at 21% 28%,
+        #d7c9f49c 0.6px,
+        transparent 1px
+      )
+      0 0/47px 37px,
+    radial-gradient(circle at 62% 56%, #d6b38b9e 0.5px, transparent 1px) 0 0/71px
+      61px;
+}
+.sky canvas,
+.sky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100px;
+  filter: drop-shadow(0 0 5px #b58fff88);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.report .days button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 0;
+  padding: 100px 0 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 26px;
+  color: #d5c9e6;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.report .days button b {
+  font-size: 15px;
+}
+.days button span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: #ffdea2;
+}
+.report .days button[aria-pressed='true'] {
+  color: #ffe6bb;
+  background: linear-gradient(transparent, #f3ba5c17 52%, #d39b462e);
+  border-color: #eca85478;
+}
+.days button:hover {
+  box-shadow: inset 0 0 14px #c695e236;
+}
+.report :focus-visible {
+  outline: 2px solid #ffd490;
+  outline-offset: 1px;
+}
+.list {
+  border-block: 1px solid #d6aa6840;
+  padding: 10px 0;
+}
+.report .list a {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  padding: 8px 0;
+  align-items: baseline;
+  color: #e9dfed;
+  text-decoration: none;
+}
+.list a + a {
+  border-top: 1px solid #cdb3de22;
+}
+.list b {
+  font-weight: 500;
+  color: #d4beff;
+}
+.list span {
+  min-width: 0;
+  flex: 1 1 144px;
+  white-space: pre-wrap;
+}
+.list mark {
+  color: #ffdc96;
+  background: #d6a46729;
+  border-bottom: 1px solid #d5a656;
+}
+.report summary {
+  font-size: 13px;
+}
+@media (max-width: 440px) {
+  .report {
+    margin-inline: -6px;
+    font-size: 13px;
+  }
+  .report .prompt {
+    font-size: 16px;
+  }
+}

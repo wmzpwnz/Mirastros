@@ -84,11 +84,21 @@ WATER_AND_HOME = [
 ]
 
 
+WEEK = [
+    ("dreams", "Что значит подниматься по лестнице во сне?", "Stairs"),
+    ("dreams", "К чему найти ключи от дома?", "Key"),
+    ("dreams", "Как Миллер описывает сверкающий на солнце фонтан?", "Fountain"),
+    ("dreams", "Виден маяк, море спокойное. Что это значит?", "Lighthouse"),
+    ("tarot", "На какой карте горит маяк?", None),
+    ("dreams", "К чему снится покупка ноутбука?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     suite = parser.parse_args().suite or "base"

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { ExperienceMap } from './ExperienceMap';
+import { WeeklyReport } from './WeeklyReport';
 import { MotifSources } from './MotifSources';
 import Link from 'next/link';
 import { api } from '../../services/api';
@@ -24,7 +25,7 @@ export function WeekReview({ period }: { period: 'month' | 'week' }) {
   useEffect(() => {
     let active = true;
     api
-      .request<Week>('/history/' + period)
+      .request<Week>('/history/' + period, { cache: 'no-store' })
       .then((data) => {
         if (active) setWeek(data);
       })
@@ -50,6 +51,7 @@ export function WeekReview({ period }: { period: 'month' | 'week' }) {
         <p>За этот период записей пока нет.</p>
       ) : (
         <>
+          {period === 'week' && <WeeklyReport week={week} titles={titles} />}
           <div className={css.pair}>
             {Object.entries(week.counts)
               .filter(([, n]) => n > 0)

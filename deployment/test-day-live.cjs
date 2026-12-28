@@ -58,6 +58,18 @@ async function run() {
     dream_description: 'Я переходила мост в тумане.',
     reading_id: reading.reading_id,
   });
+  async function checkWeek(dreams) {
+    const week = await call('GET', '/history/week');
+    assert.equal(Object.keys(week.calendar).length, 7);
+    assert.equal(week.counts.dreams, dreams);
+    assert.equal(week.counts.tarot, 2);
+    assert.equal(
+      Object.values(week.calendar).reduce((a, b) => a + b, 0),
+      2 + dreams
+    );
+    for (const record of week.records) assert(week.calendar[record.day] > 0);
+  }
+  await checkWeek(1);
   const links = await call('POST', '/history/day-links', consent);
   assert.equal(links.pair.reading, reading.reading_id);
   assert(links.pair.selected && !links.pair.daily);
@@ -146,6 +158,7 @@ async function run() {
       headers: { Authorization: 'Bearer ' + token },
     });
     assert(removed.ok());
+    await checkWeek(0);
     assert.equal(
       (await call('POST', '/history/day-links', consent)).pair,
       null
