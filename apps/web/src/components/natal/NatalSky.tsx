@@ -37,9 +37,15 @@ export function NatalSky({
         .map(([key, p]) => ({
           key: key.toLowerCase(),
           longitude: toAbsoluteLongitude(p),
+          house: p.house,
           glyph: PLANET_GLYPHS[key.toLowerCase()] || '✧',
         })),
-      houses: chart.houses.map(toAbsoluteLongitude),
+      houses: Array.from({ length: 12 }, (_, i) => {
+        const cusp = chart.houses.find((h) => h.number === i + 1);
+        return cusp?.sign && Number.isFinite(cusp.degree)
+          ? toAbsoluteLongitude(cusp)
+          : NaN;
+      }),
       aspects: normalizeCalculatedAspects(chart.aspects),
     }),
     [chart]

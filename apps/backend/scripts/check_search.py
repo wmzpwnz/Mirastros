@@ -104,11 +104,21 @@ DECK = [
 ]
 
 
+SYMBOLS = [
+    ("dreams", "Что Миллер говорит про радугу?", "Rainbow"),
+    ("dreams", "Какая сила движет человеком во сне о льве?", "Lion"),
+    ("dreams", "Что значит носить меч во сне?", "Sword"),
+    ("dreams", "К чему снятся моряки?", "Sailor"),
+    ("dreams", "К чему снится космическая станция?", None),
+    ("dreams", "Что означает футбольный стадион?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     suite = parser.parse_args().suite or "base"

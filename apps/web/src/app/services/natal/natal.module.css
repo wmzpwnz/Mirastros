@@ -767,3 +767,10 @@
     radial-gradient(1px 1px at 14% 29%,#cde8ff88,transparent) 0 0/61px 71px,
     radial-gradient(1.5px 1.5px at 63% 75%,#ffe4a47a,transparent) 0 0/107px 93px;
 }
+.connections .planetLinks {display:grid;gap:6px;margin:8px 0;color:#d6dbea}
+.connections .planetLinks p {margin:4px 0}
+.connections .planetLinks button,.connections .planetLinks a {display:block;width:100%;min-height:44px;text-align:left;background:linear-gradient(110deg,#22314988,#241f3644);border:1px solid #dcb77152;border-radius:8px;padding:10px;color:#ffdfa3;font:inherit}
+.planetLinks strong {display:block;color:#f1f5ff}
+.planetLinks section {border-top:1px solid #dcb77152;padding-top:6px}
+.planetLinks section {display:grid;gap:6px}
+.planetLinks a, .planetLinks button {scroll-margin-top:38px}

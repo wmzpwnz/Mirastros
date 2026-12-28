@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
 import type { NatalChart, User, WelcomePlace } from '../../../types';
+import { PlanetLinks } from '../../../components/natal/PlanetLinks';
 import { NatalSky } from '../../../components/natal/NatalSky';
 import styles from './natal.module.css';
 
@@ -226,12 +227,7 @@ export default function NatalChartPage() {
           </div>
           {focused && <details className={styles.connections}>
             <summary>Почему подсвечены эти связи?</summary>
-            <p>Линии показывают углы между планетами. Орбис — отклонение от точного угла. В этой редакции допускается до 6°.</p>
-            {chart.aspects.filter(a => [a.planet1, a.planet2].includes(selectedPlanet)).map(a => {
-              const other = a.planet1 === selectedPlanet ? a.planet2 : a.planet1;
-              return <p key={other}>{PLANETS[other]?.name || other} · {ASPECTS[a.type] || a.type} · отклонение {Number(a.orb).toFixed(2)}°</p>;
-            })}
-            {!chart.aspects.some(a => [a.planet1, a.planet2].includes(selectedPlanet)) && <p>Для этой планеты в пределах допуска связей нет.</p>}
+            <PlanetLinks key={selectedPlanet+chart.calculatedAt} chart={chart} planet={selectedPlanet} names={PLANETS} labels={ASPECTS} onSelect={setSelectedPlanet} />
             <button onClick={() => setFocused(false)}>Показать все линии</button>
           </details>}
           <div className={styles.summaryFooter}><span>Выберите планету или одну из трёх опор</span><span>✦ Карта доступна бесплатно</span></div>

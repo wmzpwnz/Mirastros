@@ -29,7 +29,7 @@ async function run() {
   const empty = await call('POST', '/history/day-links', consent);
   assert.equal(empty.pair, null);
   assert.equal(empty.natal_moon, null);
-  await call('POST', '/natal/calculate', {
+  const natalInput = {
     birth_data: {
       name: 'Анна',
       birth_date: '1990-04-13',
@@ -40,7 +40,8 @@ async function run() {
       longitude: 59.966,
     },
     generate_interpretation: false,
-  });
+  };
+  const natal = await call('POST', '/natal/calculate', natalInput);
   const catalog = await call('GET', '/tarot/rituals/catalog');
   const draw = async (spread_id, question) =>
     call('POST', '/tarot/rituals/reading', {
@@ -54,6 +55,34 @@ async function run() {
     });
   const daily = await draw('daily', '');
   const reading = await draw('relationship', 'Куда ведёт мост между нами?');
+  const path = '/tarot/rituals/natal-links';
+  const lookup = {
+    calculated_at: natal.calculated_at,
+    planet: 'venus',
+    consent: true,
+  };
+  const denied = await client.post(path, {
+    data: { ...lookup, consent: false },
+    headers: { Authorization: 'Bearer ' + token },
+  });
+  assert.equal(denied.status(), 403);
+  const saved = await call('POST', path, lookup);
+  assert.deepEqual(
+    saved.map((item) => item.id),
+    [reading.reading_id]
+  );
+  assert.deepEqual(Object.keys(saved[0]).sort(), ['date', 'id']);
+  assert.deepEqual(
+    await call('POST', path, { ...lookup, planet: 'mercury' }),
+    []
+  );
+  assert.deepEqual(
+    await call('POST', path, {
+      ...lookup,
+      calculated_at: '2020-01-01T00:00:00',
+    }),
+    []
+  );
   await call('POST', '/dreams/interpret', {
     dream_description: 'Я переходила мост в тумане.',
     reading_id: reading.reading_id,
@@ -78,6 +107,7 @@ async function run() {
   assert.equal(links.pair.natal.planet, 'Венера');
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
+    args: ['--enable-unsafe-swiftshader'],
   });
   try {
     const p = await browser.newPage({
@@ -88,17 +118,59 @@ async function run() {
       localStorage.setItem('accessToken', t);
       sessionStorage.setItem('mirastros_visited', 'true');
     }, token);
-    let count = 0;
+    let count = 0,
+      lookups = 0;
     await p.route(web + '/api/**', async (route) => {
       const url = route
         .request()
         .url()
         .replace(web + '/api/', api + '/');
+      if (url.endsWith('/natal-links')) {
+        lookups++;
+        if (lookups === 1)
+          return route.fulfill({ status: 503, json: { detail: 'test' } });
+      }
       if (url.endsWith('/history/day-links')) count++;
       const response = await route.fetch({ url });
       assert(response.status() < 500, new URL(url).pathname);
       await route.fulfill({ response });
     });
+    if (process.env.NATAL_3D_TEST) {
+      p.setDefaultTimeout(14000);
+      await p.goto(web + '/services/natal', { waitUntil: 'domcontentloaded' });
+      await p.getByText('3D · Сфера').click();
+      await p.getByLabel('Выбрать планету').selectOption('venus');
+      await p.getByText('Почему подсвечены эти связи?').click();
+      assert.equal(lookups, 0);
+      await p.getByText('Сопоставить с моими раскладами').click();
+      await p
+        .getByText('Не удалось загрузить связи. Попробуйте ещё раз.')
+        .waitFor();
+      await p.getByText('Сопоставить с моими раскладами').click();
+      const linked = p
+        .getByRole('region', { name: 'Связь с Таро' })
+        .getByRole('link');
+      await linked.waitFor();
+      assert.equal(
+        await linked.getAttribute('href'),
+        '/services/tarot?reading=' + reading.reading_id
+      );
+      assert.equal(lookups, 2);
+      for (const [width, height] of [
+        [390, 844],
+        [844, 390],
+        [1440, 900],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await linked.scrollIntoViewIfNeeded();
+        if (process.env.NATAL_PREVIEW)
+          await p.screenshot({
+            path: process.env.NATAL_PREVIEW + width + '.png',
+          });
+      }
+      await p.getByText('2D · Градусы').click();
+      await p.setViewportSize({ width: 390, height: 844 });
+    }
     await p.goto(web + '/dashboard', { waitUntil: 'domcontentloaded' });
     await p.getByRole('button', { name: 'Связи дня' }).click();
     const d = p.locator('dialog[open]');
@@ -163,6 +235,18 @@ async function run() {
       (await call('POST', '/history/day-links', consent)).pair,
       null
     );
+    const revised = await call('POST', '/natal/calculate', {
+      ...natalInput,
+      birth_data: { ...natalInput.birth_data, birth_time: '06:00' },
+    });
+    assert.deepEqual(
+      await call('POST', path, {
+        ...lookup,
+        calculated_at: revised.calculated_at,
+      }),
+      []
+    );
+    assert.deepEqual(await call('POST', path, lookup), []);
     console.log('Day links live flow passed');
   } finally {
     await browser.close();

@@ -52,3 +52,9 @@ The previous reader relied on an optional aspects_list field. Edition 3 uses the
 The calculation remains mirastros-natal-3. Both views share the longitude conversion and the whitelist of supplied aspect types. For ecliptic longitude L and first cusp A, the scene places a marker at (−r cos(L−A), −r sin(L−A), 0) before tilt and rotation. Angles in the formula are converted to radians. The Three.js vertical axis points up, opposite to SVG. With A = 2°, L = 2° is left and L = 92° is down.
 
 Radius can vary to separate close markers. The arc height, marker sizes, decorative stars and lighting are illustrative. This diagram does not encode physical distances, latitude, visibility or the sky as seen by an observer. The projected separation on screen must never be used to calculate an aspect. Selecting a body filters existing pairs in either order. Missing pairs remain absent. The list supports selection even when projected markers overlap.
+
+## Presentation revision 5 · house sectors and navigation
+
+The calculation remains mirastros-natal-3. Use the supplied house of the selected planet and the numbered cusps. For house h, start at cusp h and sample 33 longitudes from start to start + ((next − start + 360) mod 360), wrapping house 12 to 1. Do not draw a band if either cusp is missing or the span falls outside (0°, 180°). A cusp at 352° followed by 19° spans 27°. The annulus has illustrative radii 0.693 and 0.83. The flat diagram marks the starting cusp. Aspect navigation uses only the supplied pairs and their stored orbs. Displayed angles 0°, 60°, 90°, 120° and 180° are reference angles.
+
+A recalculation updates calculated_at and updated_at together in UTC. The [Tarot link](linked-experiences-review.md) is a saved reference to one calculation. It has no effect on houses, aspects or the distribution of cards.

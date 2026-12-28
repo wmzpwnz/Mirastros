@@ -76,7 +76,7 @@ class EmailService:
         """Create email verification token for user"""
         token = EmailService.generate_token()
         user.email_verification_token = token
-        user.email_verification_expires = datetime.now(timezone.utc) + timedelta(hours=24)
+        user.email_verification_expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=24)
         await db.commit()
         return token
     
@@ -144,7 +144,7 @@ class EmailService:
             return None
         
         # Check if token expired
-        if user.email_verification_expires < datetime.now(timezone.utc):
+        if not user.email_verification_expires or user.email_verification_expires <= datetime.now(timezone.utc).replace(tzinfo=None):
             return None
         
         # Mark email as verified
@@ -163,7 +163,7 @@ class EmailService:
         """Create password reset token for user"""
         token = EmailService.generate_token()
         user.password_reset_token = token
-        user.password_reset_expires = datetime.now(timezone.utc) + timedelta(hours=1)
+        user.password_reset_expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
         await db.commit()
         return token
     
@@ -234,7 +234,7 @@ class EmailService:
             return None
         
         # Check if token expired
-        if user.password_reset_expires < datetime.now(timezone.utc):
+        if not user.password_reset_expires or user.password_reset_expires <= datetime.now(timezone.utc).replace(tzinfo=None):
             return None
         
         return user

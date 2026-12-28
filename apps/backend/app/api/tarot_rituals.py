@@ -166,3 +166,37 @@ async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: 
     response = public_reading(row)
     await db.commit()
     return response
+
+
+class NatalLookup(BaseModel):
+    calculated_at: datetime
+    planet: str = Field(max_length=16)
+    consent: bool
+
+
+@router.post("/natal-links")
+async def natal_links(data: NatalLookup, db: AsyncSession = Depends(get_db),
+                      user: User = Depends(get_current_user)):
+    """Only explicit saved references to the displayed version of this chart."""
+    if not data.consent:
+        raise HTTPException(403, "Нужно согласие на сопоставление")
+    allowed = {key: label for key, label, _ in NATAL_PROMPTS.values()}
+    if data.planet not in allowed:
+        return []
+    chart = await db.scalar(select(NatalChart).where(NatalChart.user_id == user.id))
+    stamp = data.calculated_at
+    if stamp.tzinfo:
+        stamp = stamp.astimezone(timezone.utc).replace(tzinfo=None)
+    if not chart or chart.calculated_at != stamp:
+        return []
+    context = TarotReading.natal_context
+    # Older installs retained calculated_at across recalculations. Exclude earlier snapshots.
+    rows = (await db.execute(select(TarotReading.id, TarotReading.created_at).where(
+        TarotReading.user_id == user.id,
+        TarotReading.created_at >= (chart.updated_at or chart.calculated_at),
+        context["chart_id"].as_string() == str(chart.id),
+        context["calculated_at"].as_string() == chart.calculated_at.isoformat(),
+        context["planet"].as_string() == allowed[data.planet],
+        context["rule"].as_string() == "mirastros-natal-reflection/1",
+    ).order_by(TarotReading.created_at.desc(), TarotReading.id.desc()).limit(5))).all()
+    return [{"id": str(row.id), "date": row.created_at.isoformat() + "Z"} for row in rows]

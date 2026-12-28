@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { quality } from '../../core/quality';
-import { point, connections, radii, type Sky } from './geometry';
+import { houseArc, point, connections, radii, type Sky } from './geometry';
 
 const hues: Record<string, number> = {
   sun: 0xffbd51,
@@ -80,7 +80,8 @@ export function mount(
       vec(i, 1),
       vec(i, i % 30 === 0 ? 0.85 : i % 10 === 0 ? 0.957 : 0.981)
     );
-  for (const lon of sky.houses) ticks.push(vec(lon, 0.83), vec(lon, 0.693));
+  for (const lon of sky.houses.filter(Number.isFinite))
+    ticks.push(vec(lon, 0.83), vec(lon, 0.693));
   globe.add(
     new T.LineSegments(
       track(new T.BufferGeometry().setFromPoints(ticks)),
@@ -220,7 +221,44 @@ export function mount(
       }
     });
   }
+  const sectors = Array.from({ length: 12 }, (_, i) => {
+    const arc = houseArc(sky.houses, i + 1);
+    if (!arc.length) return null;
+    const points = arc.map((lon) => vec(lon, 0.83));
+    const strip = track(
+      new T.BufferGeometry().setFromPoints([
+        ...points,
+        ...arc.map((lon) => vec(lon, 0.693)),
+      ])
+    );
+    const triangles: number[] = [];
+    for (let j = 1; j < arc.length; j++) {
+      const k = j + arc.length;
+      triangles.push(j - 1, j, k, k, k - 1, j - 1);
+    }
+    strip.setIndex(triangles);
+    const band = new T.Mesh(
+      strip,
+      track(
+        new T.MeshBasicMaterial({
+          color: 0xffbc58,
+          transparent: true,
+          opacity: 0.32,
+          side: T.DoubleSide,
+          depthWrite: false,
+        })
+      )
+    );
+    band.visible = false;
+    globe.add(band);
+    return band;
+  });
   function focus(key?: string) {
+    const house = sky.planets.find((p) => p.key === key)?.house;
+    sectors.forEach((s, i) => {
+      if (s) s.visible = i + 1 === house;
+    });
+
     const related = new Set(
       connections(sky, key).flatMap((a) => [a.planet1, a.planet2])
     );

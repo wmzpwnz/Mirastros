@@ -1,6 +1,6 @@
 export type Sky = {
   asc: number;
-  planets: { key: string; longitude: number; glyph: string }[];
+  planets: { key: string; longitude: number; glyph: string; house?: number }[];
   houses: number[];
   aspects: { planet1: string; planet2: string; type: string }[];
 };
@@ -34,4 +34,21 @@ export function radii(sky: Sky) {
     placed.push([...point(longitude, sky.asc, radius)]);
     return radius;
   });
+}
+
+// Longitudes increase through zero between the last and first cusp.
+export function houseArc(houses: number[], house?: number) {
+  if (
+    !house ||
+    !Number.isInteger(house) ||
+    house < 1 ||
+    house > 12 ||
+    houses.length !== 12
+  )
+    return [];
+  const start = houses[house - 1],
+    end = houses[house % 12];
+  const span = (end - start + 360) % 360;
+  if (!Number.isFinite(span) || span <= 0 || span >= 180) return [];
+  return Array.from({ length: 33 }, (_, i) => start + (span * i) / 32);
 }

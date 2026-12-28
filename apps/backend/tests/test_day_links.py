@@ -88,3 +88,47 @@ def test_priority_and_no_unrelated_pair():
     assert linked_pair([dream], [latest, daily], day) is None
     assert linked_pair([dream], [], day) is None
     assert linked_pair([], [latest], day) is None
+
+
+@pytest.mark.skipif(os.getenv("MIRASTROS_TEST_POSTGRES") != "1", reason="needs test postgres")
+@pytest.mark.asyncio
+async def test_chart_links_and_utc_events(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.api.tarot_rituals import natal_links, NatalLookup
+    from app.services.email import EmailService
+    from app.services.analytics import AnalyticsService, EventType, external_analytics
+    monkeypatch.setattr(external_analytics, "track_event", AsyncMock())
+    async with engine.connect() as conn:
+        tx = await conn.begin()
+        async with AsyncSession(conn, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
+            owner, other = [User(full_name="test", email=f"{uuid4()}@example.org") for _ in range(2)]
+            db.add_all([owner, other])
+            await db.flush()
+            for kind in (EventType.USER_REGISTERED, EventType.USER_LOGIN):
+                event = await AnalyticsService.track_event(db, kind, owner.id)
+                assert event.timestamp.tzinfo is None and event.user_id == owner.id
+            verify = await EmailService.create_verification_token(db, owner)
+            await db.refresh(owner)
+            assert await EmailService.verify_email_token(db, verify) is owner
+            assert await EmailService.verify_email_token(db, verify) is None
+            reset = await EmailService.create_password_reset_token(db, owner)
+            await db.refresh(owner)
+            assert await EmailService.verify_password_reset_token(db, reset) is owner
+            owner.password_reset_expires = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=1)
+            await db.flush()
+            assert await EmailService.verify_password_reset_token(db, reset) is None
+            chart = NatalChart(user_id=owner.id, planets={}, houses={}, aspects=[])
+            db.add(chart)
+            await db.flush()
+            context = {"chart_id": chart.id, "calculated_at": chart.calculated_at.isoformat(),
+                       "planet": "Венера", "rule": "mirastros-natal-reflection/1"}
+            for person in (other, owner):
+                db.add(Tarot(user_id=person.id, spread_type="ritual:relationship", cards=[],
+                             natal_context=context, interpretation="private"))
+            await db.flush()
+            data = NatalLookup(planet="venus", consent=True, calculated_at=chart.calculated_at)
+            assert await natal_links(data, db, other) == []
+            result = await natal_links(data, db, owner)
+            assert len(result) == 1 and set(result[0]) == {"id", "date"}
+        await tx.rollback()
+    await engine.dispose()

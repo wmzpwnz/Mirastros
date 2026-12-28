@@ -379,6 +379,7 @@ export const NatalChartWheel: React.FC<{
 
       {/* House cusps */}
       {derived.houseCusps.map((h) => {
+        const highlighted = selectedPlanet && chart.planets[selectedPlanet]?.house === h.number;
         const p1 = toXY(
           cfg.cx,
           cfg.cy,
@@ -407,7 +408,7 @@ export const NatalChartWheel: React.FC<{
               y1={p1.y}
               x2={p2.x}
               y2={p2.y}
-              stroke="rgba(190,143,68,0.35)"
+              stroke={highlighted ? "#ffda88" : "rgba(190,143,68,0.35)"}
               strokeWidth={variant === 'full' ? 1.4 : 1}
             />
             {variant === 'full' ? (
@@ -416,7 +417,7 @@ export const NatalChartWheel: React.FC<{
                 y={label.y}
                 textAnchor="middle"
                 dominantBaseline="middle"
-                fill="rgba(190,143,68,0.75)"
+                fill={highlighted ? "#ffda88" : "rgba(190,143,68,0.75)"}
                 fontSize={12}
                 fontWeight={600}
               >

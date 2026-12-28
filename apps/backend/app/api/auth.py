@@ -104,7 +104,8 @@ async def register(
     try:
         await EmailService.send_verification_email(db, new_user)
     except Exception as e:
-        app_logger.warning(f"Failed to send verification email: {e}")
+        await db.rollback()
+        app_logger.warning("Verification failed (%s)", type(e).__name__)
     
     # Track registration event (non-blocking, fail silently if analytics not configured)
     try:
@@ -112,12 +113,11 @@ async def register(
         await AnalyticsService.track_event(
             db=db,
             event_type=EventType.USER_REGISTERED,
-            user_id=new_user.id,
-            platform=platform,
-            metadata={"email": new_user.email}
+            user_id=user_id_str,
+            platform=platform
         )
     except Exception as e:
-        app_logger.warning(f"Failed to track registration event: {e}")
+        app_logger.warning("Failed to track registration event (%s)", type(e).__name__)
     
     # Create response with pre-extracted data
     try:
@@ -185,7 +185,7 @@ async def login(
             platform=platform
         )
     except Exception as e:
-        app_logger.warning(f"Failed to track login event: {e}")
+        app_logger.warning("Failed to track login event (%s)", type(e).__name__)
     
     # Create tokens
     access_token = create_access_token(data={"sub": user_id_str})

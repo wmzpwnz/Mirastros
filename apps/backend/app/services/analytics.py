@@ -47,8 +47,7 @@ class AnalyticsService:
                 metadata=metadata or {},
                 platform=platform,
                 session_id=session_id,
-                response_time_ms=response_time_ms,
-                timestamp=datetime.now(timezone.utc)
+                response_time_ms=response_time_ms
             )
             
             db.add(event)

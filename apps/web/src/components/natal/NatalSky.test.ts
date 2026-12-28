@@ -36,3 +36,14 @@ it('only displays supplied aspects, including reversed endpoints', () => {
   expect(connections({ ...sky, planets: sky.planets.slice(0, 2) })).toEqual([]);
   expect(connections({ ...sky, aspects: [] })).toEqual([]);
 });
+
+import { houseArc } from '../../../../../packages/mirastros-3d/scenes/natal/geometry';
+it('traces unequal house sectors through zero and skips absent cusps', () => {
+  const cusps = [352, 19, 51, 80, 113, 142, 172, 199, 231, 260, 293, 322];
+  const arc = houseArc(cusps, 1);
+  expect(arc[0]).toBe(352);
+  expect(arc[32]).toBe(379);
+  expect(houseArc(cusps, 12)[32]).toBe(352);
+  expect(houseArc(cusps, 0)).toEqual([]);
+  expect(houseArc([...cusps.slice(0, 11), NaN], 11)).toEqual([]);
+});

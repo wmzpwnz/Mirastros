@@ -403,6 +403,7 @@ class NatalChartService:
                 existing_chart.calculation_metadata = chart_data.get("calculation_metadata", {})
                 # NatalChart timestamps use PostgreSQL TIMESTAMP WITHOUT TIME ZONE.
                 existing_chart.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+                existing_chart.calculated_at = existing_chart.updated_at
                 
                 await db.commit()
                 await db.refresh(existing_chart)
