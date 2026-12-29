@@ -1,7 +1,7 @@
 """Numerology Service - Numerology Calculations and Interpretations"""
 
 from typing import Dict, Optional
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -33,7 +33,7 @@ class NumerologyService:
         user_id: Optional[str] = None
     ) -> Dict:
         """
-        Calculate numerology numbers and generate interpretation
+        Calculate numerology numbers and explain the life path reduction
         
         Args:
             db: Database session
@@ -44,6 +44,12 @@ class NumerologyService:
         Returns:
             Calculation result with numbers and interpretation
         """
+        if date.fromisoformat(birth_date) > date.today():
+            raise ValueError("Дата рождения не может быть в будущем.")
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+        letters = [c for c in full_name.upper() if c.isalpha()]
+        if not letters or any(c not in alphabet for c in letters):
+            raise ValueError("Введите имя буквами русского или английского алфавита.")
         # Calculate all numerology numbers
         life_path = calculate_life_path_number(birth_date)
         destiny = calculate_destiny_number(full_name)
@@ -57,14 +63,17 @@ class NumerologyService:
             "personality_number": personality
         }
         
-        # Generate AI interpretation
-        interpretation = await self._generate_interpretation(
-            db=db,
-            full_name=full_name,
-            birth_date=birth_date,
-            numbers=numbers
+        # No personal data needs to leave the account for a base reading.
+        digits = [int(c) for c in birth_date if c.isdigit()]
+        trace = " + ".join(map(str, digits)) + " = " + str(sum(digits))
+        if sum(digits) != life_path:
+            trace += " → " + str(life_path)
+        interpretation = (
+            f"Число пути — {life_path}. {trace}. При сокращении сохраняем 11, 22 и 33. "
+            "Числа имени считаются отдельно по буквам (Mirastros alphabet-2). "
+            "Какие события из вашей жизни вы бы связали с этой темой?"
         )
-        
+
         # Store calculation in database if user_id is provided
         if user_id:
             # Check if user already has a calculation
@@ -83,7 +92,7 @@ class NumerologyService:
                 existing.soul_urge_number = soul_urge
                 existing.personality_number = personality
                 existing.interpretation = interpretation
-                existing.updated_at = datetime.now(timezone.utc)
+                existing.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
             else:
                 # Create new calculation
                 calculation = NumerologyCalculation(
@@ -107,105 +116,6 @@ class NumerologyService:
             "interpretation": interpretation,
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
-    
-    async def _generate_interpretation(
-        self,
-        db: AsyncSession,
-        full_name: str,
-        birth_date: str,
-        numbers: Dict[str, int]
-    ) -> str:
-        """Generate AI interpretation of numerology numbers"""
-        
-        # Build context from RAG
-        rag_query = f"numerology interpretation life path {numbers['life_path_number']} destiny {numbers['destiny_number']}"
-        rag_context = await self.rag_service.get_context(
-            db=db,
-            query=rag_query,
-            category="numerology"
-        )
-        
-        # Get meanings for all numbers
-        life_path_meaning = get_number_meaning(numbers["life_path_number"])
-        destiny_meaning = get_number_meaning(numbers["destiny_number"])
-        soul_urge_meaning = get_number_meaning(numbers["soul_urge_number"])
-        personality_meaning = get_number_meaning(numbers["personality_number"])
-        
-        # Build prompt for AI
-        prompt = self._build_interpretation_prompt(
-            full_name=full_name,
-            birth_date=birth_date,
-            numbers=numbers,
-            life_path_meaning=life_path_meaning,
-            destiny_meaning=destiny_meaning,
-            soul_urge_meaning=soul_urge_meaning,
-            personality_meaning=personality_meaning
-        )
-        
-        # Generate interpretation
-        interpretation = await self.llm_service.generate(
-            prompt=prompt,
-            context=rag_context,
-            max_tokens=1200,
-            temperature=0.7
-        )
-        
-        return interpretation
-    
-    def _build_interpretation_prompt(
-        self,
-        full_name: str,
-        birth_date: str,
-        numbers: Dict[str, int],
-        life_path_meaning: Dict,
-        destiny_meaning: Dict,
-        soul_urge_meaning: Dict,
-        personality_meaning: Dict
-    ) -> str:
-        """Build the prompt for AI interpretation"""
-        
-        prompt = "You are Mirastros, a mystical oracle and master of Numerology. "
-        prompt += "Interpret this numerology calculation with wisdom, insight, and compassion.\n\n"
-        
-        prompt += f"Name: {full_name}\n"
-        prompt += f"Birth Date: {birth_date}\n\n"
-        
-        prompt += "Numerology Numbers:\n\n"
-        
-        # Life Path Number
-        prompt += f"Life Path Number: {numbers['life_path_number']} - {life_path_meaning['name']}\n"
-        prompt += f"Keywords: {', '.join(life_path_meaning['keywords'])}\n"
-        prompt += f"Meaning: {life_path_meaning['life_path']}\n\n"
-        
-        # Destiny Number
-        prompt += f"Destiny Number: {numbers['destiny_number']} - {destiny_meaning['name']}\n"
-        prompt += f"Keywords: {', '.join(destiny_meaning['keywords'])}\n"
-        prompt += f"Description: {destiny_meaning['description']}\n\n"
-        
-        # Soul Urge Number
-        prompt += f"Soul Urge Number: {numbers['soul_urge_number']} - {soul_urge_meaning['name']}\n"
-        prompt += f"Keywords: {', '.join(soul_urge_meaning['keywords'])}\n"
-        prompt += f"Description: {soul_urge_meaning['description']}\n\n"
-        
-        # Personality Number
-        prompt += f"Personality Number: {numbers['personality_number']} - {personality_meaning['name']}\n"
-        prompt += f"Keywords: {', '.join(personality_meaning['keywords'])}\n"
-        prompt += f"Description: {personality_meaning['description']}\n\n"
-        
-        prompt += "Provide a comprehensive numerology interpretation that:\n"
-        prompt += "1. Explains the significance of each number in the person's life\n"
-        prompt += "2. Shows how the Life Path Number reveals their life purpose and journey\n"
-        prompt += "3. Explains how the Destiny Number shows their life mission and potential\n"
-        prompt += "4. Describes how the Soul Urge Number reveals their inner desires and motivations\n"
-        prompt += "5. Explains how the Personality Number shows how others perceive them\n"
-        prompt += "6. Connects the numbers to create a holistic picture of the person\n"
-        prompt += "7. Offers practical guidance for living in alignment with their numbers\n"
-        prompt += "8. Maintains a mystical yet grounded and compassionate tone\n"
-        prompt += "9. Highlights both strengths and challenges associated with each number\n"
-        prompt += "10. Provides actionable advice for personal growth and fulfillment\n\n"
-        prompt += "Interpretation:"
-        
-        return prompt
     
     def get_number_meaning(self, number: int) -> Dict:
         """Get the meaning of a specific numerology number"""

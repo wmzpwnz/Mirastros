@@ -84,3 +84,51 @@
  .root .node[data-source=true] {transform:translate(-50%,-50%) translateZ(24px)}
  .root .node[aria-pressed=true] {transform:translate(-50%,-50%) translateZ(60px);z-index:2}
 }
+.depth {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wheel[data-depth] svg {visibility:hidden;animation:none}
+.root .wheel[data-depth] .node {transform:translate(-50%,-50%);transition:none;background:radial-gradient(circle at 38% 25%,#49365e,#151025);box-shadow:0 3px 12px #10071b99;width:9%;min-width:34px;min-height:34px}
+.root .wheel .node[data-source=true] {border-color:#f6cb90;color:#ffe4ba}
+.root .wheel .node[aria-pressed=true] {color:#261438;background:radial-gradient(#fcf1ff,#c8a8ed);border-color:#ffeaff}
+.mode,.mode div {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}
+.mode {margin:-8px 0 16px}
+.mode button {min-width:42px;min-height:42px;font-size:13px;border-radius:22px;padding:7px 12px}
+.mode button[aria-pressed=true] {background:#57416f;border-color:#efdaff}
+.focus,.match {border-top:1px solid #d5b2ff40;padding:15px 0 8px;line-height:1.55}
+.focus {text-align:center}
+.focus strong {font:23px Georgia,serif;color:#f8eaff}
+.focus p {margin:6px 0;font-variant-numeric:tabular-nums}
+.focus small {color:#cbbadb}
+.focus a,.match a {display:block;padding:10px 0;color:#ead6ff}
+.match {margin:16px 0}
+.match button {min-height:44px}
+@media (min-width:701px){.plate:has(.mode){position:relative;top:auto}}
+.root .mode button[aria-pressed=true] {color:#fff7ff;background:linear-gradient(145deg,#79569c,#433155)}
+.plate {scroll-margin-top:8px;scroll-margin-bottom:70px}
+.root .mode {gap:5px}
+.root .mode button {min-width:40px;padding:6px 10px}
+.root .mode div {gap:4px}
+.root .mode div button {padding:4px}
+.root .mode button:focus-visible,.root .wheel button:focus-visible {outline:2px solid #fff0bc;outline-offset:3px}
+@media(min-width:701px) and (min-height:521px){
+ .wheel {width:min(calc(100% - 20px),max(290px,100svh - 380px));margin:0 auto 30px}
+ .plate>.caption {margin-bottom:20px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .spread {grid-template-columns:1fr}
+ .spread .plate {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;align-items:center;padding:12px;border-radius:20px;gap:6px}
+ .plate .wheel {grid-area:1/1/4/2;width:min(93%,max(212px,100svh - 114px));margin:0 auto 16px}
+ .plate .caption,.plate .mode,.plate .focus {grid-column:2;margin:0;padding:4px;gap:4px}
+ .plate .caption {font-size:10px}
+ .plate .focus {font-size:13px}
+ .plate .focus strong {font-size:18px}
+ .plate .mode button {font-size:12px}
+ .plate .node small {font-size:8px}
+}
+@media(max-width:370px){
+ .spread .plate {padding:24px 12px 10px;border-radius:45px 45px 6px 6px}
+ .plate .caption {margin-bottom:16px;gap:5px;font-size:10px}
+ .plate .focus {font-size:13px;padding:8px 0 0}
+ .plate .focus strong {font-size:18px}
+ .plate .wheel {margin-bottom:23px}
+ .plate .mode {margin-bottom:9px}
+}

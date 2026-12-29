@@ -1,5 +1,6 @@
 """Destiny Matrix API Endpoints"""
 
+from pydantic import StrictBool
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
@@ -205,3 +206,32 @@ async def save_atlas(
         ))
     await db.commit()
     return with_life_path(payload)
+
+
+class AtlasComparison(DestinyMatrixCalculateRequest):
+    consent: StrictBool
+
+
+@router.post("/atlas/numerology")
+async def compare_numerology(
+    request: AtlasComparison,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Match only the authenticated account's current atlas and saved calculation."""
+    from sqlalchemy import select
+    from app.models.numerology_calculation import NumerologyCalculation as Calculation
+
+    if not request.consent:
+        raise HTTPException(403, "Подтвердите сопоставление записей.")
+    atlas = await read_atlas(db, current_user)
+    if not atlas or request.birth_date != atlas["birth_date"]:
+        raise HTTPException(409, "Матрица изменилась. Обновите страницу.")
+    result = (await db.execute(
+        select(Calculation.id, Calculation.life_path_number)
+        .where(Calculation.user_id == current_user.id, Calculation.birth_date == request.birth_date)
+        .order_by(Calculation.updated_at.desc(), Calculation.id.desc()).limit(1)
+    )).first()
+    if not result:
+        return None
+    return {"id": str(result.id), "life_path": result.life_path_number}

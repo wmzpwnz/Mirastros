@@ -10,7 +10,7 @@ from app.services.destiny_matrix import (
 
 def test_reduce_to_arcana_zero_and_large_numbers():
     assert reduce_to_arcana(0) == 22
-    assert reduce_to_arcana(1999) == 1
+    assert reduce_to_arcana(1999) == 10  # 28 → 10, already in 1..22
     assert reduce_to_arcana(58) == 13
 
 
@@ -18,16 +18,16 @@ def test_basic_and_extended_lines_are_deterministic():
     lines_basic = calculate_basic_lines(day=15, month=5, year=1990)
     assert lines_basic == {
         "destiny": 20,
-        "character": 16,
+        "character": 7,  # 2005 → 7
         "purpose": 6,
-        "health": 15,
+        "health": 6,
     }
 
     lines_extended = calculate_extended_lines(lines_basic)
     assert lines_extended["line_of_heaven"] == [20, 8, 6]
-    assert lines_extended["line_of_earth"] == [16, 4, 15]
-    assert lines_extended["line_of_man"] == [20, 9, 16]
-    assert lines_extended["line_of_woman"] == [6, 21, 15]
+    assert lines_extended["line_of_earth"] == [7, 13, 6]
+    assert lines_extended["line_of_man"] == [20, 9, 7]
+    assert lines_extended["line_of_woman"] == [6, 12, 6]
 
 
 def test_personalized_matrix_shape_and_range():

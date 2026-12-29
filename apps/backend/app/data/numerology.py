@@ -150,6 +150,11 @@ def calculate_life_path_number(birth_date: str) -> int:
     return total
 
 
+# Mirastros alphabet-2: cycle independently through each alphabet, including Ё.
+_RU = {c: i % 9 + 1 for i,c in enumerate("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ")}
+_RU_VOWELS = "АЕЁИОУЫЭЮЯ"
+
+
 def calculate_destiny_number(full_name: str) -> int:
     """
     Calculate Destiny Number from full name
@@ -170,6 +175,7 @@ def calculate_destiny_number(full_name: str) -> int:
     # Convert name to uppercase and remove spaces
     name = full_name.upper().replace(" ", "")
     
+    letter_values.update(_RU)
     # Sum letter values
     total = sum(letter_values.get(char, 0) for char in name if char.isalpha())
     
@@ -198,6 +204,7 @@ def calculate_soul_urge_number(full_name: str) -> int:
     # Convert name to uppercase
     name = full_name.upper()
     
+    letter_values.update({c: _RU[c] for c in _RU_VOWELS})
     # Sum vowel values
     total = sum(letter_values.get(char, 0) for char in name if char in letter_values)
     
@@ -228,8 +235,9 @@ def calculate_personality_number(full_name: str) -> int:
     # Convert name to uppercase
     name = full_name.upper()
     
+    letter_values.update(_RU)
     # Sum consonant values (exclude vowels)
-    vowels = 'AEIOUY'
+    vowels = 'AEIOUY' + _RU_VOWELS + 'ЪЬ'
     total = sum(letter_values.get(char, 0) for char in name if char.isalpha() and char not in vowels)
     
     # Reduce to single digit or master number

@@ -1279,10 +1279,19 @@ class ApiClient {
     fullName: string;
     birthDate: string;
   }): Promise<any> {
-    return this.request('/numerology/calculate', {
+    const result = await this.request<{
+      interpretation: string;
+      numbers: {life_path_number:number; destiny_number:number; soul_urge_number:number; personality_number:number};
+    }>('/numerology/calculate', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({full_name:data.fullName, birth_date:data.birthDate}),
     });
+    const n = result.numbers;
+    return {
+      lifePath:n.life_path_number, destiny:n.destiny_number,
+      soulUrge:n.soul_urge_number, personality:n.personality_number,
+      interpretation:result.interpretation,
+    };
   }
 
   async getMyNumerology(): Promise<any> {

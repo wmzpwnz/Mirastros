@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
-import { ClarifyButton } from '../../../components/ClarifyButton';
+
 import { DataForm, type FormData } from '../../../components/ui/DataForm';
 import { ResultCard } from '../../../components/ui/ResultCard';
 import { ResultActions } from '../../../components/ui/ResultActions';
@@ -120,9 +120,8 @@ export default function NumerologyPage() {
                 О нумерологии
               </h3>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Нумерология — древняя наука о числах, которая раскрывает скрытые
-                значения в вашем имени и дате рождения. Каждое число несет особую
-                вибрацию и влияет на вашу судьбу.
+                Это символический способ осмыслить имя и дату рождения.
+                Для имени используйте русский или английский алфавит.
               </p>
             </div>
           </>
@@ -183,7 +182,7 @@ export default function NumerologyPage() {
                     <div>
                       <div className="flex items-center justify-between mb-4">
                         <div className="w-16 h-16 flex items-center justify-center bg-white/10 text-white rounded-full text-2xl font-bold">
-                          {result.soulUrge}
+                          {result.soulUrge || '—'}
                         </div>
                       </div>
                       <p className="text-white font-semibold mb-2">
@@ -203,7 +202,7 @@ export default function NumerologyPage() {
                     <div>
                       <div className="flex items-center justify-between mb-4">
                         <div className="w-16 h-16 flex items-center justify-center bg-white/10 text-white rounded-full text-2xl font-bold">
-                          {result.personality}
+                          {result.personality || '—'}
                         </div>
                       </div>
                       <p className="text-white font-semibold mb-2">
@@ -225,15 +224,13 @@ export default function NumerologyPage() {
               />
             </div>
 
-            {/* Clarify with Mirastros */}
-            <ClarifyButton
-              onClarify={() => {
-                console.log('Opening chat with numerology context:', result);
-              }}
-              contextType="numerology"
-              contextData={result}
-              available={true}
-            />
+            <section className="rounded-lg border border-white/10 p-5 text-gray-200">
+              <p>{result.interpretation}</p>
+              <details className="my-4"><summary>Как посчитаны числа имени?</summary>
+                <p>В редакции Mirastros alphabet-2 буквы каждого алфавита получают значения от 1 до 9 по кругу. Ё идёт после Е. Для числа судьбы берём все буквы, для числа души — гласные, для числа личности — согласные. Y считаем гласной, Ь и Ъ учитываем только в общей сумме. Пробелы и знаки препинания пропускаем. Суммы сокращаем по тому же правилу, что и число пути.</p>
+              </details>
+              <Link href="/destiny-matrix">Сравнить с личной матрицей →</Link>
+            </section>
           </>
         )}
       </div>

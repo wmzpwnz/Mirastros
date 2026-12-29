@@ -38,7 +38,7 @@ async def calculate_numerology(
     numerology_service: NumerologyService = Depends(get_numerology_service)
 ):
     """
-    Calculate numerology numbers and generate interpretation
+    Calculate numerology numbers and explain the life path reduction
     
     **Access**: Freemium (1 calculation), Premium/Platinum (unlimited)
     
@@ -66,7 +66,7 @@ async def calculate_numerology(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to calculate numerology: {str(e)}"
+            detail="Не удалось сохранить расчёт нумерологии."
         )
 
 

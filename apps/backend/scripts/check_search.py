@@ -114,11 +114,21 @@ SYMBOLS = [
 ]
 
 
+IMAGES = [
+    ("dreams", "Что означает ясный восход солнца?", "Sun"),
+    ("dreams", "Что значит луна на обычном небосводе?", "Moon"),
+    ("dreams", "К чему снится находиться в замке?", "Castle"),
+    ("dreams", "Как Миллер трактует якорь в спокойном море?", "Anchor"),
+    ("dreams", "К чему снится теннисная ракетка?", None),
+    ("dreams", "Что означает микроскоп?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     suite = parser.parse_args().suite or "base"
