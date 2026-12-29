@@ -286,36 +286,31 @@ class DreamService:
         offset: int = 0
     ) -> List[Dict]:
         """Get user's dream journal history"""
-        try:
-            result = await db.execute(
-                select(DreamInterpretation)
-                .where(DreamInterpretation.user_id == UUID(str(user_id)))
-                .order_by(DreamInterpretation.created_at.desc())
-                .limit(limit)
-                .offset(offset)
-            )
-            dreams = result.scalars().all()
-            
-            return [
-                {
-                    "id": str(dream.id),
-                    "reading_context": dream.reading_context,
-                    "dream_description": dream.dream_description or "",
-                    "description": dream.dream_description or "",  # Alias for compatibility
-                    "symbols": dream.symbols or [],
-                    "interpretation": dream.interpretation or "",
-                    "themes": dream.themes or [],
-                    "emotions": dream.emotions or [],
-                    "created_at": dream.created_at.isoformat() if dream.created_at else None,
-                    "timestamp": dream.created_at.isoformat() if dream.created_at else None
-                }
-                for dream in dreams
-            ]
-        except Exception as e:
-            # Log error and return empty list
-            print(f"Error getting dream history: {str(e)}")
-            return []
-    
+        result = await db.execute(
+            select(DreamInterpretation)
+            .where(DreamInterpretation.user_id == UUID(str(user_id)))
+            .order_by(DreamInterpretation.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        dreams = result.scalars().all()
+
+        return [
+            {
+                "id": str(dream.id),
+                "reading_context": dream.reading_context,
+                "dream_description": dream.dream_description or "",
+                "description": dream.dream_description or "",  # Alias for compatibility
+                "symbols": dream.symbols or [],
+                "interpretation": dream.interpretation or "",
+                "themes": dream.themes or [],
+                "emotions": dream.emotions or [],
+                "created_at": dream.created_at.isoformat() if dream.created_at else None,
+                "timestamp": dream.created_at.isoformat() if dream.created_at else None
+            }
+            for dream in dreams
+        ]
+
     async def analyze_dream_patterns(
         self,
         db: AsyncSession,

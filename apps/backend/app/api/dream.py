@@ -196,7 +196,7 @@ async def get_dream_history(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve dream history: {str(e)}"
+            detail="Не удалось открыть дневник снов."
         )
 
 

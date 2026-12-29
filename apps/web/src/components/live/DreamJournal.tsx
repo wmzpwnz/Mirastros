@@ -1,140 +1,264 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { api } from '../../services/api';
 import styles from './Live.module.css';
+import css from './Dream.module.css';
+import { evidence, motifs, reflectionFor } from './links';
+import { DreamCinema } from './DreamCinema';
 
 type Dream = { id: string; dream_description: string; created_at: string };
-import {motifs} from './links';
-function DreamLine({
-  matches,
-  index: current,
+function date(d: Dream) {
+  const iso = d.created_at;
+  return new Date(
+    /Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + 'Z'
+  ).toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+function Pairs({
+  index,
+  select,
+  label,
+  dreams,
+  open,
 }: {
-  matches: Dream[];
   index: number;
+  select: (v: number) => void;
+  label: string;
+  dreams: Dream[];
+  open: (id: string) => void;
 }) {
-  const points = matches.map((dream, index) => ({
-    id: dream.id,
-    x: 10 + (280 * index) / (matches.length - 1),
-    y:
-      12 +
-      (Array.from(dream.id).reduce((sum, c) => sum + c.charCodeAt(0), 0) % 46),
+  const start = Math.min(
+    Math.max(0, index - 2),
+    Math.max(0, dreams.length - 6)
+  );
+  const slice = dreams.slice(start, start + 6);
+  const points = slice.map((d, i) => ({
+    x: 16 + (i * 268) / (slice.length - 1),
+    y: 46 + Math.sin((start + i) * 2 + 1) * 23,
   }));
   return (
-    <svg
-      viewBox="0 0 300 70"
-      width="100%"
-      aria-hidden="true"
-      style={{ maxWidth: 420, display: 'block', margin: 'auto' }}
-    >
-      <line
-        x1={points[current].x}
-        y1={points[current].y}
-        x2={points[current + 1].x}
-        y2={points[current + 1].y}
-        stroke="#ffc878"
-        strokeWidth="2.6"
-      />
-      <polyline
-        fill="none"
-        stroke="#af98d8"
-        points={points.map((p) => p.x + ',' + p.y).join(' ')}
-      />
-      {points.map(({ id, x, y }, i) => (
-        <g
-          opacity={i === current || i === current + 1 ? 1 : 0.4}
-          key={id}
-          transform={'translate(' + x + ' ' + y + ')'}
-        >
-          <circle r="9" fill="#c599fb" opacity=".16" />
-          <path
-            d="M0 -8 Q1 -1 6 0 Q1 1 0 8 Q-1 1 -6 0 Q-1 -1 0 -8Z"
-            fill="#ffdfa3"
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function DreamPair({ label, matches }: { label: string; matches: Dream[] }) {
-  const [index, setIndex] = useState(0);
-  return (
-    <details className={styles.constellation}>
-      <summary>
-        {label} · {matches.length}
-        <DreamLine matches={matches} index={index} />
-      </summary>
-      <div className={styles.row}>
-        <button
-          className={styles.action}
-          disabled={!index}
-          onClick={() => setIndex(index - 1)}
-        >
+    <>
+      <svg viewBox="0 0 300 92" className={css.sky} aria-label="Связи снов">
+        {points.slice(1).map((b, j) => {
+          const a = points[j],
+            active = j + start === index;
+          return (
+            <g
+              key={j}
+              role="button"
+              aria-pressed={active}
+              tabIndex={0}
+              aria-label={'Сравнить пару ' + (start + j + 1)}
+              onClick={() => select(start + j)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  select(start + j);
+                }
+              }}
+            >
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke={active ? '#ffe2a6' : '#ab9dd1'}
+                strokeWidth={active ? 2 : 1}
+              />
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="transparent"
+                strokeWidth="40"
+              />
+            </g>
+          );
+        })}
+        {points.map(({ x, y }, i) => (
+          <g
+            key={i}
+            pointerEvents="none"
+            transform={'translate(' + x + ' ' + y + ')'}
+            opacity={index === start + i || index + 1 === start + i ? 1 : 0.5}
+          >
+            <circle r="14" fill="#b9a2ff33" />
+            <circle r="9" stroke="#fdd79c88" fill="#281e47" />
+            <path
+              d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12Z"
+              fill="#ffeac1"
+            />
+          </g>
+        ))}
+      </svg>
+      <div className={css.pager}>
+        <button disabled={!index} onClick={() => select(index - 1)}>
           ← Новее
         </button>
         <span>
-          {index + 1} из {matches.length - 1}
+          {index + 1} из {dreams.length - 1}
         </span>
         <button
-          className={styles.action}
-          disabled={index >= matches.length - 2}
-          onClick={() => setIndex(index + 1)}
+          disabled={index >= dreams.length - 2}
+          onClick={() => select(index + 1)}
         >
           Старше →
         </button>
       </div>
-      <p>
-        В обеих записях встречается образ «{label}». Что изменилось между ними?
-      </p>
-      <div aria-live="polite" className={styles.pair}>
-        {matches.slice(index, index + 2).map((d) => (
-          <article key={d.id}>
-            <strong>
-              {new Date(d.created_at).toLocaleDateString('ru-RU')}
-            </strong>
-            <p>{d.dream_description}</p>
-          </article>
-        ))}
+      <div className={css.pair} aria-live="polite">
+        {dreams.slice(index, index + 2).map((d) => {
+          const parts = evidence(d.dream_description, label);
+          const first = parts.findIndex((p) => p.hit);
+          return (
+            <article key={d.id}>
+              <strong>{date(d)}</strong>
+              <p>
+                {first > 0 && parts[first - 1].text.length > 62 ? '…' : ''}
+                {parts[first - 1]?.text.slice(-62)}
+                <mark>{parts[first]?.text}</mark>
+                {parts[first + 1]?.text.slice(0, 82)}
+                {parts[first + 1]?.text.length > 82 || parts.length > first + 2
+                  ? '…'
+                  : ''}
+              </p>
+              <button onClick={() => open(d.id)}>Кино сна</button>
+              <Link href={'/history/dreams/' + encodeURIComponent(d.id)}>
+                Вся запись →
+              </Link>
+            </article>
+          );
+        })}
       </div>
-    </details>
+      <p>{reflectionFor(label)} Совпадение слов может быть случайным.</p>
+    </>
   );
 }
-
 export function DreamJournal() {
-  const [dreams, setDreams] = useState<Dream[]>([]);
+  const [dreams, set] = useState<Dream[]>();
+  const [failed, fail] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [selected, select] = useState('');
+  const [index, setIndex] = useState(0);
+  const [film, open] = useState('');
   useEffect(() => {
-    let active = true;
+    let live = true;
     api
-      .request<{ dreams: Dream[] }>('/dreams/history?limit=30')
-      .then((data) => {
-        if (active) setDreams(data.dreams);
+      .request<{ dreams: Dream[] }>('/dreams/history?limit=30', {
+        cache: 'no-store',
       })
-      .catch(() => {});
+      .then((data) => {
+        if (live) set(data.dreams);
+      })
+      .catch(() => {
+        if (live) fail(true);
+      });
     return () => {
-      active = false;
+      live = false;
     };
-  }, []);
+  }, [attempt]);
+  if (failed)
+    return (
+      <div role="alert" className={css.journal}>
+        Не удалось открыть дневник.{' '}
+        <button
+          onClick={() => {
+            fail(false);
+            retry(attempt + 1);
+          }}
+        >
+          Повторить
+        </button>
+      </div>
+    );
+  if (!dreams) return <p role="status">Открываем дневник…</p>;
   const groups = motifs
     .map(([label, pattern]) => ({
       label,
       matches: dreams.filter((d) => pattern.test(d.dream_description)),
     }))
-    .filter((group) => group.matches.length > 1);
-  if (!groups.length) return null;
+    .filter((g) => g.matches.length > 1)
+    .sort((a, b) => b.matches.length - a.matches.length);
+  const group = groups.find((g) => g.label === selected) || groups[0];
+  const current = dreams.find((d) => d.id === film);
+  if (current)
+    return (
+      <div className={css.journal}>
+        <button onClick={() => open('')}>← К дневнику</button>
+        <DreamCinema id={current.id} text={current.dream_description} />
+        <Link href={'/history/dreams/' + encodeURIComponent(current.id)}>
+          Открыть запись · {date(current)} →
+        </Link>
+      </div>
+    );
   return (
-    <section className={styles.stage}>
-      <h2>Созвездие снов</h2>
-      <p>
-        Повторяющиеся образы в последних 30 записях. Каждая звезда — запись,
-        слева самая свежая. Нажмите на линию, чтобы сравнить сны.
-      </p>
-      {groups.map(({ label, matches }) => (
-        <DreamPair key={label} label={label} matches={matches} />
-      ))}
+    <section className={css.journal}>
+      <header>
+        <h2>Созвездие снов</h2>
+        <small>ЗАПИСЕЙ · {dreams.length}</small>
+      </header>
+      {!dreams.length ? (
+        <p>
+          После первого толкования здесь появится сон. Его можно будет
+          посмотреть как короткую сцену.
+        </p>
+      ) : (
+        <>
+          {group ? (
+            <>
+              <p>
+                Образы в последних 30 снах. Слева — более свежий сон. Нажмите на
+                линию между звёздами, чтобы сравнить записи.
+              </p>
+              <div className={css.choices}>
+                {groups.map((g) => (
+                  <button
+                    key={g.label}
+                    aria-pressed={group === g}
+                    onClick={() => {
+                      select(g.label);
+                      setIndex(0);
+                    }}
+                  >
+                    {g.label} · {g.matches.length}
+                  </button>
+                ))}
+              </div>
+              <Pairs
+                index={index}
+                select={setIndex}
+                key={group.label}
+                dreams={group.matches}
+                label={group.label}
+                open={open}
+              />
+            </>
+          ) : (
+            <p>
+              Пока нет повторяющихся образов из словаря. Каждый сон уже можно
+              посмотреть отдельно.
+            </p>
+          )}
+          <h3>Последние сны</h3>
+          {dreams.map((d) => (
+            <div key={d.id} className={css.entry}>
+              <Link href={'/history/dreams/' + encodeURIComponent(d.id)}>
+                <small>{date(d)}</small>
+                <span>{d.dream_description}</span>
+              </Link>
+              <button onClick={() => open(d.id)}>Кино сна</button>
+            </div>
+          ))}
+          <Link href="/history">Вся история →</Link>
+        </>
+      )}
     </section>
   );
 }
-
 type Voice = {
   lang: string;
   start(): void;
@@ -162,97 +286,36 @@ export function Dictate({ append }: { append: (value: string) => void }) {
   }, []);
   if (!supported) return null;
   return (
-    <button
-      type="button"
-      className={styles.action}
-      onClick={() => {
-        const recorder = voice.current;
-        if (!recorder) return;
-        if (status === 'Слушаю…') {
-          recorder.abort();
-          return;
-        }
-        recorder.lang = 'ru-RU';
-        recorder.onresult = (e) => append(e.results[0][0].transcript);
-        recorder.onerror = () => setStatus('Диктовка прервана');
-        recorder.onend = () =>
-          setStatus((old) => (old === 'Слушаю…' ? '' : old));
-        try {
-          recorder.start();
-          setStatus('Слушаю…');
-        } catch {
-          setStatus('Диктовка недоступна');
-        }
-      }}
-    >
-      {status || 'Рассказать голосом'}
-    </button>
-  );
-}
-
-type Film = { state: 'processing' | 'ready' | 'failed'; url?: string };
-export function DreamFilm({ id }: { id: string }) {
-  const [enabled, setEnabled] = useState(false);
-  const [film, setFilm] = useState<Film>();
-  useEffect(() => {
-    api
-      .request<{ enabled: boolean }>('/dreams/film-status')
-      .then((v) => setEnabled(v.enabled))
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
-    if (film?.state !== 'processing') return;
-    let active = true;
-    let timer: number;
-    async function poll(attempt: number) {
-      try {
-        const job = await api.request<Film>(
-          '/dreams/' + encodeURIComponent(id) + '/film',
-          { method: 'POST' },
-          true,
-          65000
-        );
-        if (!active) return;
-        if (job.state === 'processing' && attempt < 60)
-          timer = window.setTimeout(() => poll(attempt + 1), 5000);
-        else setFilm(job.state === 'processing' ? { state: 'failed' } : job);
-      } catch {
-        if (active) setFilm({ state: 'failed' });
-      }
-    }
-    void poll(0);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [id, film?.state]);
-  if (!enabled) return null;
-  return (
-    <section className={styles.stage}>
-      <h2>Кино сна</h2>
-      {!film && (
-        <>
-          <p>
-            DeepSeek получит текст сна, Replicate — описание сцены. Один клип за
-            сутки. Видео доступно временно.
-          </p>
-          <button
-            className={styles.action}
-            onClick={() => setFilm({ state: 'processing' })}
-          >
-            Разрешить передачу и создать клип
-          </button>
-        </>
-      )}
-      {film?.state === 'processing' && (
-        <p role="status">Давай вернёмся в твой сон. Я собираю его образы…</p>
-      )}
-      {film?.state === 'ready' && (
-        <video controls playsInline src={film.url} style={{ width: '100%' }} />
-      )}
-      {film?.state === 'failed' && (
-        <p role="status">Клип пока недоступен. Запись сна сохранена.</p>
-      )}
-    </section>
+    <>
+      {' '}
+      <small>
+        При диктовке браузер может передать голос службе распознавания речи.
+      </small>
+      <button
+        type="button"
+        className={styles.action}
+        onClick={() => {
+          const recorder = voice.current;
+          if (!recorder) return;
+          if (status === 'Слушаю…') {
+            recorder.abort();
+            return;
+          }
+          recorder.lang = 'ru-RU';
+          recorder.onresult = (e) => append(e.results[0][0].transcript);
+          recorder.onerror = () => setStatus('Диктовка прервана');
+          recorder.onend = () =>
+            setStatus((old) => (old === 'Слушаю…' ? '' : old));
+          try {
+            recorder.start();
+            setStatus('Слушаю…');
+          } catch {
+            setStatus('Диктовка недоступна');
+          }
+        }}
+      >
+        {status || 'Рассказать голосом'}
+      </button>
+    </>
   );
 }

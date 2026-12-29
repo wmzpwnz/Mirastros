@@ -1,0 +1,235 @@
+.page {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 74% 8%, #49316b66, transparent 52%),
+    linear-gradient(155deg, #111530, #0a091a 65%);
+  color: #e9e3fa;
+  padding: 14px max(14px, env(safe-area-inset-left))
+    calc(88px + env(safe-area-inset-bottom));
+  font: 15px/1.5 system-ui, sans-serif;
+}
+.inner {
+  max-width: 780px;
+  margin: auto;
+}
+.top,
+.cinema header,
+.journal header,
+.pager,
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.top {
+  border-bottom: 1px solid #e6c59442;
+  padding-bottom: 10px;
+  font-size: 13px;
+  color: #d4ccee;
+}
+.top span,
+.page small {
+  color: #e4c691;
+  font-size: 10px;
+  letter-spacing: 0.11em;
+}
+.page h1,
+.page h2,
+.page h3 {
+  font: normal clamp(26px, 4vw, 36px) / 1.15 var(--font-display), Georgia, serif;
+  color: #f6e4cc;
+}
+.page h1 {
+  text-align: center;
+  font-size: clamp(34px, 6vw, 50px);
+  margin: 18px auto;
+}
+.page h3 {
+  font-size: 23px;
+  margin-top: 24px;
+}
+.tabs,
+.choices,
+.controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tabs {
+  margin: 0 auto 16px;
+  justify-content: center;
+  max-width: 460px;
+}
+.tabs button,
+.controls > * {
+  flex: 1;
+}
+.tabs button,
+.journal button,
+.cinema button,
+.controls a {
+  min-height: 44px;
+  background: #1a1936;
+  border: 1px solid #b2a1e754;
+  border-radius: 22px;
+  color: #e1d7fe;
+  padding: 8px 13px;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+}
+.page button[aria-pressed='true'],
+.controls button:first-child,
+.controls a {
+  background: linear-gradient(135deg, #594575, #322858);
+  border-color: #f8d699ad;
+  color: #fff4d9;
+  box-shadow: inset 0 0 14px #ffe2ff14;
+}
+.page button:disabled {
+  opacity: 0.55;
+}
+.page :focus-visible {
+  outline: 2px solid #ffdb91;
+  outline-offset: 2px;
+}
+.journal,
+.cinema {
+  padding: clamp(12px, 3vw, 26px);
+  border: 1px solid #e5c49466;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #2c2549c4, #100e24 58%);
+  box-shadow: inset 0 0 0 4px #19172d, inset 0 0 0 5px #cbb0ff20;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.journal .cinema {
+  border: 0;
+  box-shadow: none;
+  padding: 12px 0;
+  background: none;
+  margin: 0;
+}
+.journal p,
+.cinema p {
+  margin: 10px 0;
+  color: #d0c8e8;
+  font-size: 14px;
+}
+.cinema canvas,
+.cinema video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 0 22px #9162c72b;
+  outline: 1px solid #e2b58166;
+  margin: 16px 0;
+}
+.cinema > small {
+  font-size: 12px;
+  color: #bbb1d5;
+  letter-spacing: 0;
+  display: block;
+}
+.cinema .controls {
+  margin: 12px 0;
+}
+.cloud:not(:empty) {
+  border-top: 1px solid #dac1f438;
+  margin-top: 14px;
+}
+.sky {
+  display: block;
+  width: 100%;
+  max-width: 485px;
+  margin: 6px auto;
+  background: radial-gradient(ellipse, #7452a24d, transparent 68%),
+    radial-gradient(#fff6 1px, transparent 1px) 2px 6px/43px 31px,
+    radial-gradient(#fff3 1px, transparent 1px) 12px 4px/71px 47px;
+}
+.sky g[role] {
+  cursor: pointer;
+}
+.sky g[role]:hover line:first-child,
+.sky g[role]:focus line:first-child {
+  stroke: white;
+  stroke-width: 3;
+}
+.pager {
+  max-width: 440px;
+  margin: auto;
+  color: #d3bee8;
+  font-size: 13px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.pair article {
+  display: flex;
+  flex-direction: column;
+  background: #8e7dba12;
+  border: 1px solid #ccbbf444;
+  border-radius: 12px;
+  padding: 10px;
+}
+.pair strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: #eace98;
+}
+.pair p {
+  flex: 1;
+}
+.pair mark {
+  background: #ffcf8830;
+  color: #ffdd9e;
+}
+.pair a,
+.journal > a,
+.entry a {
+  display: block;
+  min-height: 44px;
+  padding: 12px 0;
+  font-size: 14px;
+  color: #ebd5b5;
+}
+.pair a {
+  text-align: center;
+}
+.entry {
+  border-bottom: 1px solid #c5b4dd30;
+}
+.entry a {
+  min-width: 0;
+}
+.entry span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e8e1ff;
+}
+.entry button {
+  flex: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .cinema canvas {
+    width: 55%;
+    float: left;
+    margin: 12px 16px 12px 0;
+  }
+  .cinema {
+    display: flow-root;
+  }
+  .cloud {
+    clear: both;
+  }
+  .page h1 {
+    font-size: 27px;
+    margin: 8px;
+  }
+}

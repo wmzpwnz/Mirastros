@@ -1,7 +1,9 @@
 'use client';
 import { DreamMemory, MotifSources } from '../../../components/live/MotifSources';
 import { motifs, type Ritual } from '../../../components/live/links';
-import { DreamFilm, DreamJournal, Dictate } from '../../../components/live/DreamJournal';
+import { DreamCinema } from '../../../components/live/DreamCinema';
+import css from '../../../components/live/Dream.module.css';
+import { DreamJournal, Dictate } from '../../../components/live/DreamJournal';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -14,6 +16,7 @@ import { ResultActions } from '../../../components/ui/ResultActions';
 import { ErrorDisplay } from '../../../components/ui/ErrorDisplay';
 
 export default function DreamPage() {
+  const [journal,setJournal]=useState(false);
   const [dreamText, setDreamText] = useState('');
   const [readingId, setReadingId] = useState('');
   const [readings, setReadings] = useState<Ritual[]>([]);
@@ -63,28 +66,21 @@ export default function DreamPage() {
   };
 
   return (
-    <div className="min-h-screen py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-12 text-center">
-          <Link
-            href="/dashboard"
-            className="inline-block text-mirastros-gold hover:text-mirastros-gold/80 mb-4 transition"
-          >
-            ← Назад к панели
-          </Link>
-          <h1 className="font-cinzel text-4xl font-bold text-white mb-4">
-            Толкование снов
-          </h1>
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            Раскройте тайные послания вашего подсознания
-          </p>
-        </div>
-
-        {!interpretation ? (
+    <div className={css.page}>
+      <div className={css.inner}>
+        <header className={css.top}>
+          <Link href="/dashboard">← Главная</Link>
+          <span>✧　МИРАСТРОС</span>
+        </header>
+        <h1>Сны и образы</h1>
+        <nav className={css.tabs} aria-label="Сны">
+          <button aria-pressed={!journal} onClick={()=>setJournal(false)}>{interpretation?'Разбор сна':'Записать сон'}</button>
+          <button disabled={loading} aria-pressed={journal} onClick={()=>setJournal(true)}>Мой дневник</button>
+        </nav>
+        {journal?<DreamJournal/>:!interpretation ? (
           <>
             {/* Dream Input */}
-            <div className="bg-white/5 border border-white/10 rounded-lg p-8 mb-8">
+            <div className="bg-white/5 border border-white/10 rounded-lg p-4 mb-4">
               <h2 className="font-cinzel text-2xl font-bold text-white mb-6">
                 Опишите ваш сон
               </h2>
@@ -100,7 +96,7 @@ export default function DreamPage() {
                   error={error}
                   placeholder="Опишите ваш сон как можно подробнее: что вы видели, чувствовали, кто присутствовал..."
                   submitButtonText="Получить толкование"
-                  rows={8}
+                  rows={4}
                   beforeSubmit={<fieldset disabled={loading} className="min-w-0">
                 {(readings.length > 0 || readingId) && <label className="block">
                   С каким раскладом сравнить сон?
@@ -139,7 +135,7 @@ export default function DreamPage() {
             </div>
 
             {/* Info */}
-            <DreamJournal />
+
             <div className="bg-white/5 border border-white/10 rounded-lg p-6">
               <h3 className="font-cinzel text-lg font-bold text-white mb-3">
                 О толковании снов
@@ -202,7 +198,7 @@ export default function DreamPage() {
               />
 
               {/* Advice */}
-              {interpretation.dream_id && <DreamFilm id={interpretation.dream_id} />}
+              {interpretation.dream_id && <DreamCinema key={interpretation.dream_id} id={interpretation.dream_id} text={interpretation.dream} />}
               {interpretation.advice && (
                 <ResultCard
                   title="💡 Совет"
@@ -215,19 +211,12 @@ export default function DreamPage() {
               <ResultActions
                 onNewConsultation={handleNewDream}
                 newConsultationLabel="Новый сон"
-                historyLink="/journal"
+                historyLink="/history"
               />
             </div>
 
             {/* Clarify with Mirastros */}
-            <ClarifyButton
-              onClarify={() => {
-                console.log('Opening chat with dream context:', interpretation);
-              }}
-              contextType="dream"
-              contextData={interpretation}
-              available={true}
-            />
+            <ClarifyButton contextType="dreams" contextData={{reading_id:interpretation.dream_id}} />
           </>
         )}
       </div>
