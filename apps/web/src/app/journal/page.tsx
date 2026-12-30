@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { ThemeReview } from '../../components/live/ThemeReview';
 import { api } from '../../services/api';
 
 export default function JournalPage() {
@@ -69,7 +70,7 @@ export default function JournalPage() {
                 Дневник практик
               </h1>
               <p className="text-gray-400">
-                Записывайте свои наблюдения и получайте инсайты от AI
+                Сохраняйте впечатления и возвращайтесь к важным вопросам
               </p>
             </div>
             <button
@@ -81,6 +82,7 @@ export default function JournalPage() {
           </div>
         </div>
 
+        <ThemeReview />
         {/* New Entry Form */}
         {showNewEntry && (
           <div className="mb-8 bg-white/5 border border-white/10 rounded-lg p-6">

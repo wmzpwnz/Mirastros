@@ -4,7 +4,7 @@ import { Pair } from '../../../components/live/Oracles';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
-import { ClarifyButton } from '../../../components/ClarifyButton';
+
 import { QuestionForm } from '../../../components/ui/QuestionForm';
 import { ResultCard } from '../../../components/ui/ResultCard';
 import { ResultText } from '../../../components/ui/ResultText';
@@ -19,7 +19,11 @@ export default function LenormandPage() {
 
   const spreadTypes = [
     { value: 'five', label: 'Пять карт', description: 'Развитие ситуации' },
-    { value: 'three', label: 'Три карты', description: 'Прошлое, настоящее, будущее' },
+    {
+      value: 'three',
+      label: 'Три карты',
+      description: 'Прошлое, настоящее, будущее',
+    },
     { value: 'nine', label: 'Девять карт', description: 'Полный расклад' },
   ];
 
@@ -28,14 +32,19 @@ export default function LenormandPage() {
     setLoading(true);
 
     try {
-      const result = await api.getLenormandReading(spreadType + '-card', question);
+      const result = await api.getLenormandReading(
+        spreadType + '-card',
+        question
+      );
       setReading({
         ...result,
         question,
         spreadType,
       });
     } catch (err: any) {
-      setError(err.message || 'Ошибка при получении расклада Ленормана');
+      setError(
+        'Не удалось получить расклад. Проверьте соединение и повторите попытку.'
+      );
     } finally {
       setLoading(false);
     }
@@ -93,7 +102,9 @@ export default function LenormandPage() {
                         }`}
                       >
                         <div className="font-semibold">{type.label}</div>
-                        <div className="text-xs opacity-75">{type.description}</div>
+                        <div className="text-xs opacity-75">
+                          {type.description}
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -119,10 +130,10 @@ export default function LenormandPage() {
                 О картах Ленормана
               </h3>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Карты Ленормана — это система гадания, известная своей точностью и прямотой.
-                Каждая карта имеет четкое значение и легко интерпретируется.
-                Расклад Ленормана помогает получить практичные и конкретные ответы на ваши вопросы.
-                Выберите тип расклада и задайте вопрос, который вас волнует.
+                В колоде 36 образов. Выберите две карты из расклада. Первая
+                задаёт тему, вторая предлагает вопрос для размышления. Порядок
+                карт меняет прочтение. По одной и той же паре можно увидеть
+                разные стороны ситуации.
               </p>
             </div>
           </>
@@ -141,8 +152,13 @@ export default function LenormandPage() {
                   <div>
                     <p className="italic mb-3">{reading.question}</p>
                     <p className="text-gray-400 text-sm">
-                      Тип расклада: <span className="text-mirastros-gold">
-                        {spreadTypes.find(t => t.value === reading.spreadType)?.label}
+                      Тип расклада:{' '}
+                      <span className="text-mirastros-gold">
+                        {
+                          spreadTypes.find(
+                            (t) => t.value === reading.spreadType
+                          )?.label
+                        }
                       </span>
                     </p>
                   </div>
@@ -175,16 +191,6 @@ export default function LenormandPage() {
                 historyLink="/history"
               />
             </div>
-
-            {/* Clarify with Mirastros */}
-            <ClarifyButton
-              onClarify={() => {
-                console.log('Opening chat with lenormand context:', reading);
-              }}
-              contextType="lenormand"
-              contextData={reading}
-              available={true}
-            />
           </>
         )}
       </div>

@@ -122,6 +122,22 @@ export function Review({
                   }
                 }}
               >
+                <fieldset>
+                  <legend>Русское издание · по желанию</legend>
+                  <p>
+                    Заполните оба поля для поиска по переводу. Оригинал
+                    сохранится для сверки. Оставьте оба поля пустыми для выпуска
+                    на языке оригинала.
+                  </p>
+                  <label>
+                    Текст перевода
+                    <textarea name="translation" maxLength={5000} rows={5} />
+                  </label>
+                  <label>
+                    Переводчик
+                    <input name="translator" maxLength={120} />
+                  </label>
+                </fieldset>
                 <label>
                   Издание, год и страница
                   <input name="edition" required maxLength={150} />
@@ -143,7 +159,7 @@ export function Review({
                   />{' '}
                   Сверил со сканом, проверил права и уместность цитаты
                 </label>
-                <button disabled={busy}>Выпустить проверенный оригинал</button>
+                <button disabled={busy}>Выпустить проверенное издание</button>
               </form>
             </details>
           ))}

@@ -15,7 +15,7 @@ export default function NatalMethodologyPage() {
   return <main className={styles.page}>
     <header className={styles.topbar}>
       <Link href="/services/natal" className={styles.back}>← <span>К натальной карте</span></Link>
-      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>MIRASTROS · STANDARD 2</span></div>
+      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>MIRASTROS · STANDARD 4</span></div>
       <span />
     </header>
     <article className={styles.methodology}>
@@ -25,6 +25,20 @@ export default function NatalMethodologyPage() {
       <section className={styles.methodologySection}>
         <h2>Параметры этой редакции</h2>
         <dl className={styles.conventionGrid}>{conventions.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section>
+      <section className={styles.methodologySection}>
+        <h2>Контрольные карты</h2>
+        <p>Статус методики · реализована, воспроизводима. Для проверки мы повторили часть расчётов другим способом с Astronomy Engine 2.1.19.</p>
+        <dl className={styles.conventionGrid}>
+          <div><dt>30 долгот планет</dt><dd>Расхождение до 0,0033°</dd></div>
+          <div><dt>312 границ домов, ASC и MC</dt><dd>Расхождение до 0,00006°</dd></div>
+          <div><dt>5 соляров на 2027 год</dt><dd>Разница до 23 секунд</dd></div>
+        </dl>
+        <p>Допуски проекта составляют 0,02° для углов и 5 минут для соляра. В Дашогузе, Лондоне, Сиднее и Буэнос-Айресе проверены шесть систем домов, в Тромсё — только равные дома и целые знаки.</p>
+        <p>Сверка охватывает указанные даты и координаты. Она не устанавливает точность трактовок. Полная историческая проверка часовых поясов и внешняя рецензия ещё предстоят.</p>
+        <p><a download href="/natal-checks-v4.json">Долготы и паспорта карт · JSON</a></p>
+        <p><a href="https://github.com/wmzpwnz/Mirastros/blob/5b381079e7e89c4dc65f82f6cddf625ac8f98842/apps/backend/reference_geometry.py">Как воспроизвести сверку →</a></p>
+        <p><a download href="/geometry-1.json">Контрольные углы, дома и соляры · JSON</a></p>
       </section>
       <section className={styles.methodologySection}>
         <h2>От рождения до расчёта</h2>

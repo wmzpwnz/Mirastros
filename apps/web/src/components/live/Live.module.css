@@ -49,3 +49,12 @@ button.line:enabled {color:#f3c477}
  .pair article {animation:rise .35s ease-out}
  @keyframes rise{from{transform:translateY(12px);opacity:.2}}
 }
+.routeFrame {width:min(100%,460px);aspect-ratio:3;isolation:isolate;position:relative;display:grid;align-items:center;margin:auto;background:radial-gradient(ellipse at bottom,#60435855,transparent 70%)}
+.routeScene {width:100%;height:100%;position:absolute;inset:0;pointer-events:none;opacity:0}
+.routeFrame[data-ready] .voyage {visibility:hidden}
+.routeFrame[data-ready] .routeScene {opacity:1}
+.tile small {display:block;font:12px/1.3 system-ui;color:#d9c6e7;margin-top:8px;overflow-wrap:anywhere}
+.stage .tile {flex:0 1 124px;padding:10px 4px;overflow-wrap:anywhere}
+@media (max-width:510px) {
+  .stage .tile {flex-basis:calc((100% - 24px) / 3);font-size:14px}
+}

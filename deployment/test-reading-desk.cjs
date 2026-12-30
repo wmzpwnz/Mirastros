@@ -1,11 +1,11 @@
 // Local disposable API only. Supply a fixture token with access to all five modules.
-const { chromium } = require('playwright');
+const { webkit, chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const web = 'http://127.0.0.1:3196';
 async function main() {
   assert(process.env.SCENARIO_TOKEN);
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH,
+  const browser = await (process.env.WEBKIT_PATH ? webkit : chromium).launch({
+    executablePath: process.env.WEBKIT_PATH || process.env.CHROMIUM_PATH,
   });
   try {
     const p = await browser.newPage({ reducedMotion: 'reduce' });
@@ -50,7 +50,17 @@ async function main() {
           [390, 844],
         ]) {
           await p.setViewportSize({ width, height });
-          await p.evaluate(() => document.fonts.ready);
+          // WebKit can report the previous layout before the resize has painted.
+          await p.waitForFunction(
+            ([w, h]) => innerWidth === w && innerHeight === h,
+            [width, height]
+          );
+          await p.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve))
+            );
+          });
           assert(
             await p.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth + 1

@@ -1,10 +1,13 @@
 'use client';
 import { useState } from 'react';
+import { RouteScene } from './RouteScene';
 import { Pieces } from './Pieces';
 import styles from './Live.module.css';
 
 type Hex = {
   number: number;
+  prompt?: string;
+  position?: string;
   chinese: string;
   binary: string;
   throws?: number[][];
@@ -128,7 +131,9 @@ export function Changes({ cast }: { cast: Cast }) {
         >
           Книга перемен · исходный текст и перевод Джеймса Легга ↗
         </a>
-        <p><a href="/methods/v1#coins">Пример превращения линии →</a></p>
+        <p>
+          <a href="/methods/v1#coins">Пример превращения линии →</a>
+        </p>
       </details>
     </section>
   );
@@ -182,7 +187,8 @@ export function Stones({ runes }: { runes: Rune[] }) {
       <details>
         <summary>Почему такой результат?</summary>
         <p>
-          <a href="/methods/v1#runes">Источники и границы метода →</a><br />
+          <a href="/methods/v1#runes">Источники и границы метода →</a>
+          <br />
           Старший футарк — исторический ряд из 24 знаков. Здесь программа
           выбирает разные руны случайно и отдельно определяет ориентацию.
           Перевёрнутые значения принадлежат современной практике гадания.
@@ -197,6 +203,8 @@ export function Stones({ runes }: { runes: Rune[] }) {
 
 type Card = {
   number: number;
+  prompt?: string;
+  position?: string;
   name: string;
   keywords: string[];
   meaning: string;
@@ -228,6 +236,7 @@ export function Pair({ cards }: { cards: Card[] }) {
           >
             <strong>{c.number}</strong>
             {c.name}
+            {c.position && <small>{c.position}</small>}
           </button>
         ))}
       </div>
@@ -236,47 +245,67 @@ export function Pair({ cards }: { cards: Card[] }) {
           <p>
             {cards[pair[0]].name} → {cards[pair[1]].name}
           </p>
-          <svg
-            viewBox="0 0 360 78"
-            className={styles.voyage}
-            aria-hidden="true"
-          >
-            <path
-              d="M5 61 Q70 50 126 62 T255 61 T355 59 M10 68 Q69 58 123 68 T249 66 T351 64"
-              stroke="#958bb7"
-              opacity=".6"
-              fill="none"
+          <div className={styles.routeFrame}>
+            <RouteScene
+              ship={voyage ? (cards[pair[0]].number === 3 ? 0 : 1) : -1}
             />
-            <path
-              className={styles.thread}
-              d="M22 51 Q180 -28 338 51"
-              stroke="#e9bf76"
-              strokeWidth="1.7"
-              fill="none"
-              pathLength="1"
-            />
-            <text x="8" y="55" fill="#ffdb8d" fontSize="22">
-              {voyage && cards[pair[0]].number === 27 ? '✉' : voyage ? '' : '✧'}
-            </text>
-            <text x="326" y="55" fill="#ffdb8d" fontSize="22">
-              {voyage && cards[pair[1]].number === 27 ? '✉' : voyage ? '' : '✦'}
-            </text>
-            {voyage && (
-              <g
-                transform={
-                  cards[pair[0]].number === 3
-                    ? 'translate(22 51)'
-                    : 'translate(338 51)'
-                }
-                fill="#eac77a"
-              >
-                <path d="M-14 0H14L8 7H-8Z M-1 -22V-3H-12Z M1 -18L11 -3H1Z" />
-              </g>
-            )}
-          </svg>
+            <svg
+              viewBox="0 0 360 78"
+              className={styles.voyage}
+              aria-hidden="true"
+            >
+              <path
+                d="M5 61 Q70 50 126 62 T255 61 T355 59 M10 68 Q69 58 123 68 T249 66 T351 64"
+                stroke="#958bb7"
+                opacity=".6"
+                fill="none"
+              />
+              <path
+                className={styles.thread}
+                d="M22 51 Q180 -28 338 51"
+                stroke="#e9bf76"
+                strokeWidth="1.7"
+                fill="none"
+                pathLength="1"
+              />
+              <text x="8" y="55" fill="#ffdb8d" fontSize="22">
+                {voyage && cards[pair[0]].number === 27
+                  ? '✉'
+                  : voyage
+                  ? ''
+                  : '✧'}
+              </text>
+              <text x="326" y="55" fill="#ffdb8d" fontSize="22">
+                {voyage && cards[pair[1]].number === 27
+                  ? '✉'
+                  : voyage
+                  ? ''
+                  : '✦'}
+              </text>
+              {voyage && (
+                <g
+                  transform={
+                    cards[pair[0]].number === 3
+                      ? 'translate(22 51)'
+                      : 'translate(338 51)'
+                  }
+                  fill="#eac77a"
+                >
+                  <path d="M-14 0H14L8 7H-8Z M-1 -22V-3H-12Z M1 -18L11 -3H1Z" />
+                </g>
+              )}
+            </svg>
+          </div>
           <p>
             {voyage
-              ? 'Письмо даёт образ сообщения, Корабль — расстояния. Одно из возможных прочтений — весть издалека.'
+              ? cards[pair[0]].number === 27 && cards[pair[1]].prompt
+                ? 'Тема Письма — сообщение. Корабль добавляет расстояние. Какую весть вы ждёте издалека?'
+                : 'Письмо даёт образ сообщения, Корабль — расстояния. Одно из возможных прочтений — весть издалека.'
+              : cards[pair[1]].prompt
+              ? 'Тема пары — ' +
+                cards[pair[0]].keywords[0] +
+                '. ' +
+                cards[pair[1]].prompt
               : 'Как образ «' +
                 cards[pair[1]].keywords[0] +
                 '» уточняет тему «' +
@@ -285,6 +314,11 @@ export function Pair({ cards }: { cards: Card[] }) {
           </p>
           <details>
             <summary>Почему такой результат?</summary>
+            <p>
+              В чтении Mirastros первая карта задаёт тему, вторая уточняет её.
+              Поменяйте порядок и сравните вопросы.{' '}
+              <a href="/methods/v1#lenormand-ru-1">Методика и версия →</a>
+            </p>
             {pair.map((i) => (
               <p key={i}>
                 {cards[i].name} · {cards[i].meaning}
