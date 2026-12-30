@@ -6,6 +6,7 @@ from datetime import date
 
 
 class MandalaGenerationRequest(BaseModel):
+    explain: bool = False
     """Request schema for mandala generation"""
     birth_date: date = Field(..., description="User's birth date for personalized mandala")
     intention: str = Field(
@@ -24,6 +25,7 @@ class MandalaGenerationRequest(BaseModel):
 
 
 class MandalaResponse(BaseModel):
+    ai_note: str | None = None
     """Response schema for mandala generation"""
     birth_date: str
     intention: str

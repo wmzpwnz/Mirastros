@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import {questions} from './position';
 import { dealFans } from './fans';
 import { DeckCanvas } from './DeckCanvas';
 import Link from 'next/link';
@@ -462,13 +463,17 @@ export default function TarotRitual() {
                     </h2>
                     <p>{reading.cards[activeCard].interpretation}</p>
                     <p className={styles.prompt}>
-                      Что в этом образе связано с твоим вопросом, а что не
-                      откликается?
+                      {questions[reading.cards[activeCard].position] || 'Что в этом образе связано с вашим вопросом?'}
                     </p>
                   </section>
                   <details className={styles.fullReading}>
                     <summary>Общая нить расклада</summary>
                     <p>{reading.interpretation}</p>
+                    {reading.cards.slice(1).map((second,i)=>{
+                      const first=reading.cards[i];
+                      return <p key={i}><strong>{first.name} → {second.name}</strong><br/>{first.position} · {first.theme}. {second.position} · {second.theme}. {first.reversed!==second.reversed?'Одна карта перевёрнута. Где появляется внутреннее сопротивление?':first.suit===second.suit?'Что объединяет эти две позиции в пределах одной масти?':'Что меняется при переходе от первой темы ко второй?'}</p>
+                    })}
+                    <Link href={'/history/tarot/'+reading.reading_id+'#notes'}>Наблюдения и напоминание через три недели →</Link>
                     {reading.natal_context && <p>Из вашей натальной карты · {reading.natal_context.planet}, {reading.natal_context.sign}. {reading.natal_context.prompt}</p>}
                     <label>Что откликнулось за день?
                       <textarea value={note} maxLength={1000} onChange={event => { setNote(event.target.value); setNoteState(''); }} />
@@ -742,6 +747,7 @@ export default function TarotRitual() {
               </button>
               {library && (
                 <>
+                  <small>Иллюстрации Памелы Колман Смит · Чикаго, 1918. <a href="https://www.gutenberg.org/ebooks/43548">Источник ↗</a></small>
                   <label htmlFor="card-search">Найти карту</label>
                   <input
                     id="card-search"
@@ -761,6 +767,7 @@ export default function TarotRitual() {
                           <summary>
                             {c.symbol} {c.name}
                           </summary>
+                          {c.image&&<img loading="lazy" src={c.image} width="140" alt={c.name}/>}
                           <p>{c.upright}</p>
                           <h4>Перевёрнутое положение</h4>
                           <p>{c.reversed}</p>

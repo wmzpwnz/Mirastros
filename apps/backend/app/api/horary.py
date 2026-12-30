@@ -1,5 +1,6 @@
 """Horary Astrology API Endpoints"""
 
+from app.services.reading_note import reading_note
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.horary import HoraryQuestionRequest, HoraryChartResponse
 from app.services.horary import horary_service
@@ -21,7 +22,12 @@ async def ask_horary_question(
     for the moment the question is asked.
     """
     try:
-        result = await horary_service.answer_question(request.question)
+        result = await horary_service.answer_question(request)
+        await reading_note(result, request, current_user, "horary")
         return HoraryChartResponse(**result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to answer horary question: {str(e)}")
+    except ValueError as exc:
+        if type(exc) is ValueError:
+            raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(500, "Ошибка данных карты.") from exc
+    except Exception as exc:
+        raise HTTPException(500, "Карту построить не удалось. Проверьте исходные данные.") from exc

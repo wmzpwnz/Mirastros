@@ -28,6 +28,9 @@ export interface BirthLocation {
 
 // Natal Chart
 export interface NatalChart {
+  ascendant?: {sign:string;degree:number};
+  midheaven?: {sign:string;degree:number};
+  lunarNodes?: Record<string, {sign:string;degree:number}>;
   id: string;
   userId: string;
   planets: Record<string, PlanetPosition>;

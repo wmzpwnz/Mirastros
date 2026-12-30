@@ -3,14 +3,13 @@
 from datetime import datetime, date
 from typing import Dict, Any, List
 import math
-from app.services.llm import llm_service
+
 
 
 class MandalaService:
     """Service for personalized mandala generation"""
     
     def __init__(self):
-        self.llm = llm_service
         self.zodiac_colors = {
             "Aries": ["#FF0000", "#FF6B6B"],
             "Taurus": ["#00FF00", "#90EE90"],
@@ -105,43 +104,12 @@ class MandalaService:
         
         num_petals = life_path * 2  # 2-18 petals
         
-        # Generate symbols based on zodiac
-        symbols = [
-            f"{zodiac} energy",
-            "Sacred geometry",
-            f"{num_petals}-fold symmetry",
-            "Cosmic unity"
-        ]
-        
-        # Generate AI meditation instructions
-        prompt = f"""You are a meditation guide. Create meditation instructions for a personalized mandala.
-
-Birth Date: {birth_date}
-Zodiac Sign: {zodiac}
-Intention: {intention}
-Mandala Colors: {', '.join(colors)}
-Number of Petals: {num_petals}
-
-Provide:
-1. Step-by-step meditation instructions (5-7 steps)
-2. How to use the mandala for meditation
-3. Breathing techniques
-4. Visualization guidance
-5. A powerful affirmation related to their intention
-
-Keep the instructions clear, calming, and transformative."""
-
-        meditation_instructions = await self.llm.generate(prompt)
-        
-        # Generate affirmation
-        affirmation = f"I am aligned with {intention}. My energy flows in perfect harmony with the universe."
-        
-        # Generate SVG mandala
+        symbols = [f"Лучей • {num_petals}", "Круг"]
+        meditation_instructions = ("Остановите взгляд в центре. Проследите один луч до края. "
+                                   "На выдохе вернитесь к центру. Заметьте, изменилось ли ваше внимание.")
+        affirmation = "Сегодня я выбираю уделить время своему намерению."
         svg_data = self._generate_svg_mandala(colors, num_petals)
-        
-        # Generate description
-        mandala_description = f"A personalized {zodiac} mandala with {num_petals} petals, designed to support your intention of {intention}. The colors {' and '.join(colors)} resonate with your birth energy."
-        
+        mandala_description = f"Мандала из {num_petals} лепестков. В центре внимания — {intention}."
         return {
             "birth_date": birth_date.isoformat(),
             "intention": intention,

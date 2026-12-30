@@ -1,4 +1,5 @@
 'use client';
+import {Review} from './Review';
 import { useEffect, useState } from 'react';
 import { api } from '../../../services/api';
 import { motifs } from '../../../components/live/links';
@@ -213,6 +214,10 @@ export default function Library() {
               )}
             </details>
           )}
+          <details>
+            <summary>Редактура и новые источники</summary>
+            <Review key={category} category={category} reload={load}/>
+          </details>
           <details>
             <summary>Добавить проверенное издание</summary>
             <form

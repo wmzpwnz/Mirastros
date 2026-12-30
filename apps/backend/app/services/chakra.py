@@ -3,14 +3,13 @@
 from datetime import datetime, date
 from typing import Dict, Any, List
 from app.data.chakra import CHAKRAS
-from app.services.llm import llm_service
+
 
 
 class ChakraService:
     """Service for chakra analysis based on birth date"""
     
     def __init__(self):
-        self.llm = llm_service
         self.chakras_data = CHAKRAS
     
     def _calculate_chakra_status(self, birth_date: date, chakra_index: int) -> Dict[str, Any]:
@@ -82,44 +81,9 @@ class ChakraService:
         
         overall_balance = total_balance // len(self.chakras_data)
         
-        # Generate AI interpretation
-        chakra_summary = "\n".join([
-            f"- {c['name']} ({c['sanskrit_name']}): {c['status']} at {c['percentage']}%"
-            for c in chakras_info
-        ])
-        
-        prompt = f"""You are an expert energy healer and chakra specialist. Analyze this person's chakra system:
-
-Birth Date: {birth_date}
-Overall Balance: {overall_balance}%
-
-Chakra Status:
-{chakra_summary}
-
-Provide:
-1. A comprehensive interpretation of their energy system
-2. Identify the most blocked chakras and their life impact
-3. Explain how their birth date influences their chakras
-4. Give 3-5 specific recommendations for overall balance
-
-Keep the response compassionate, insightful, and actionable."""
-
-        interpretation = await self.llm.generate(prompt)
-        
-        # Generate recommendations based on most blocked chakras
-        blocked_chakras = [c for c in chakras_info if c["status"] == "blocked"]
-        recommendations = []
-        
-        if blocked_chakras:
-            for chakra in blocked_chakras[:2]:  # Top 2 blocked
-                recommendations.extend(chakra["balancing_practices"][:2])
-        else:
-            recommendations = [
-                "Continue your current spiritual practices",
-                "Maintain balance through regular meditation",
-                "Stay grounded with nature walks"
-            ]
-        
+        interpretation = ("Символическая практика по дате рождения. Числа задают порядок внимания "
+                          "и ничего не говорят о состоянии здоровья.")
+        recommendations = ["Начните с удобного положения и нескольких спокойных вдохов."]
         return {
             "birth_date": birth_date.isoformat(),
             "chakras": chakras_info,

@@ -1,5 +1,6 @@
 'use client';
 
+import {MatrixPair} from './MatrixPair';
 import { MatrixDepth, MatrixMode } from './MatrixDepth';
 import { MatrixContext } from './MatrixContext';
 import { anchors, plotted } from '../../../../../packages/mirastros-3d/scenes/matrix/geometry';
@@ -122,6 +123,7 @@ export default function MatrixAtlas() {
             {matrix.life_path && <p>В нумерологии эта дата даёт число пути {matrix.life_path}. Там складывают цифры даты, сохраняя 11, 22 и 33. Матрица использует свои правила для каждой позиции.</p>}
           </details>
           <MatrixContext key={matrix.birth_date} date={matrix.birth_date} lifePath={matrix.life_path}/>
+          {matrix.methodology_version==="matrix-reference-1"&&<MatrixPair key={matrix.birth_date} positions={matrix.positions} selected={selected}/>}
           <label htmlFor="matrix-position">Выбрать другую тему</label><select id="matrix-position" value={selected} onChange={e => { setGuide(false); choose(e.target.value); }}>{matrix.positions.map(item => <option key={item.key} value={item.key}>{getReading(item.key, item.value)?.title || item.label}</option>)}</select>
           <p className={styles.hint}>Твой расчёт сохранён в аккаунте. Толкования — авторские символические пояснения Mirastros, не научная оценка личности.</p>
         </aside>

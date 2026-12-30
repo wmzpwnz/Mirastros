@@ -30,7 +30,6 @@ const nextConfig = {
   reactStrictMode: true,
   
   // Optimize production builds
-  swcMinify: true,
   
   // Output configuration for standalone deployment (only in production)
   ...(process.env.NODE_ENV === 'production' ? { output: 'standalone' } : {}),

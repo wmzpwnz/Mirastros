@@ -41,7 +41,7 @@ class JournalService:
             content=content,
             entry_type=entry_type_enum,
             tags=tags or [],
-            metadata=metadata or {}
+            entry_metadata=metadata or {}
         )
         
         db.add(entry)
@@ -54,7 +54,7 @@ class JournalService:
             "content": entry.content,
             "entry_type": entry.entry_type.value,
             "tags": entry.tags,
-            "metadata": entry.metadata,
+            "metadata": entry.entry_metadata,
             "created_at": entry.created_at.isoformat(),
             "updated_at": entry.updated_at.isoformat()
         }
@@ -104,7 +104,7 @@ class JournalService:
                 "content": entry.content,
                 "entry_type": entry.entry_type.value,
                 "tags": entry.tags,
-                "metadata": entry.metadata,
+                "metadata": entry.entry_metadata,
                 "created_at": entry.created_at.isoformat(),
                 "updated_at": entry.updated_at.isoformat()
             }
@@ -138,7 +138,7 @@ class JournalService:
             "content": entry.content,
             "entry_type": entry.entry_type.value,
             "tags": entry.tags,
-            "metadata": entry.metadata,
+            "metadata": entry.entry_metadata,
             "created_at": entry.created_at.isoformat(),
             "updated_at": entry.updated_at.isoformat()
         }
@@ -176,9 +176,9 @@ class JournalService:
         if tags is not None:
             entry.tags = tags
         if metadata is not None:
-            entry.metadata = metadata
+            entry.entry_metadata = metadata
         
-        entry.updated_at = datetime.now(timezone.utc)
+        entry.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
         
         await db.commit()
         await db.refresh(entry)
@@ -189,7 +189,7 @@ class JournalService:
             "content": entry.content,
             "entry_type": entry.entry_type.value,
             "tags": entry.tags,
-            "metadata": entry.metadata,
+            "metadata": entry.entry_metadata,
             "created_at": entry.created_at.isoformat(),
             "updated_at": entry.updated_at.isoformat()
         }

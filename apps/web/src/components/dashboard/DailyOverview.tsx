@@ -1,5 +1,6 @@
 'use client';
 
+import { Revisit } from '../live/Observations';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { User } from '../../types';
@@ -102,7 +103,7 @@ export function DailyOverview({ user, openDirections }: { user: User; openDirect
         {nav.map(([url, label, icon]) => <Link href={url} key={url} aria-current={url === '/dashboard' ? 'page' : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}
         <Link href="/services"><span aria-hidden="true">✥</span>Все направления</Link>
       </nav>        <section className={styles.historyPanel} aria-labelledby="recent-history-title">
-          {frame}<div className={styles.historyHeading}><div><p className={styles.label}>Личная библиотека</p><h2 id="recent-history-title">Недавние открытия</h2></div><Link className={styles.link} href="/history">Вся история <ArrowIcon /></Link></div>
+          {frame}<div className={styles.historyHeading}><div><p className={styles.label}><Revisit key={user.id}/> Личная библиотека</p><h2 id="recent-history-title">Недавние открытия</h2></div><Link className={styles.link} href="/history">Вся история <ArrowIcon /></Link></div>
           {historyState === 'loading' ? <p className={styles.detail}>Открываем ваши последние результаты…</p>
             : historyState === 'error' ? <p className={styles.detail}>История временно недоступна. Попробуйте открыть её чуть позже.</p>
               : recentItems.length ? <div className={styles.recentList}>{recentItems.slice(0, 4).map(item => <Link href={`/history/${encodeURIComponent(item.type)}/${encodeURIComponent(item.id)}`} key={`${item.type}:${item.id}`} className={styles.recentItem}><span className={styles.recentIcon} aria-hidden="true">{item.type === 'tarot' ? '✧' : item.type === 'numerology' ? '◇' : item.type === 'dreams' ? '☾' : '✦'}</span><span><strong>{item.title}</strong><small>{new Intl.DateTimeFormat('ru-RU', { timeZone, day: 'numeric', month: 'long' }).format(new Date(item.created_at))}</small></span><ArrowIcon /></Link>)}</div>

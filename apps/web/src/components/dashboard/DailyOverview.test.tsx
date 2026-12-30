@@ -29,7 +29,7 @@ describe('DailyOverview', () => {
     expect(screen.getByText('Практика дня')).toBeInTheDocument();
     expect(screen.getByText('Личная библиотека')).toBeInTheDocument();
     expect(screen.getByText('Недавние открытия')).toBeInTheDocument();
-    expect(vi.mocked(api.request).mock.calls.every(([path]) => path === '/tarot/rituals/daily' || path.includes(`target_date=${date()}`))).toBe(true);
+    expect(vi.mocked(api.request).mock.calls.every(([path]) => path === '/observations/due' || path === '/tarot/rituals/daily' || path.includes(`target_date=${date()}`))).toBe(true);
   });
   it('keeps lunar information available when the horoscope request fails', async () => {
     vi.mocked(api.request).mockImplementation(async path => {

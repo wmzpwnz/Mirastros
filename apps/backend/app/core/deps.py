@@ -125,7 +125,7 @@ def require_subscription(min_tier: SubscriptionTier):
         
         # Check if subscription is expired (for paid tiers)
         if current_user.subscription_tier != SubscriptionTier.FREEMIUM:
-            if current_user.subscription_expires and current_user.subscription_expires < datetime.now(timezone.utc):
+            if current_user.subscription_expires and current_user.subscription_expires.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Your subscription has expired. Please renew to continue."

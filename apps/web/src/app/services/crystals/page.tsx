@@ -111,7 +111,7 @@ export default function CrystalsPage() {
                   content={
                     <ul className="space-y-2">
                       {selectedCrystal.uses &&
-                        selectedCrystal.uses.map((use: string, i: number) => (
+                        [selectedCrystal.uses].flat().map((use: string, i: number) => (
                           <li key={i} className="text-gray-300 text-sm flex gap-2">
                             <span className="text-mirastros-gold">•</span>
                             <span>{use}</span>
@@ -203,7 +203,7 @@ export default function CrystalsPage() {
                     className="bg-white/5 border border-white/10 rounded-lg p-4 hover:bg-white/10 hover:border-mirastros-gold/50 transition text-left"
                   >
                     <h3 className="font-semibold text-white mb-1">{crystal.name}</h3>
-                    <p className="text-gray-400 text-sm">{crystal.shortDescription}</p>
+                    <p className="text-gray-400 text-sm">{crystal.description}</p>
                   </button>
                 ))}
               </div>

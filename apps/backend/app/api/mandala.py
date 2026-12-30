@@ -1,5 +1,6 @@
 """Mandala Generation API Endpoints"""
 
+from app.services.reading_note import reading_note
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.mandala import MandalaGenerationRequest, MandalaResponse
 from app.services.mandala import mandala_service
@@ -25,6 +26,7 @@ async def generate_mandala(
             request.birth_date,
             request.intention
         )
+        await reading_note(result, request, current_user, "mandala")
         return MandalaResponse(**result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate mandala: {str(e)}")
+    except Exception as exc:
+        raise HTTPException(500, "Не удалось создать практику. Повторите позже.") from exc

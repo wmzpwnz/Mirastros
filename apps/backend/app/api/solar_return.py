@@ -1,5 +1,6 @@
 """Solar Return API Endpoints"""
 
+from app.services.reading_note import reading_note
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.solar_return import SolarReturnRequest, SolarReturnResponse
 from app.services.solar_return import solar_return_service
@@ -21,12 +22,12 @@ async def calculate_solar_return(
     exact natal position, providing insights for the year ahead.
     """
     try:
-        result = await solar_return_service.calculate_solar_return(
-            request.birth_date,
-            request.birth_time,
-            request.birth_city,
-            request.birth_country
-        )
+        result = await solar_return_service.calculate_solar_return(request)
+        await reading_note(result, request, current_user, "solar_return")
         return SolarReturnResponse(**result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to calculate solar return: {str(e)}")
+    except ValueError as exc:
+        if type(exc) is ValueError:
+            raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(500, "Ошибка данных карты.") from exc
+    except Exception as exc:
+        raise HTTPException(500, "Карту построить не удалось. Проверьте исходные данные.") from exc

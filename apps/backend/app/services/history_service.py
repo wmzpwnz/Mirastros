@@ -218,6 +218,11 @@ async def delete_consultation(
     result = await db.execute(stmt)
     deleted = result.rowcount > 0
     if deleted:
+        from app.models.journal_entry import JournalEntry
+        await db.execute(delete(JournalEntry).where(
+            JournalEntry.user_id == UUID(str(user_id)),
+            JournalEntry.entry_metadata["origin"].as_string() == f"{consultation_type}/{uid}"
+        ))
         from app.models.chat_conversation import ChatConversation
         from sqlalchemy.orm import selectinload
         saved = (await db.execute(select(ChatConversation).where(

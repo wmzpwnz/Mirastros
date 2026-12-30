@@ -62,7 +62,7 @@ jobs:
         run: |
           python initialize_database.py
           MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_library_week.py tests/test_rag_service.py
-          MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_platform.py tests/test_ai_controls.py tests/test_practice.py tests/test_day_links.py
+          MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_platform.py tests/test_ai_controls.py tests/test_practice.py tests/test_day_links.py tests/test_editorial.py tests/test_sky_standard.py tests/test_matrix_atlas.py tests/test_offline_journey.py
           python ../../deployment/test-releases.py
           python ../../deployment/smoke-backend.py
         env:

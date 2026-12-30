@@ -35,7 +35,7 @@ class SubscriptionService:
     @staticmethod
     def calculate_expiry_date(billing_period: str) -> datetime:
         """Calculate subscription expiry date"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         
         if billing_period == "monthly":
             # Add 30 days
@@ -63,7 +63,7 @@ class SubscriptionService:
         amount = SubscriptionService.get_price(tier, billing_period)
         
         # Calculate dates
-        starts_at = datetime.now(timezone.utc)
+        starts_at = datetime.now(timezone.utc).replace(tzinfo=None)
         expires_at = SubscriptionService.calculate_expiry_date(billing_period)
         
         # Create subscription record
@@ -139,7 +139,8 @@ class SubscriptionService:
             select(Subscription).where(
                 and_(
                     Subscription.user_id == user_id,
-                    Subscription.status == SubscriptionStatus.ACTIVE
+                    Subscription.status == SubscriptionStatus.ACTIVE,
+                    Subscription.expires_at > datetime.now(timezone.utc).replace(tzinfo=None)
                 )
             ).order_by(Subscription.expires_at.desc())
         )
@@ -152,13 +153,13 @@ class SubscriptionService:
         immediate: bool = False
     ) -> Subscription:
         """Cancel a subscription"""
-        subscription.cancelled_at = datetime.now(timezone.utc)
+        subscription.cancelled_at = datetime.now(timezone.utc).replace(tzinfo=None)
         subscription.auto_renew = "false"
         
         if immediate:
             # Cancel immediately
             subscription.status = SubscriptionStatus.CANCELLED
-            subscription.expires_at = datetime.now(timezone.utc)
+            subscription.expires_at = datetime.now(timezone.utc).replace(tzinfo=None)
             
             # Downgrade user to freemium
             result = await db.execute(select(User).where(User.id == subscription.user_id))
@@ -194,8 +195,7 @@ class SubscriptionService:
         if tier_hierarchy[new_tier] <= tier_hierarchy[current_tier]:
             raise ValueError("Can only upgrade to a higher tier")
         
-        # Cancel current subscription (immediate)
-        await SubscriptionService.cancel_subscription(db, current_subscription, immediate=True)
+        # Keep access until a verified replacement is settled.
         
         # Create new subscription
         new_subscription = await SubscriptionService.create_subscription(
@@ -210,7 +210,7 @@ class SubscriptionService:
         Check for expired subscriptions and update user tiers
         This should be run as a scheduled task (cron job)
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         
         # Find expired active subscriptions
         result = await db.execute(
@@ -243,7 +243,8 @@ class SubscriptionService:
     @staticmethod
     def get_subscription_status(user: User, subscription: Optional[Subscription]) -> dict:
         """Get user's subscription status information"""
-        if user.subscription_tier == SubscriptionTier.FREEMIUM:
+        from app.core.access_control import FeatureAccessControl
+        if FeatureAccessControl.effective_tier(user) == SubscriptionTier.FREEMIUM:
             return {
                 "is_active": False,
                 "tier": SubscriptionTier.FREEMIUM,
@@ -260,7 +261,7 @@ class SubscriptionService:
         # Calculate days remaining
         days_remaining = None
         if user.subscription_expires:
-            delta = user.subscription_expires - datetime.now(timezone.utc)
+            delta = user.subscription_expires - datetime.now(timezone.utc).replace(tzinfo=None)
             days_remaining = max(0, delta.days)
         
         # Determine available upgrades

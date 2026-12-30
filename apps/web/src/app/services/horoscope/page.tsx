@@ -1,5 +1,6 @@
 'use client';
 
+import {SkyDay} from '../../../components/live/SkyDay';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -103,7 +104,7 @@ export default function HoroscopePage() {
     <section className={styles.dashboard} aria-label="Гороскоп Mirastros">
       <div className={styles.headingRow}>
           <div><p className={styles.eyebrow}>ЗАПИСЬ НЕБА · {dateLabel}</p><h1>Гороскоп <em>{period === 'daily' ? 'дня' : period === 'weekly' ? 'недели' : 'месяца'}</em></h1></div>
-        <div className={styles.edition}><span className={styles.editionDot} />Тропический зодиак<span>Редакция 1.0</span></div>
+        <SkyDay key={dateLabel} day={requestedDate || new Date().toISOString().slice(0,10)} names={PLANET_NAMES}/>
       </div>
 
       <nav className={styles.periods} aria-label="Период прогноза">

@@ -30,7 +30,7 @@ export function NatalSky({
   const data = useMemo(
     () => ({
       asc: toAbsoluteLongitude(
-        chart.houses.find((h) => h.number === 1) ?? chart.houses[0] ?? {}
+        chart.ascendant ?? chart.houses.find((h) => h.number === 1) ?? chart.houses[0] ?? {}
       ),
       planets: Object.entries(chart.planets)
         .filter(([, p]) => p?.sign && Number.isFinite(p.degree))

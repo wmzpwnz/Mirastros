@@ -61,7 +61,7 @@ export default function ServicesLayout({
   }
 
   const oracle = ['/services/runes', '/services/lenormand', '/services/iching'].includes(pathname);
-  const fullBleedModule = oracle || pathname === '/services/lunar' || pathname === '/services/tarot' || pathname.startsWith('/services/natal');
+  const fullBleedModule = /\/services\/(solar-return|horary|chakra|mandala|karmic)$/.test(pathname) || oracle || pathname === '/services/lunar' || pathname === '/services/tarot' || pathname.startsWith('/services/natal');
 
   return (
     <div

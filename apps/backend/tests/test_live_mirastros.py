@@ -46,7 +46,7 @@ def test_aspect_cutoff_and_wrap():
 def test_actual_natal_date():
     chart = NatalChartService().calculate_chart("Example", date(1990,4,13), time(5), 41.836,59.965,"Dashoguz","TM")
     assert chart["aspects"]
-    assert chart["calculation_metadata"]["version"] == "mirastros-natal-3"
+    assert chart["calculation_metadata"]["version"] == "mirastros-natal-4"
 
 
 @pytest.mark.asyncio

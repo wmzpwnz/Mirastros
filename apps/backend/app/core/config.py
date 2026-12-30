@@ -106,6 +106,7 @@ class Settings(BaseSettings):
 
     # Payment Gateways
     # YooKassa (ЮKassa) for Russian market
+    SUBSCRIPTION_SANDBOX: bool = False
     YOOKASSA_SHOP_ID: str = ""
     YOOKASSA_SECRET_KEY: str = ""
 

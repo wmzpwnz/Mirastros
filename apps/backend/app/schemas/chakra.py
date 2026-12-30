@@ -6,6 +6,7 @@ from datetime import date
 
 
 class ChakraAnalysisRequest(BaseModel):
+    explain: bool = False
     """Request schema for chakra analysis"""
     birth_date: date = Field(..., description="User's birth date for chakra analysis")
     
@@ -30,6 +31,7 @@ class ChakraInfo(BaseModel):
 
 
 class ChakraAnalysisResponse(BaseModel):
+    ai_note: str | None = None
     """Response schema for chakra analysis"""
     birth_date: str
     chakras: List[ChakraInfo]

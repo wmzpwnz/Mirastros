@@ -1054,6 +1054,9 @@ class ApiClient {
       houses: houses.map((h) => ({ number: h.cusp ?? h.number ?? 0, sign: h.sign, degree: h.degree })),
       aspects: (chartData?.aspects as Aspect[]) || [],
       calculatedAt: data.calculated_at || new Date().toISOString(),
+      ascendant: chartData.ascendant as NatalChart['ascendant'],
+      midheaven: chartData.midheaven as NatalChart['midheaven'],
+      lunarNodes: chartData.lunar_nodes as NatalChart['lunarNodes'],
       calculationMetadata: chartData?.calculation_metadata as NatalChart['calculationMetadata'],
       interpretation: data.interpretation,
     };
@@ -1259,14 +1262,18 @@ class ApiClient {
     tags?: string[];
     mood?: string;
   }): Promise<JournalEntry> {
-    return this.request<JournalEntry>('/journal/entry', {
-      method: 'POST',
-      body: JSON.stringify(data),
+    const row=await this.request<any>('/journal/entries', {
+      method:'POST', body:JSON.stringify({title:data.title,content:data.content,entry_type:data.entryType,tags:data.tags,metadata:{mood:data.mood}})
     });
+    return this.journalRow(row)
   }
 
-  async getJournalEntries(limit = 10, offset = 0): Promise<{ entries: JournalEntry[]; total: number }> {
-    return this.request(`/journal/entries?limit=${limit}&offset=${offset}`);
+  private journalRow(row:any):JournalEntry{
+    return {...row,entryType:row.entry_type, mood:row.metadata?.mood,createdAt:row.created_at+'Z',updatedAt:row.updated_at+'Z'}
+  }
+  async getJournalEntries(limit=10,offset=0):Promise<{entries:JournalEntry[];total:number}> {
+    const data=await this.request<{entries:any[];total:number}>(`/journal/entries?limit=${limit}&offset=${offset}`)
+    return {...data,entries:data.entries.map(row=>this.journalRow(row))}
   }
 
   async getJournalInsights(): Promise<{ insights: string; patterns: string[] }> {
@@ -1353,23 +1360,12 @@ class ApiClient {
   }
 
   async getPersonalTransits(): Promise<any> {
-    const user = await this.getCurrentUser();
-    return this.request(`/transits/personal/${user.id}`);
+    const result=await this.request<any>('/transits/personal',{method:'POST',body:'{}'})
+    return {...result,transits:result.aspects_to_natal.map((a:any)=>({planet:a.transit_planet,aspect:a.aspect_type,natalPlanet:a.natal_planet,interpretation:'Орбис '+a.orb.toFixed(2)+'°',dates:a.exact_date}))}
   }
 
-  // ==================== Synastry ====================
-
-  async calculateSynastry(data: {
-    partner1BirthDate: string;
-    partner1BirthTime: string;
-    partner1Latitude: number;
-    partner1Longitude: number;
-    partner2BirthDate: string;
-    partner2BirthTime: string;
-    partner2Latitude: number;
-    partner2Longitude: number;
-  } | Record<string, unknown>, partner2Data?: Record<string, unknown>): Promise<any> {
-    const payload = partner2Data ? { partner1: data, partner2: partner2Data } : data;
+  async calculateSynastry(first:Record<string,unknown>, second:Record<string,unknown>): Promise<any> {
+    const payload={person1_birth_data:first,person2_birth_data:second,generate_interpretation:false}
     return this.request('/synastry/calculate', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -1402,25 +1398,25 @@ class ApiClient {
   }
 
   async getCrystalRecommendations(goal?: string): Promise<any> {
-    const query = goal ? `?goal=${goal}` : '';
-    return this.request(`/crystals/recommend${query}`);
+    return this.request('/crystals/recommend',{method:'POST',body:JSON.stringify({goal})});
   }
 
   async getCrystalsByZodiac(sign: string): Promise<any> {
-    return this.request(`/crystals/zodiac/${sign}`);
+    return this.request("/crystals/by-zodiac",{method:"POST",body:JSON.stringify({zodiac_sign:sign})});
   }
 
   // ==================== Rituals ====================
 
   async generateRitual(goal: string): Promise<any> {
-    return this.request('/rituals/generate', {
+    return this.request('/rituals/meditation', {
       method: 'POST',
       body: JSON.stringify({ goal }),
     });
   }
 
   async getPersonalizedRitual(): Promise<any> {
-    return this.generateRitual('personalized');
+    const result=await this.generateRitual('peace');
+    return {name:'Практика спокойствия',description:result.script,steps:result.affirmations};
   }
 
   async getRitualLibrary(): Promise<any> {
@@ -1432,85 +1428,10 @@ class ApiClient {
   }
 
   async getLunarRituals(): Promise<any> {
-    return this.request('/rituals/lunar');
+    return this.request('/rituals/current-lunar-ritual');
   }
 
   // ==================== Horary Astrology ====================
-
-  async askHoraryQuestion(question: string): Promise<any> {
-    return this.request('/horary/question', {
-      method: 'POST',
-      body: JSON.stringify({ question }),
-    });
-  }
-
-  async getHoraryAnswer(question: string): Promise<any> {
-    return this.askHoraryQuestion(question);
-  }
-
-  // ==================== Chakra Analysis ====================
-
-  async analyzeChakras(birthDate: string | Record<string, unknown>): Promise<any> {
-    const payload = typeof birthDate === 'string'
-      ? { birth_date: birthDate }
-      : { birth_data: birthDate };
-    return this.request('/chakra/analyze', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  async getChakraPractices(): Promise<any> {
-    return this.request('/chakra/practices');
-  }
-
-  // ==================== Solar Return ====================
-
-  async calculateSolarReturn(year: number | Record<string, unknown>): Promise<any> {
-    const payload = typeof year === 'number'
-      ? { year }
-      : { year: new Date().getFullYear(), birth_data: year };
-    return this.request('/solar-return/calculate', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  async getSolarReturnForecast(): Promise<any> {
-    return this.request('/solar-return/forecast');
-  }
-
-  // ==================== Karmic Tasks ====================
-
-  async analyzeKarmicTasks(): Promise<any> {
-    return this.request('/karmic/analyze', {
-      method: 'POST',
-    });
-  }
-
-  async getKarmicLessons(birthData?: Record<string, unknown>): Promise<any> {
-    return this.request('/karmic/analyze', {
-      method: 'POST',
-      body: birthData ? JSON.stringify({ birth_data: birthData }) : undefined,
-    });
-  }
-
-  async getKarmicRecommendations(): Promise<any> {
-    return this.request('/karmic/recommendations');
-  }
-
-  // ==================== Mandala Generation ====================
-
-  async generateMandala(birthDate: string, intention?: string): Promise<any> {
-    return this.request('/mandala/generate', {
-      method: 'POST',
-      body: JSON.stringify({ birth_date: birthDate, intention }),
-    });
-  }
-
-  async getMandalaInstructions(): Promise<any> {
-    return this.request('/mandala/instructions');
-  }
 
   // ==================== Chat & AI ====================
 

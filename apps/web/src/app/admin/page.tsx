@@ -1,4 +1,5 @@
 'use client';
+import {Pulse} from './Pulse';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../services/api';
@@ -121,6 +122,7 @@ export default function Control() {
       {overview && (
         <>
           <p>За последние 30 дней · UTC</p>
+          <Pulse data={overview}/>
           <div className={css.pair}>
             <article>
               Регистрации<h2>{overview.registrations}</h2>
@@ -143,7 +145,7 @@ export default function Control() {
           <details>
             <summary>Как считаем возвращаемость?</summary>Среди новых аккаунтов
             с полным днём наблюдения считаем тех, кто сохранил результат в одном
-            из шести разделов ровно на первый или седьмой день после
+            из шести разделов ровно на первый, седьмой или тридцатый день после
             регистрации.
           </details>
           {overview.funnel && (

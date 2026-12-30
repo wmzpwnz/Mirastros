@@ -66,8 +66,10 @@ function placeFromProfile(user: User | null): WelcomePlace | null {
 
 type ChartView = 'overview' | 'planets' | 'aspects' | 'passport';
 
+const systems:Record<string,string>={placidus:'Плацидус',equal:'Равные дома',whole_sign:'Целые знаки',koch:'Кох',campanus:'Кампанус',regiomontanus:'Региомонтанус'};
 export default function NatalChartPage() {
   const [user, setUser] = useState<User | null>(null);
+  const [system,setSystem]=useState('placidus');
   const [chart, setChart] = useState<NatalChart | null>(null);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -96,7 +98,7 @@ export default function NatalChartPage() {
         if (savedPlace) { setPlace(savedPlace); setPlaceQuery(savedPlace.label); }
         if (current) {
           const saved = await api.getNatalChart();
-          if (live && saved) setChart(saved);
+          if (live && saved) {setChart(saved);setSystem(saved.calculationMetadata?.house_system||'placidus');}
         }
       } catch { /* The form remains usable with explicitly entered birth data. */ }
       finally { if (live) setLoading(false); }
@@ -105,7 +107,7 @@ export default function NatalChartPage() {
   }, []);
 
   const planets = chart?.planets || {};
-  const ascendant = chart?.houses?.find(house => house.number === 1) || chart?.houses?.[0];
+  const ascendant = chart?.ascendant || chart?.houses?.find(house => house.number === 1) || chart?.houses?.[0];
   const bigThree = useMemo(() => [
     { key: 'sun', label: 'Солнце', value: planets.sun, note: 'Ваш центр и направление самовыражения' },
     { key: 'moon', label: 'Луна', value: planets.moon, note: 'Ваши чувства и внутренние потребности' },
@@ -132,7 +134,7 @@ export default function NatalChartPage() {
         name: user?.fullName || 'Путник', birthDate: date,
         birthTime: time.length === 5 ? `${time}:00` : time,
         latitude: place.latitude, longitude: place.longitude,
-        city: place.city, country: place.country, houseSystem: 'placidus', generateInterpretation: false,
+        city: place.city, country: place.country, houseSystem: system, generateInterpretation: false,
       });
       setChart(next);
       setSelectedPlanet('sun');
@@ -171,7 +173,7 @@ export default function NatalChartPage() {
           <p className={styles.eyebrow}>Атлас рождения · доступен бесплатно</p>
           <h1>Небо <em>рождения</em></h1>
           <p className={styles.lede}>Планеты, знаки, дома и связи между ними — собранные в одну понятную карту.</p>
-          <div className={styles.standardTag}><span>♒</span> Тропический зодиак <i /> Плацидус <i /> Геоцентрическая карта</div>
+          <div className={styles.standardTag}><span>♒</span> Тропический зодиак <i /> {systems[system]} <i /> Геоцентрическая карта</div>
           <Link href="/services/natal/methodology" className={styles.methodologyInline}>Как устроен расчёт <span>→</span></Link>
           {showMethod && <p className={styles.methodHint}>Положения рассчитываются по местному времени рождения, выбранным координатам и историческому часовому поясу. Толкование не изменяет расчётные данные.</p>}
         </div>
@@ -180,6 +182,7 @@ export default function NatalChartPage() {
         <div className={styles.formHeading}><span>✦</span><div><p className={styles.eyebrow}>Три точные опоры</p><h2>Данные рождения</h2></div></div>
         <div className={styles.fields}>
           <label className={styles.field}><span>Дата</span><input type="date" value={date} onChange={e => setDate(e.target.value)} required /></label>
+          <label className={styles.field}><span>Система домов</span><select style={{background:'#101627',color:'#f5dfb9',padding:8,borderRadius:6,width:'100%'}} value={system} onChange={e=>setSystem(e.target.value)}>{Object.entries(systems).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
           <label className={styles.field}><span>Местное время</span><input type="time" value={time} onChange={e => setTime(e.target.value)} required /><small>Время на часах в городе рождения. Без него нельзя точно определить дома и Асцендент.</small></label>
           <div className={styles.field}>
             <span>Город рождения</span>
@@ -254,8 +257,8 @@ export default function NatalChartPage() {
       </section>}
 
       {chartView === 'passport' && <section className={styles.methodPanel}>
-        <div><p className={styles.eyebrow}>Открытая методика · редакция 3</p><h2>Паспорт расчёта</h2><p>Положения рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом исторических правил часового пояса.</p><Link href="/services/natal/methodology" className={styles.methodologyLink}>Полная методика и формат цитирования <span>→</span></Link></div>
-        <dl><div><dt>Редакция расчёта</dt><dd>{chart.calculationMetadata?.version || 'Не указана для этой карты'}</dd></div><div><dt>Зодиак</dt><dd>Тропический</dd></div><div><dt>Перспектива</dt><dd>Геоцентрическая · видимые положения</dd></div><div><dt>Система домов</dt><dd>Плацидус</dd></div><div><dt>Лунный узел</dt><dd>{chart.calculationMetadata?.lunar_node || 'Средний узел'}</dd></div><div><dt>Часовой пояс</dt><dd>{chart.calculationMetadata?.birth_timezone || 'Уточняется для сохранённой карты'}</dd></div><div><dt>База часовых поясов</dt><dd>{chart.calculationMetadata?.timezone_database_version || '—'}</dd></div><div><dt>Момент UTC</dt><dd>{chart.calculationMetadata?.birth_datetime_utc ? new Date(chart.calculationMetadata.birth_datetime_utc).toISOString().replace('T', ' ').slice(0, 19) : '—'}</dd></div><div><dt>Координаты</dt><dd>{chart.calculationMetadata?.coordinates ? `${chart.calculationMetadata.coordinates.latitude.toFixed(4)}, ${chart.calculationMetadata.coordinates.longitude.toFixed(4)}` : '—'}</dd></div><div><dt>Движок</dt><dd>{chart.calculationMetadata?.engine || 'Kerykeion'} {chart.calculationMetadata?.engine_version || ''}</dd></div><div><dt>Эфемериды</dt><dd>{chart.calculationMetadata?.ephemeris || 'Swiss Ephemeris'} {chart.calculationMetadata?.ephemeris_version || ''}</dd></div></dl>
+        <div><p className={styles.eyebrow}>Открытая методика · редакция 4</p><h2>Паспорт расчёта</h2><a download="mirastros-natal.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({...chart,userId:undefined,id:undefined},null,2))}>Скачать личную карту с координатами · JSON ↓</a><p>Положения рассчитаны для местного времени выбранного места рождения и переведены в UTC с учётом исторических правил часового пояса.</p><Link href="/services/natal/methodology" className={styles.methodologyLink}>Полная методика и формат цитирования <span>→</span></Link></div>
+        <dl><div><dt>Редакция расчёта</dt><dd>{chart.calculationMetadata?.version || 'Не указана для этой карты'}</dd></div><div><dt>Зодиак</dt><dd>Тропический</dd></div><div><dt>Перспектива</dt><dd>Геоцентрическая · видимые положения</dd></div><div><dt>Система домов</dt><dd>{systems[chart.calculationMetadata?.house_system||'']||'Не указана'}</dd></div><div><dt>Лунный узел</dt><dd>{chart.calculationMetadata?.lunar_node || 'Средний узел'}</dd></div><div><dt>Часовой пояс</dt><dd>{chart.calculationMetadata?.birth_timezone || 'Уточняется для сохранённой карты'}</dd></div><div><dt>База часовых поясов</dt><dd>{chart.calculationMetadata?.timezone_database_version || '—'}</dd></div><div><dt>Момент UTC</dt><dd>{chart.calculationMetadata?.birth_datetime_utc ? new Date(chart.calculationMetadata.birth_datetime_utc).toISOString().replace('T', ' ').slice(0, 19) : '—'}</dd></div><div><dt>Координаты</dt><dd>{chart.calculationMetadata?.coordinates ? `${chart.calculationMetadata.coordinates.latitude.toFixed(4)}, ${chart.calculationMetadata.coordinates.longitude.toFixed(4)}` : '—'}</dd></div><div><dt>Движок</dt><dd>{chart.calculationMetadata?.engine || 'Kerykeion'} {chart.calculationMetadata?.engine_version || ''}</dd></div><div><dt>Эфемериды</dt><dd>{chart.calculationMetadata?.ephemeris || 'Swiss Ephemeris'} {chart.calculationMetadata?.ephemeris_version || ''}</dd></div></dl>
       </section>}
       <p className={styles.disclaimer}>Расчётные положения отделены от символического толкования. Астрология — инструмент самонаблюдения, не диагноз и не гарантия события.</p>
     </section>}

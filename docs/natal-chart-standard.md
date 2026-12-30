@@ -58,3 +58,23 @@ Radius can vary to separate close markers. The arc height, marker sizes, decorat
 The calculation remains mirastros-natal-3. Use the supplied house of the selected planet and the numbered cusps. For house h, start at cusp h and sample 33 longitudes from start to start + ((next − start + 360) mod 360), wrapping house 12 to 1. Do not draw a band if either cusp is missing or the span falls outside (0°, 180°). A cusp at 352° followed by 19° spans 27°. The annulus has illustrative radii 0.693 and 0.83. The flat diagram marks the starting cusp. Aspect navigation uses only the supplied pairs and their stored orbs. Displayed angles 0°, 60°, 90°, 120° and 180° are reference angles.
 
 A recalculation updates calculated_at and updated_at together in UTC. The [Tarot link](linked-experiences-review.md) is a saved reference to one calculation. It has no effect on houses, aspects or the distribution of cards.
+
+## Действующая редакция mirastros-natal-4
+
+Старые результаты остаются в редакции, указанной в их метаданных. В новой редакции ASC и MC берутся из углов Swiss Ephemeris отдельно от куспидов I и X. Разница существенна для равных домов и целых знаков. Поддержаны Плацидус, Кох, равные дома от ASC, целые знаки, Кампанус и Региомонтан. Если система на широте не определена, пользователь выбирает другую явно.
+
+[Контрольные карты и промежуточные значения](../apps/web/public/natal-checks-v4.json) воспроизводятся из apps/backend командой `python compare_sky.py` с дополнительной зависимостью astronomy-engine==2.1.19. Сравниваем эклиптические долготы десяти тел на один момент UTC. Ошибка равна модулю кратчайшего угла между результатами. Порог проекта 0,02° на каждую долготу.
+
+| Место и местное время | Система | Наибольшее отклонение |
+|---|---|---|
+| Дашогуз 13.04.1990 05:00 | Плацидус | 0,001252° и менее |
+| Лондон 01.01.2000 12:00 | Целые знаки | 0,003119° и менее |
+| Тромсё 21.06.2024 08:00 | Равные | 0,003296° и менее |
+
+Оба движка получают один UTC из Mirastros. Эта проверка оставляет открытыми вопросы истории часовых поясов, правильности координат, углов карты, домов и трактовок. Справочные материалы доступны в [Swiss Ephemeris](https://www.astro.com/swisseph/swephprg.htm) и [Astronomy Engine](https://github.com/cosinekitty/astronomy).
+
+## Соляр solar-2 и хорар horary-2
+
+Основа sky-1 использует тропические геоцентрические положения Moshier, UT, географические координаты места и его зону IANA. Возвращение ищется функцией solcross_ut по натальной долготе Солнца в выбранном местном году. Проверка отклонения после поиска допускает максимум 0,00001°. При двух пересечениях сохраняем оба и выбираем ближайшее к ожидаемому числу тропических лет от рождения. При отсутствии пересечения или неоднозначном местном времени рождения пользователь получает пояснение.
+
+Хорар фиксирует момент получения вопроса сервисом в UTC и строит дома по выбранному пользователем месту. Местное время приводится в выгрузке. Карта не определяет сроки событий. Контрольные проверки находятся в tests/test_sky_standard.py.

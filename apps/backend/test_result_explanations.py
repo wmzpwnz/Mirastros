@@ -16,6 +16,7 @@ from app.core.database import get_db
 from app.core.deps import get_current_active_user
 from app.models.user import User
 from app.models.tarot_reading import TarotReading
+from app.models.journal_entry import JournalEntry
 from app.models.chat_conversation import ChatConversation, ChatMessage
 from app.models.analytics_event import AnalyticsEvent
 from app.services import result_explanations as service
@@ -34,7 +35,7 @@ async def case(monkeypatch):
         engine = create_async_engine('sqlite+aiosqlite:///:memory:')
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     async with engine.begin() as conn:
-        for model in [User, TarotReading, ChatConversation, ChatMessage, AnalyticsEvent]:
+        for model in [User, TarotReading, JournalEntry, ChatConversation, ChatMessage, AnalyticsEvent]:
             await conn.run_sync(model.__table__.create)
     ids = [uuid4(), uuid4()]; rid = uuid4()
     async with sessions() as db:

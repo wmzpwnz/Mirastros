@@ -11,6 +11,7 @@ from app.data.crystals import (
     get_crystals_by_chakra
 )
 from app.services.llm import UnifiedLLMService
+from app.core.config import get_settings
 from app.services.rag import RAGService
 
 
@@ -109,6 +110,8 @@ class CrystalsService:
         user_context: Optional[Dict]
     ) -> str:
         """Generate AI interpretation of crystal recommendations"""
+        if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
+            return "Подборка по символическим соответствиям справочника. Выберите камень по цвету или фактуре. Лечебное действие не установлено."
         
         # Build context from RAG
         rag_query = "crystal healing properties recommendations"

@@ -212,6 +212,8 @@ app.include_router(solar_return.router)
 app.include_router(karmic.router)
 app.include_router(mandala.router)
 app.include_router(chat.router)
+from app.api import observations
+app.include_router(observations.router)
 app.include_router(journal.router)
 app.include_router(shop.router)
 app.include_router(payments.router)
@@ -235,18 +237,31 @@ async def root():
 
 # Per-process counters only. No account IDs, paths, query strings or payloads.
 app.state.server_errors = 0
+app.state.performance = {"requests": 0, "ms": 0, "errors": 0}
+
 
 
 @app.middleware("http")
 async def count_errors(request: Request, call_next):
+    from time import perf_counter
+    started = perf_counter()
+    failed = True
     try:
         response = await call_next(request)
-    except Exception:
-        request.app.state.server_errors += 1
-        raise
-    if response.status_code >= 500:
-        request.app.state.server_errors += 1
-    return response
+        failed = response.status_code >= 500
+        return response
+    finally:
+        if failed:
+            request.app.state.server_errors += 1
+        if request.url.path.split("/")[1] in {
+            "natal","tarot","horoscope","runes","lunar","dreams","iching","lenormand",
+            "numerology","destiny-matrix","transits","synastry","solar-return","horary",
+            "crystals","rituals","mandala","karmic","chakra"
+        }:
+            counts = request.app.state.performance
+            counts["requests"] += 1
+            counts["ms"] += round((perf_counter()-started)*1000)
+            counts["errors"] += int(failed)
 
 
 # Exception handlers with CORS headers

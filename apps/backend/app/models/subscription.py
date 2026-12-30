@@ -6,7 +6,7 @@ import enum
 
 
 def _utc_now():
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 class SubscriptionStatus(str, enum.Enum):
     """Subscription status enum"""

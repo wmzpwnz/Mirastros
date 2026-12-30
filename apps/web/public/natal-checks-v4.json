@@ -1,0 +1,984 @@
+[
+  {
+    "place": "Дашогуз",
+    "lat": 41.8331323,
+    "lng": 59.9708311,
+    "date": "1990-04-13",
+    "time": "05:00",
+    "comparison": {
+      "sun": {
+        "reference": 22.767079152091252,
+        "actual": 22.76719599957576,
+        "error": 0.00011684748449170002
+      },
+      "moon": {
+        "reference": 233.67682914296665,
+        "actual": 233.6765551459317,
+        "error": 0.0002739970349523446
+      },
+      "mercury": {
+        "reference": 42.18215300872778,
+        "actual": 42.18217554054409,
+        "error": 2.2531816313176023e-05
+      },
+      "venus": {
+        "reference": 336.8507391069298,
+        "actual": 336.8500057970121,
+        "error": 0.0007333099176776159
+      },
+      "mars": {
+        "reference": 324.04364038876315,
+        "actual": 324.04313996339476,
+        "error": 0.000500425368386459
+      },
+      "jupiter": {
+        "reference": 94.19889952232238,
+        "actual": 94.19871138349423,
+        "error": 0.00018813882815038596
+      },
+      "saturn": {
+        "reference": 294.9436968793815,
+        "actual": 294.9437266752192,
+        "error": 2.979583769047167e-05
+      },
+      "uranus": {
+        "reference": 279.5875263995057,
+        "actual": 279.5887774507451,
+        "error": 0.0012510512394214857
+      },
+      "neptune": {
+        "reference": 284.5706241329285,
+        "actual": 284.570903251604,
+        "error": 0.0002791186755075614
+      },
+      "pluto": {
+        "reference": 227.05478518571664,
+        "actual": 227.05411079129095,
+        "error": 0.0006743944256868417
+      }
+    },
+    "chart": {
+      "planets": {
+        "sun": {
+          "sign": "Ari",
+          "degree": 22.76719599957576,
+          "house": 2,
+          "retrograde": false,
+          "sign_num": 0
+        },
+        "moon": {
+          "sign": "Sco",
+          "degree": 23.6765551459317,
+          "house": 9,
+          "retrograde": false,
+          "sign_num": 7
+        },
+        "mercury": {
+          "sign": "Tau",
+          "degree": 12.182175540544087,
+          "house": 2,
+          "retrograde": false,
+          "sign_num": 1
+        },
+        "venus": {
+          "sign": "Pis",
+          "degree": 6.850005797012102,
+          "house": 1,
+          "retrograde": false,
+          "sign_num": 11
+        },
+        "mars": {
+          "sign": "Aqu",
+          "degree": 24.043139963394765,
+          "house": 1,
+          "retrograde": false,
+          "sign_num": 10
+        },
+        "jupiter": {
+          "sign": "Can",
+          "degree": 4.198711383494228,
+          "house": 5,
+          "retrograde": false,
+          "sign_num": 3
+        },
+        "saturn": {
+          "sign": "Cap",
+          "degree": 24.94372667521918,
+          "house": 12,
+          "retrograde": false,
+          "sign_num": 9
+        },
+        "uranus": {
+          "sign": "Cap",
+          "degree": 9.588777450745113,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 9
+        },
+        "neptune": {
+          "sign": "Cap",
+          "degree": 14.570903251604022,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 9
+        },
+        "pluto": {
+          "sign": "Sco",
+          "degree": 17.054110791290952,
+          "house": 9,
+          "retrograde": true,
+          "sign_num": 7
+        }
+      },
+      "houses": [
+        {
+          "cusp": 1,
+          "sign": "Aqu",
+          "sign_num": 10,
+          "degree": 19.622680304837104
+        },
+        {
+          "cusp": 2,
+          "sign": "Ari",
+          "sign_num": 0,
+          "degree": 8.587476265846743
+        },
+        {
+          "cusp": 3,
+          "sign": "Tau",
+          "sign_num": 1,
+          "degree": 13.197367840472687
+        },
+        {
+          "cusp": 4,
+          "sign": "Gem",
+          "sign_num": 2,
+          "degree": 7.641820174780719
+        },
+        {
+          "cusp": 5,
+          "sign": "Gem",
+          "sign_num": 2,
+          "degree": 28.38789563052842
+        },
+        {
+          "cusp": 6,
+          "sign": "Can",
+          "sign_num": 3,
+          "degree": 20.119099871035644
+        },
+        {
+          "cusp": 7,
+          "sign": "Leo",
+          "sign_num": 4,
+          "degree": 19.622680304837104
+        },
+        {
+          "cusp": 8,
+          "sign": "Lib",
+          "sign_num": 6,
+          "degree": 8.587476265846732
+        },
+        {
+          "cusp": 9,
+          "sign": "Sco",
+          "sign_num": 7,
+          "degree": 13.19736784047268
+        },
+        {
+          "cusp": 10,
+          "sign": "Sag",
+          "sign_num": 8,
+          "degree": 7.641820174780747
+        },
+        {
+          "cusp": 11,
+          "sign": "Sag",
+          "sign_num": 8,
+          "degree": 28.38789563052842
+        },
+        {
+          "cusp": 12,
+          "sign": "Cap",
+          "sign_num": 9,
+          "degree": 20.119099871035644
+        }
+      ],
+      "aspects": [
+        {
+          "planet1": "sun",
+          "planet2": "mars",
+          "type": "sextile",
+          "orb": 1.2759439638190315,
+          "applying": null
+        },
+        {
+          "planet1": "sun",
+          "planet2": "saturn",
+          "type": "square",
+          "orb": 2.1765306756434484,
+          "applying": null
+        },
+        {
+          "planet1": "moon",
+          "planet2": "mars",
+          "type": "square",
+          "orb": 0.36658481746306393,
+          "applying": null
+        },
+        {
+          "planet1": "moon",
+          "planet2": "saturn",
+          "type": "sextile",
+          "orb": 1.2671715292874808,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "venus",
+          "type": "sextile",
+          "orb": 5.332169743532006,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "uranus",
+          "type": "trine",
+          "orb": 2.5933980897989386,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "neptune",
+          "type": "trine",
+          "orb": 2.3887277110599143,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "pluto",
+          "type": "opposition",
+          "orb": 4.871935250746901,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "jupiter",
+          "type": "trine",
+          "orb": 2.65129441351786,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "uranus",
+          "type": "sextile",
+          "orb": 2.7387716537330107,
+          "applying": null
+        },
+        {
+          "planet1": "jupiter",
+          "planet2": "uranus",
+          "type": "opposition",
+          "orb": 5.390066067250871,
+          "applying": null
+        },
+        {
+          "planet1": "uranus",
+          "planet2": "neptune",
+          "type": "conjunction",
+          "orb": 4.98212580085891,
+          "applying": null
+        },
+        {
+          "planet1": "neptune",
+          "planet2": "pluto",
+          "type": "sextile",
+          "orb": 2.48320753968693,
+          "applying": null
+        }
+      ],
+      "ascendant": {
+        "sign": "Aqu",
+        "sign_num": 10,
+        "degree": 19.622680304837104
+      },
+      "midheaven": {
+        "sign": "Sag",
+        "sign_num": 8,
+        "degree": 7.641820174780747
+      },
+      "lunar_nodes": {
+        "north_node": {
+          "sign": "Aqu",
+          "degree": 13.062247603035985
+        },
+        "south_node": {
+          "sign": "Leo",
+          "degree": 13.062247603035985
+        }
+      },
+      "house_system": "placidus",
+      "calculation_metadata": {
+        "version": "mirastros-natal-4",
+        "engine": "Kerykeion",
+        "engine_version": "5.1.12",
+        "ephemeris": "Swiss Ephemeris",
+        "ephemeris_version": "2.10.3.2",
+        "lunar_node": "Mean Node",
+        "zodiac": "Tropical",
+        "perspective": "Apparent Geocentric",
+        "house_system": "placidus",
+        "birth_timezone": "Asia/Ashgabat",
+        "timezone_database_version": "2026b",
+        "birth_datetime_utc": "1990-04-12T23:00:00+00:00",
+        "coordinates": {
+          "latitude": 41.8331323,
+          "longitude": 59.9708311
+        }
+      }
+    }
+  },
+  {
+    "place": "Лондон",
+    "lat": 51.507,
+    "lng": -0.128,
+    "date": "2000-01-01",
+    "time": "12:00",
+    "comparison": {
+      "sun": {
+        "reference": 280.3687386398185,
+        "actual": 280.36891967534336,
+        "error": 0.00018103552486081753
+      },
+      "moon": {
+        "reference": 223.32389112747416,
+        "actual": 223.32377543840954,
+        "error": 0.0001156890646143438
+      },
+      "mercury": {
+        "reference": 271.8889120664631,
+        "actual": 271.8892750074874,
+        "error": 0.0003629410243206621
+      },
+      "venus": {
+        "reference": 241.56523294036205,
+        "actual": 241.5657983261687,
+        "error": 0.0005653858066523298
+      },
+      "mars": {
+        "reference": 327.96389907790274,
+        "actual": 327.9633133185202,
+        "error": 0.0005857593825453478
+      },
+      "jupiter": {
+        "reference": 25.25419984487423,
+        "actual": 25.253030309421764,
+        "error": 0.0011695354524761115
+      },
+      "saturn": {
+        "reference": 40.39612413717841,
+        "actual": 40.39563895600193,
+        "error": 0.0004851811764865488
+      },
+      "uranus": {
+        "reference": 314.8061046271607,
+        "actual": 314.8092231658263,
+        "error": 0.0031185386656034098
+      },
+      "neptune": {
+        "reference": 303.19544205947335,
+        "actual": 303.19298122364415,
+        "error": 0.0024608358291970944
+      },
+      "pluto": {
+        "reference": 251.45473515991364,
+        "actual": 251.45470884674097,
+        "error": 2.6313172668324114e-05
+      }
+    },
+    "chart": {
+      "planets": {
+        "sun": {
+          "sign": "Cap",
+          "degree": 10.368919675343363,
+          "house": 10,
+          "retrograde": false,
+          "sign_num": 9
+        },
+        "moon": {
+          "sign": "Sco",
+          "degree": 13.323775438409541,
+          "house": 8,
+          "retrograde": false,
+          "sign_num": 7
+        },
+        "mercury": {
+          "sign": "Cap",
+          "degree": 1.889275007487413,
+          "house": 10,
+          "retrograde": false,
+          "sign_num": 9
+        },
+        "venus": {
+          "sign": "Sag",
+          "degree": 1.5657983261687036,
+          "house": 9,
+          "retrograde": false,
+          "sign_num": 8
+        },
+        "mars": {
+          "sign": "Aqu",
+          "degree": 27.963313318520193,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 10
+        },
+        "jupiter": {
+          "sign": "Ari",
+          "degree": 25.253030309421764,
+          "house": 1,
+          "retrograde": false,
+          "sign_num": 0
+        },
+        "saturn": {
+          "sign": "Tau",
+          "degree": 10.395638956001932,
+          "house": 2,
+          "retrograde": true,
+          "sign_num": 1
+        },
+        "uranus": {
+          "sign": "Aqu",
+          "degree": 14.809223165826324,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 10
+        },
+        "neptune": {
+          "sign": "Aqu",
+          "degree": 3.1929812236441535,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 10
+        },
+        "pluto": {
+          "sign": "Sag",
+          "degree": 11.45470884674097,
+          "house": 9,
+          "retrograde": false,
+          "sign_num": 8
+        }
+      },
+      "houses": [
+        {
+          "cusp": 1,
+          "sign": "Ari",
+          "sign_num": 0,
+          "degree": 0.0
+        },
+        {
+          "cusp": 2,
+          "sign": "Tau",
+          "sign_num": 1,
+          "degree": 0.0
+        },
+        {
+          "cusp": 3,
+          "sign": "Gem",
+          "sign_num": 2,
+          "degree": 0.0
+        },
+        {
+          "cusp": 4,
+          "sign": "Can",
+          "sign_num": 3,
+          "degree": 0.0
+        },
+        {
+          "cusp": 5,
+          "sign": "Leo",
+          "sign_num": 4,
+          "degree": 0.0
+        },
+        {
+          "cusp": 6,
+          "sign": "Vir",
+          "sign_num": 5,
+          "degree": 0.0
+        },
+        {
+          "cusp": 7,
+          "sign": "Lib",
+          "sign_num": 6,
+          "degree": 0.0
+        },
+        {
+          "cusp": 8,
+          "sign": "Sco",
+          "sign_num": 7,
+          "degree": 0.0
+        },
+        {
+          "cusp": 9,
+          "sign": "Sag",
+          "sign_num": 8,
+          "degree": 0.0
+        },
+        {
+          "cusp": 10,
+          "sign": "Cap",
+          "sign_num": 9,
+          "degree": 0.0
+        },
+        {
+          "cusp": 11,
+          "sign": "Aqu",
+          "sign_num": 10,
+          "degree": 0.0
+        },
+        {
+          "cusp": 12,
+          "sign": "Pis",
+          "sign_num": 11,
+          "degree": 0.0
+        }
+      ],
+      "aspects": [
+        {
+          "planet1": "sun",
+          "planet2": "moon",
+          "type": "sextile",
+          "orb": 2.9548557630661776,
+          "applying": null
+        },
+        {
+          "planet1": "sun",
+          "planet2": "saturn",
+          "type": "trine",
+          "orb": 0.0267192806585399,
+          "applying": null
+        },
+        {
+          "planet1": "moon",
+          "planet2": "saturn",
+          "type": "opposition",
+          "orb": 2.928136482407581,
+          "applying": null
+        },
+        {
+          "planet1": "moon",
+          "planet2": "uranus",
+          "type": "square",
+          "orb": 1.4854477274167834,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "mars",
+          "type": "sextile",
+          "orb": 3.92596168896722,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "mars",
+          "type": "square",
+          "orb": 3.602485007648511,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "neptune",
+          "type": "sextile",
+          "orb": 1.6271828974754499,
+          "applying": null
+        },
+        {
+          "planet1": "mars",
+          "planet2": "jupiter",
+          "type": "sextile",
+          "orb": 2.7102830090984185,
+          "applying": null
+        },
+        {
+          "planet1": "saturn",
+          "planet2": "uranus",
+          "type": "square",
+          "orb": 4.413584209824421,
+          "applying": null
+        },
+        {
+          "planet1": "uranus",
+          "planet2": "pluto",
+          "type": "sextile",
+          "orb": 3.3545143190853537,
+          "applying": null
+        }
+      ],
+      "ascendant": {
+        "sign": "Ari",
+        "sign_num": 0,
+        "degree": 24.013772780132257
+      },
+      "midheaven": {
+        "sign": "Cap",
+        "sign_num": 9,
+        "degree": 9.493040866421495
+      },
+      "lunar_nodes": {
+        "north_node": {
+          "sign": "Leo",
+          "degree": 5.040646056616083
+        },
+        "south_node": {
+          "sign": "Aquarius",
+          "degree": 5.040646056616083
+        }
+      },
+      "house_system": "whole_sign",
+      "calculation_metadata": {
+        "version": "mirastros-natal-4",
+        "engine": "Kerykeion",
+        "engine_version": "5.1.12",
+        "ephemeris": "Swiss Ephemeris",
+        "ephemeris_version": "2.10.3.2",
+        "lunar_node": "Mean Node",
+        "zodiac": "Tropical",
+        "perspective": "Apparent Geocentric",
+        "house_system": "whole_sign",
+        "birth_timezone": "Europe/London",
+        "timezone_database_version": "2026b",
+        "birth_datetime_utc": "2000-01-01T12:00:00+00:00",
+        "coordinates": {
+          "latitude": 51.507,
+          "longitude": -0.128
+        }
+      }
+    }
+  },
+  {
+    "place": "Тромсё",
+    "lat": 69.65,
+    "lng": 18.96,
+    "date": "2024-06-21",
+    "time": "08:00",
+    "comparison": {
+      "sun": {
+        "reference": 90.36361664461687,
+        "actual": 90.36368842894257,
+        "error": 7.17843257120876e-05
+      },
+      "moon": {
+        "reference": 260.40299897855766,
+        "actual": 260.40197822243294,
+        "error": 0.0010207561247170815
+      },
+      "mercury": {
+        "reference": 98.29878293520365,
+        "actual": 98.29832903413842,
+        "error": 0.0004539010652138131
+      },
+      "venus": {
+        "reference": 94.89653056970072,
+        "actual": 94.89672535277174,
+        "error": 0.00019478307103781844
+      },
+      "mars": {
+        "reference": 38.888706726418086,
+        "actual": 38.88844813495345,
+        "error": 0.000258591464643132
+      },
+      "jupiter": {
+        "reference": 66.06554624830775,
+        "actual": 66.066336821897,
+        "error": 0.0007905735892563825
+      },
+      "saturn": {
+        "reference": 349.3651678285943,
+        "actual": 349.36706989044785,
+        "error": 0.001902061853570558
+      },
+      "uranus": {
+        "reference": 55.25462411151017,
+        "actual": 55.25476266434378,
+        "error": 0.00013855283361863258
+      },
+      "neptune": {
+        "reference": 359.90115557487894,
+        "actual": 359.897859892765,
+        "error": 0.0032956821139578096
+      },
+      "pluto": {
+        "reference": 301.5804509089628,
+        "actual": 301.5807235051912,
+        "error": 0.0002725962283989247
+      }
+    },
+    "chart": {
+      "planets": {
+        "sun": {
+          "sign": "Can",
+          "degree": 0.3636884289425666,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 3
+        },
+        "moon": {
+          "sign": "Sag",
+          "degree": 20.401978222432945,
+          "house": 4,
+          "retrograde": false,
+          "sign_num": 8
+        },
+        "mercury": {
+          "sign": "Can",
+          "degree": 8.298329034138419,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 3
+        },
+        "venus": {
+          "sign": "Can",
+          "degree": 4.896725352771739,
+          "house": 11,
+          "retrograde": false,
+          "sign_num": 3
+        },
+        "mars": {
+          "sign": "Tau",
+          "degree": 8.88844813495345,
+          "house": 9,
+          "retrograde": false,
+          "sign_num": 1
+        },
+        "jupiter": {
+          "sign": "Gem",
+          "degree": 6.066336821896996,
+          "house": 10,
+          "retrograde": false,
+          "sign_num": 2
+        },
+        "saturn": {
+          "sign": "Pis",
+          "degree": 19.36706989044785,
+          "house": 7,
+          "retrograde": false,
+          "sign_num": 11
+        },
+        "uranus": {
+          "sign": "Tau",
+          "degree": 25.25476266434378,
+          "house": 9,
+          "retrograde": false,
+          "sign_num": 1
+        },
+        "neptune": {
+          "sign": "Pis",
+          "degree": 29.897859892764984,
+          "house": 8,
+          "retrograde": false,
+          "sign_num": 11
+        },
+        "pluto": {
+          "sign": "Aqu",
+          "degree": 1.5807235051912016,
+          "house": 6,
+          "retrograde": true,
+          "sign_num": 10
+        }
+      },
+      "houses": [
+        {
+          "cusp": 1,
+          "sign": "Leo",
+          "sign_num": 4,
+          "degree": 25.359563011176732
+        },
+        {
+          "cusp": 2,
+          "sign": "Vir",
+          "sign_num": 5,
+          "degree": 25.359563011176732
+        },
+        {
+          "cusp": 3,
+          "sign": "Lib",
+          "sign_num": 6,
+          "degree": 25.359563011176732
+        },
+        {
+          "cusp": 4,
+          "sign": "Sco",
+          "sign_num": 7,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 5,
+          "sign": "Sag",
+          "sign_num": 8,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 6,
+          "sign": "Cap",
+          "sign_num": 9,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 7,
+          "sign": "Aqu",
+          "sign_num": 10,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 8,
+          "sign": "Pis",
+          "sign_num": 11,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 9,
+          "sign": "Ari",
+          "sign_num": 0,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 10,
+          "sign": "Tau",
+          "sign_num": 1,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 11,
+          "sign": "Gem",
+          "sign_num": 2,
+          "degree": 25.35956301117676
+        },
+        {
+          "cusp": 12,
+          "sign": "Can",
+          "sign_num": 3,
+          "degree": 25.35956301117676
+        }
+      ],
+      "aspects": [
+        {
+          "planet1": "sun",
+          "planet2": "venus",
+          "type": "conjunction",
+          "orb": 4.533036923829172,
+          "applying": null
+        },
+        {
+          "planet1": "sun",
+          "planet2": "neptune",
+          "type": "square",
+          "orb": 0.46582853617758246,
+          "applying": null
+        },
+        {
+          "planet1": "moon",
+          "planet2": "saturn",
+          "type": "square",
+          "orb": 1.0349083319850934,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "venus",
+          "type": "conjunction",
+          "orb": 3.40160368136668,
+          "applying": null
+        },
+        {
+          "planet1": "mercury",
+          "planet2": "mars",
+          "type": "sextile",
+          "orb": 0.5901191008150306,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "mars",
+          "type": "sextile",
+          "orb": 3.9917227821817107,
+          "applying": null
+        },
+        {
+          "planet1": "venus",
+          "planet2": "neptune",
+          "type": "square",
+          "orb": 4.998865460006755,
+          "applying": null
+        },
+        {
+          "planet1": "jupiter",
+          "planet2": "pluto",
+          "type": "trine",
+          "orb": 4.485613316705781,
+          "applying": null
+        },
+        {
+          "planet1": "saturn",
+          "planet2": "uranus",
+          "type": "sextile",
+          "orb": 5.887692773895935,
+          "applying": null
+        },
+        {
+          "planet1": "uranus",
+          "planet2": "neptune",
+          "type": "sextile",
+          "orb": 4.6430972284211975,
+          "applying": null
+        },
+        {
+          "planet1": "neptune",
+          "planet2": "pluto",
+          "type": "sextile",
+          "orb": 1.6828636124262175,
+          "applying": null
+        }
+      ],
+      "ascendant": {
+        "sign": "Leo",
+        "sign_num": 4,
+        "degree": 25.359563011176732
+      },
+      "midheaven": {
+        "sign": "Ari",
+        "sign_num": 0,
+        "degree": 20.45267506022886
+      },
+      "lunar_nodes": {
+        "north_node": {
+          "sign": "Ari",
+          "degree": 11.756132240160811
+        },
+        "south_node": {
+          "sign": "Libra",
+          "degree": 11.756132240160811
+        }
+      },
+      "house_system": "equal",
+      "calculation_metadata": {
+        "version": "mirastros-natal-4",
+        "engine": "Kerykeion",
+        "engine_version": "5.1.12",
+        "ephemeris": "Swiss Ephemeris",
+        "ephemeris_version": "2.10.3.2",
+        "lunar_node": "Mean Node",
+        "zodiac": "Tropical",
+        "perspective": "Apparent Geocentric",
+        "house_system": "equal",
+        "birth_timezone": "Europe/Oslo",
+        "timezone_database_version": "2026b",
+        "birth_datetime_utc": "2024-06-21T06:00:00+00:00",
+        "coordinates": {
+          "latitude": 69.65,
+          "longitude": 18.96
+        }
+      }
+    }
+  }
+]

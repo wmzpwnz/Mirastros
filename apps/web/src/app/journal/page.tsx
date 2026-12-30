@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api } from '../../services/api';
 
 export default function JournalPage() {
+  const [error,fail]=useState('');
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNewEntry, setShowNewEntry] = useState(false);
@@ -21,18 +22,18 @@ export default function JournalPage() {
   }, []);
 
   const loadEntries = async () => {
-    try {
+    fail('');try {
       const result = await api.getJournalEntries(20, 0);
       setEntries(result.entries);
     } catch (error) {
-      console.error('Failed to load entries:', error);
+      fail('Не удалось открыть дневник.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleCreateEntry = async () => {
-    try {
+    fail('');try {
       await api.createJournalEntry({
         ...newEntry,
         tags: newEntry.tags.split(',').map((t) => t.trim()).filter(Boolean),
@@ -47,14 +48,14 @@ export default function JournalPage() {
       setShowNewEntry(false);
       loadEntries();
     } catch (error) {
-      console.error('Failed to create entry:', error);
+      fail('Запись не сохранена. Проверьте поля и повторите.');
     }
   };
 
   return (
     <div className="min-h-screen py-12 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
+        {error&&<p role="alert">{error}</p>}
         <div className="mb-12">
           <Link
             href="/dashboard"
@@ -101,7 +102,7 @@ export default function JournalPage() {
                   <option value="dream">Сон</option>
                   <option value="meditation">Медитация</option>
                   <option value="reading">Предсказание</option>
-                  <option value="observation">Наблюдение</option>
+                  <option value="reflection">Наблюдение</option>
                 </select>
               </div>
 

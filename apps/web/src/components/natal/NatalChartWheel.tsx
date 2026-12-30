@@ -199,7 +199,7 @@ export const NatalChartWheel: React.FC<{
     const housesByNumber = [...houses].sort(
       (a, b) => (a.number ?? 0) - (b.number ?? 0)
     );
-    const cusp1 =
+    const cusp1 = chart.ascendant ||
       housesByNumber.find((h) => (h.number ?? 0) === 1) || housesByNumber[0];
     const ascLongitude = cusp1 ? toAbsoluteLongitude(cusp1 as any) : 0;
 
@@ -220,7 +220,7 @@ export const NatalChartWheel: React.FC<{
       .map((h) => ({ number: h.number, abs: toAbsoluteLongitude(h as any) }));
 
     return { ascLongitude, planetEntries, planetLongs, aspects, houseCusps };
-  }, [chart.aspects, chart.houses, chart.planets]);
+  }, [chart.aspects, chart.houses, chart.planets, chart.ascendant]);
 
   const tickCount = Math.floor(360 / cfg.tickEveryDeg);
 

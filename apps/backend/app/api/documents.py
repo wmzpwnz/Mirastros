@@ -5,11 +5,12 @@ from typing import List
 from app.core.database import get_db
 from app.core.deps import require_admin, get_current_user
 from datetime import datetime, timezone
-from fastapi import Response
+from fastapi import Response, Query
 from app.models.user import User
 from app.services.rag import rag_service, select_quote, citation
 from app.services.llm import llm_service
 from app.services.motifs import MOTIFS
+from app.services.source_queue import candidates, verify_excerpt
 from app.core.config import get_settings
 from app.models.document import Document
 from sqlalchemy import select, text
@@ -53,12 +54,21 @@ def pdf_pages(data):
     return pages
 
 
+@router.get("/review")
+async def review(response: Response, category: str = Query(max_length=60),
+                 q: str = Query("", max_length=120), offset: int = Query(0, ge=0),
+                 user: User = Depends(editor)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return await run_in_threadpool(candidates, category, q, offset)
+
+
 @router.post("/editions")
 async def release_edition(
     title: str = Form(..., max_length=255), author: str = Form(..., max_length=200),
     source: str = Form(..., max_length=255), category: str = Form(..., max_length=100),
     school: str = Form(..., max_length=160), edition: str = Form(..., max_length=160),
     rights: str = Form(..., max_length=300), confirmed: bool = Form(False),
+    locator: str = Form("", max_length=80),
     content: str = Form("", max_length=1_000_000), file: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db), user: User = Depends(editor)
 ):
@@ -76,6 +86,11 @@ async def release_edition(
         raise HTTPException(422, "Проверьте текст и объём издания.")
     meta = dict(status="released", author=author.strip(), edition=edition.strip(),
                 school=school.strip(), rights=rights.strip(), editor=str(user.id))
+    if isinstance(locator, str) and locator:
+        try:
+            meta["original"] = verify_excerpt(locator, category, source, author, content)
+        except ValueError as exc:
+            raise HTTPException(422, "Фрагмент или источник не совпадает с оригиналом.") from exc
     key = await rag_service.ingest_document(db, title.strip(), content, source.strip(),
                                             category.strip(), pages=pages, provenance=meta)
     return {"id": key}

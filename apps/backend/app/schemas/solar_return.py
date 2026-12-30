@@ -5,22 +5,13 @@ from pydantic import BaseModel, Field
 from datetime import date
 
 
-class SolarReturnRequest(BaseModel):
-    """Request schema for solar return chart"""
-    birth_date: date = Field(..., description="User's birth date")
-    birth_time: str = Field(..., description="Birth time in HH:MM format")
-    birth_city: str = Field(..., description="Birth city")
-    birth_country: str = Field(..., description="Birth country code (e.g., RU, US)")
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "birth_date": "1990-05-15",
-                "birth_time": "14:30",
-                "birth_city": "Moscow",
-                "birth_country": "RU"
-            }
-        }
+from typing import Literal
+from app.schemas.sky import Birth, Place
+
+class SolarReturnRequest(Birth):
+    explain: bool = False
+    year: int = Field(ge=1801, le=2200)
+    return_place: Place
 
 
 class MonthForecast(BaseModel):
@@ -31,6 +22,7 @@ class MonthForecast(BaseModel):
 
 
 class SolarReturnResponse(BaseModel):
+    ai_note: str | None = None
     """Response schema for solar return chart"""
     birth_date: str
     return_year: int

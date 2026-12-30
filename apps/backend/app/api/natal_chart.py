@@ -186,7 +186,7 @@ async def get_my_natal_chart(
                         longitude=float(lng),
                         city=loc.get("city") or "",
                         nation=loc.get("country") or "",
-                        house_system="placidus",
+                        house_system=getattr(natal_chart, "house_system", None) or "placidus",
                     )
                     natal_chart = await natal_chart_service.save_natal_chart(
                         db=db,

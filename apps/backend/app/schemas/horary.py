@@ -4,24 +4,18 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+from typing import Literal
+from app.schemas.sky import Birth, Place
+
 class HoraryQuestionRequest(BaseModel):
-    """Request schema for horary astrology question"""
-    question: str = Field(
-        ...,
-        description="Specific question for horary astrology",
-        min_length=10,
-        max_length=500
-    )
-    
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "question": "Will I get the job I interviewed for?"
-            }
-        }
+    explain: bool = False
+    question: str = Field(min_length=10, max_length=500)
+    place: Place
+    houses: Literal["P","E","W"] = "P"
 
 
 class HoraryChartResponse(BaseModel):
+    ai_note: str | None = None
     """Response schema for horary astrology reading"""
     question: str
     answer: str

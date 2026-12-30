@@ -12,6 +12,8 @@ from sqlalchemy import select
 from app.models.natal_chart import NatalChart
 from app.models.user import User
 import logging
+import swisseph as swe
+from app.services.sky import julian
 
 logger = logging.getLogger(__name__)
 
@@ -36,13 +38,13 @@ def _timezone_database_version() -> str:
 class NatalChartService:
     """Service for calculating and managing natal charts"""
 
-    calculation_version = "mirastros-natal-3"
+    calculation_version = "mirastros-natal-4"
     
     def __init__(self):
         self.house_systems = {
             "placidus": "P",
             "koch": "K",
-            "equal": "E",
+            "equal": "A",
             "whole_sign": "W",
             "campanus": "C",
             "regiomontanus": "R"
@@ -142,6 +144,14 @@ class NatalChartService:
                 raise ValueError("Выбрана неизвестная система астрологических домов.")
             hs_code = self.house_systems[normalized_house_system]
             
+            # Some wrappers clamp polar latitudes. Always compute cusps and axes at
+            # the submitted coordinates, preserving ASC separately from cusp I.
+            if abs(latitude) >= 90:
+                raise ValueError("На географическом полюсе дома не определены.")
+            try:
+                cusps, axes = swe.houses_ex(julian(birth_datetime_utc), latitude, longitude, hs_code.encode())
+            except swe.Error:
+                raise ValueError("На этой широте выбранные дома недоступны. Выберите равные дома или целые знаки.")
             # Create astrological subject
             subject = AstrologicalSubject(
                 name=name,
@@ -190,23 +200,18 @@ class NatalChartService:
             # Extract planetary positions
             planets = self._extract_planets(subject)
             
-            # Extract houses
-            houses = self._extract_houses(subject)
-            
-            # Calculate aspects
+            def point(lon):
+                idx = int(lon // 30)
+                return dict(sign="Ari Tau Gem Can Leo Vir Lib Sco Sag Cap Aqu Pis".split()[idx],
+                            sign_num=idx, degree=lon % 30)
+
+            houses = [dict(cusp=i+1, **point(c)) for i, c in enumerate(cusps)]
+            for planet in planets.values():
+                lon = planet["sign_num"] * 30 + planet["degree"]
+                planet["house"] = min(range(12), key=lambda i: (lon-cusps[i]) % 360) + 1
             aspects = self._calculate_aspects(planets)
-            
-            # Extract special points
-            ascendant = {
-                "sign": subject.first_house.sign,
-                "degree": subject.first_house.position
-            }
-            
-            midheaven = {
-                "sign": subject.tenth_house.sign,
-                "degree": subject.tenth_house.position
-            }
-            
+            ascendant, midheaven = point(axes[0]), point(axes[1])
+
             lunar_nodes = {
                 "north_node": {
                     "sign": mean_node.sign,
@@ -244,9 +249,11 @@ class NatalChartService:
                 },
             }
             
-        except Exception as e:
-            logger.error(f"Error calculating natal chart: {str(e)}")
-            raise ValueError(f"Failed to calculate natal chart: {str(e)}")
+        except Exception as exc:
+            if isinstance(exc, ValueError) and str(exc).startswith(("На этой", "На географическом", "Это местное", "Не удалось определить", "Выбрана неизвестная")):
+                raise
+            logger.warning("Chart construction failed (%s)", type(exc).__name__)
+            raise ValueError("Не удалось построить карту. Проверьте координаты и местное время.") from exc
     
     def _extract_planets(self, subject: AstrologicalSubject) -> Dict[str, Any]:
         """Extract planetary positions from subject"""

@@ -1,5 +1,6 @@
 """Chakra Analysis API Endpoints"""
 
+from app.services.reading_note import reading_note
 from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.chakra import ChakraAnalysisRequest, ChakraAnalysisResponse
 from app.services.chakra import chakra_service
@@ -22,6 +23,7 @@ async def analyze_chakras(
     """
     try:
         result = await chakra_service.analyze_chakras(request.birth_date)
+        await reading_note(result, request, current_user, "chakra")
         return ChakraAnalysisResponse(**result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to analyze chakras: {str(e)}")
+    except Exception as exc:
+        raise HTTPException(500, "Не удалось создать практику. Повторите позже.") from exc

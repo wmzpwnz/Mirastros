@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '../../services/api';
 import type { User } from '../../types';
-import { PaymentModal } from '../../components/PaymentModal';
+
 
 interface SubscriptionPlan {
   id: string;
@@ -79,22 +79,11 @@ export default function SubscriptionPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
-  const [paymentModal, setPaymentModal] = useState<{
-    isOpen: boolean;
-    planId: string;
-    planName: string;
-    price: number;
-    currency: string;
-  }>({
-    isOpen: false,
-    planId: '',
-    planName: '',
-    price: 0,
-    currency: 'RUB',
-  });
-
+  const [sandbox,enable]=useState(false);
+  const [notice,notify]=useState('');
   useEffect(() => {
     loadUser();
+    api.request<{sandbox:boolean}>('/subscriptions/pricing').then(r=>enable(r.sandbox)).catch(()=>enable(false));
   }, []);
 
   const loadUser = async () => {
@@ -109,35 +98,15 @@ export default function SubscriptionPage() {
     }
   };
 
-  const handleSubscribe = (planId: string) => {
-    if (planId === 'freemium') {
-      return;
-    }
-
-    const plan = plans.find((p) => p.id === planId);
-    if (!plan) return;
-
-    setPaymentModal({
-      isOpen: true,
-      planId: plan.id,
-      planName: plan.name,
-      price: plan.price,
-      currency: 'RUB', // Default to RUB, can be changed based on user location
-    });
-  };
-
-  const handlePaymentSuccess = async () => {
-    // Reload user data to get updated subscription
+  const handleSubscribe = async (planId:string)=>{
+    if(!sandbox||!user||processing||planId==='freemium')return;
+    setProcessing(true)
+    const upgrade=user.subscriptionTier==='premium'
     try {
-      const updatedUser = await api.getCurrentUser();
-      setUser(updatedUser);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('user', JSON.stringify(updatedUser));
-      }
-      router.push('/dashboard');
-    } catch (error) {
-      console.error('Failed to reload user:', error);
-    }
+      const result=await api.request<{payment_url:string}>(upgrade?'/subscriptions/upgrade':'/subscriptions/create',{
+        method:'POST',body:JSON.stringify({billing_period:'monthly',...(upgrade?{new_tier:planId}:{tier:planId,payment_method:'yookassa'})})})
+      window.location.assign(result.payment_url)
+    }catch{notify('Не удалось начать тестовую оплату. Проверьте текущий тариф и статус предыдущего платежа.');setProcessing(false)}
   };
 
   if (loading) {
@@ -166,6 +135,7 @@ export default function SubscriptionPage() {
           >
             ← Назад к панели
           </Link>
+          <p role="status">{notice || (sandbox?'Тестовый режим ЮKassa · без реального списания':'Предварительные тарифы · оплата отключена')}</p>
           <h1 className="font-cinzel text-4xl font-bold text-white mb-4">
             Выберите подписку
           </h1>
@@ -244,7 +214,7 @@ export default function SubscriptionPage() {
                 {/* Action Button */}
                 <button
                   onClick={() => handleSubscribe(plan.id)}
-                  disabled={isCurrentPlan || processing}
+                  disabled={!sandbox || !canUpgrade || processing}
                   className={`w-full py-3 px-6 font-semibold rounded-lg transition ${
                     isCurrentPlan
                       ? 'bg-white/5 text-gray-500 cursor-not-allowed'
@@ -256,7 +226,7 @@ export default function SubscriptionPage() {
                   {isCurrentPlan
                     ? 'Текущий тариф'
                     : canUpgrade
-                    ? 'Перейти на этот тариф'
+                    ? sandbox ? 'Тест ЮKassa' : 'Продажи пока закрыты'
                     : plan.price === 0
                     ? 'Бесплатно'
                     : 'Выбрать'}
@@ -266,63 +236,8 @@ export default function SubscriptionPage() {
           })}
         </div>
 
-        {/* FAQ */}
-        <div className="bg-white/5 border border-white/10 rounded-lg p-8">
-          <h2 className="font-cinzel text-2xl font-bold text-white mb-6">
-            Часто задаваемые вопросы
-          </h2>
-          <div className="space-y-6">
-            <div>
-              <h3 className="font-semibold text-white mb-2">
-                Могу ли я отменить подписку в любое время?
-              </h3>
-              <p className="text-gray-400 text-sm">
-                Да, вы можете отменить подписку в любое время. Доступ к Premium
-                функциям сохранится до конца оплаченного периода.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-white mb-2">
-                Какие способы оплаты доступны?
-              </h3>
-              <p className="text-gray-400 text-sm">
-                Мы принимаем оплату через ЮKassa (для России) и Stripe (для
-                международных платежей). Доступны банковские карты и другие
-                популярные методы.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-white mb-2">
-                Есть ли годовая подписка со скидкой?
-              </h3>
-              <p className="text-gray-400 text-sm">
-                Да! Premium: ₽9,990/год (экономия 2 месяцев), Platinum:
-                ₽29,990/год (экономия 2 месяцев).
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-white mb-2">
-                Что происходит с моими данными при отмене?
-              </h3>
-              <p className="text-gray-400 text-sm">
-                Все ваши данные, история предсказаний и натальная карта
-                сохраняются. Вы можете вернуться к Premium в любое время.
-              </p>
-            </div>
-          </div>
-        </div>
+        <p>Подписка активируется после подтверждения провайдера. Автопродление выключено.</p>
       </div>
-
-      {/* Payment Modal */}
-      <PaymentModal
-        isOpen={paymentModal.isOpen}
-        onClose={() => setPaymentModal({ ...paymentModal, isOpen: false })}
-        planId={paymentModal.planId}
-        planName={paymentModal.planName}
-        price={paymentModal.price}
-        currency={paymentModal.currency}
-        onSuccess={handlePaymentSuccess}
-      />
     </div>
   );
 }

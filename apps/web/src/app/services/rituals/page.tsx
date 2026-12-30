@@ -225,7 +225,7 @@ export default function RitualsPage() {
                     className="bg-white/5 border border-white/10 rounded-lg p-4 hover:bg-white/10 hover:border-mirastros-gold/50 transition text-left"
                   >
                     <h3 className="font-semibold text-white mb-1">{ritual.name}</h3>
-                    <p className="text-gray-400 text-sm">{ritual.shortDescription}</p>
+                    <p className="text-gray-400 text-sm">{ritual.purpose}</p>
                   </button>
                 ))}
               </div>

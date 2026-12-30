@@ -1,5 +1,6 @@
 'use client';
 
+import { Observations } from '../../../../components/live/Observations';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
@@ -154,6 +155,7 @@ export default function ConsultationDetailPage() {
               </div>
             </div>
             <p>Mirastros · личная запись · символическое толкование</p>
+            <Observations key={detail.id} kind={detail.type} id={detail.id}/>
             <div data-actions><ClarifyButton contextType={detail.type} contextData={{ reading_id: detail.id }} /></div>
           </Section>
         </Stack>

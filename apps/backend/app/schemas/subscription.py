@@ -1,3 +1,4 @@
+from uuid import UUID
 """Pydantic schemas for subscription management"""
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -16,8 +17,8 @@ class SubscriptionCreate(BaseModel):
 
 class SubscriptionResponse(BaseModel):
     """Subscription response schema"""
-    id: str
-    user_id: str
+    id: UUID
+    user_id: UUID
     tier: str
     status: SubscriptionStatus
     payment_method: PaymentMethod

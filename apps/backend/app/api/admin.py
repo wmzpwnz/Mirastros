@@ -324,10 +324,18 @@ async def get_subscription_stats(
     )
     platinum_count = platinum_result.scalar()
     
-    # Revenue calculations (simplified)
-    monthly_revenue = (premium_count * 9.99) + (platinum_count * 29.99)
-    annual_revenue = monthly_revenue * 12
-    
+    # Gross RUB orders created this UTC month/year and confirmed by the gateway.
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    monthly_revenue, annual_revenue = (await db.execute(
+        select(func.coalesce(func.sum(Order.total_amount).filter(Order.created_at >= month), 0),
+               func.coalesce(func.sum(Order.total_amount), 0))
+        .select_from(Order).join(Subscription, (Order.id == Subscription.id) &
+                                 (Order.user_id == Subscription.user_id))
+        .where(Order.created_at.between(month.replace(month=1), now),
+               Order.status == "paid", Order.currency == "RUB",
+               ~Order.order_number.like("sandbox-%"))
+    )).one()
+
     return SubscriptionStatsResponse(
         total_subscriptions=total_subscriptions,
         active_subscriptions=active_subscriptions,
@@ -656,8 +664,8 @@ async def overview(request: Request, response: Response, db: AsyncSession = Depe
                                       .group_by(activity.c.kind))).all())
     tiers = (await db.execute(select(User.subscription_tier, func.count()).group_by(User.subscription_tier))).all()
     retention = {}
-    for days in (1, 7):
-        eligible = (User.created_at >= start) & (User.created_at < datetime.combine(now.date()-timedelta(days=days), datetime.min.time()))
+    for days in (1, 7, 30):
+        eligible = (User.created_at >= start - timedelta(days=days)) & (User.created_at < datetime.combine(now.date()-timedelta(days=days), datetime.min.time()))
         cohort = await db.scalar(select(func.count(User.id)).where(eligible))
         returned = await db.scalar(select(func.count(distinct(User.id))).join(
             activity, activity.c.uid == User.id).where(eligible,
@@ -672,9 +680,9 @@ async def overview(request: Request, response: Response, db: AsyncSession = Depe
         func.count(distinct(first.c.uid)), func.count(distinct(Order.user_id)),
         func.count(distinct(Order.user_id)).filter(settled)
     ).select_from(first).outerjoin(Order, (Order.user_id == first.c.uid) &
-        Order.created_at.between(first.c.at, now)))).one()
+        ~Order.order_number.like("sandbox-%") & Order.created_at.between(first.c.at, now)))).one()
     paid = (await db.execute(select(Order.currency, func.count(), func.sum(Order.total_amount))
-            .where(Order.created_at.between(start, now), Order.status.in_(["paid", "processing", "shipped", "delivered"]))
+            .where(~Order.order_number.like("sandbox-%"), Order.created_at.between(start, now), Order.status.in_(["paid", "processing", "shipped", "delivered"]))
             .group_by(Order.currency))).all()
     ai = (await db.execute(select(func.count(), *[
         func.sum(AnalyticsEvent.event_metadata[key].as_integer())
@@ -682,7 +690,10 @@ async def overview(request: Request, response: Response, db: AsyncSession = Depe
     ]).where(AnalyticsEvent.event_type == "server.ai.usage",
              AnalyticsEvent.timestamp.between(start, now)))).one()
     settings = get_settings()
-    return {"registrations": await db.scalar(select(func.count(User.id)).where(User.created_at.between(start, now))),
+    from app.services.overview import indicators
+    return {"pulse": await indicators(db, activity, now, start),
+            "performance": getattr(request.app.state, "performance", {}),
+            "registrations": await db.scalar(select(func.count(User.id)).where(User.created_at.between(start, now))),
             "active": await db.scalar(select(func.count(distinct(activity.c.uid)))),
             "funnel": {"saved": funnel[0], "ordered": funnel[1], "paid": funnel[2]},
             "tiers": {tier.value: total for tier,total in tiers},

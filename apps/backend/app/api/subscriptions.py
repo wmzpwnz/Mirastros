@@ -15,6 +15,7 @@ from app.schemas.subscription import (
     PaymentIntentResponse
 )
 from app.services.subscription import subscription_service
+from app.services.subscription_checkout import enabled, checkout, RUB
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions"])
 
@@ -25,48 +26,9 @@ async def create_subscription(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Create a new subscription
-    
-    This creates a pending subscription and returns payment information.
-    The subscription will be activated after successful payment.
-    """
-    # Check if user already has an active subscription
-    active_subscription = await subscription_service.get_active_subscription(db, current_user.id)
-    
-    if active_subscription:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User already has an active subscription. Use upgrade endpoint instead."
-        )
-    
-    # Validate tier
-    if subscription_data.tier == SubscriptionTier.FREEMIUM:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot create subscription for freemium tier"
-        )
-    
-    try:
-        # Create subscription
-        subscription = await subscription_service.create_subscription(
-            db,
-            current_user,
-            subscription_data.tier,
-            subscription_data.payment_method,
-            subscription_data.billing_period
-        )
-        
-        return PaymentIntentResponse(
-            subscription_id=str(subscription.id),
-            payment_url=f"/payment/complete/{subscription.id}"  # Placeholder
-        )
-        
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+    if subscription_data.payment_method.value != "yookassa":
+        raise HTTPException(422, "Для теста доступна только ЮKassa.")
+    return await checkout(db, current_user, subscription_data.tier, subscription_data.billing_period)
 
 
 @router.get("/status", response_model=SubscriptionStatusResponse)
@@ -115,7 +77,7 @@ async def cancel_subscription(
         event_type=EventType.SUBSCRIPTION_CANCELLED,
         user_id=current_user.id,
         metadata={
-            "tier": cancelled_subscription.tier.value,
+            "tier": cancelled_subscription.tier,
             "immediate": cancel_data.immediate
         }
     )
@@ -129,85 +91,11 @@ async def upgrade_subscription(
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Upgrade user's subscription to a higher tier
-    
-    This will:
-    1. Cancel the current subscription immediately
-    2. Create a new subscription with the higher tier
-    3. Return payment information for the upgrade
-    """
-    # Get active subscription
-    active_subscription = await subscription_service.get_active_subscription(db, current_user.id)
-    
-    if not active_subscription:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No active subscription found. Use create endpoint instead."
-        )
-    
-    try:
-        # Upgrade subscription
-        new_subscription = await subscription_service.upgrade_subscription(
-            db,
-            current_user,
-            active_subscription,
-            upgrade_data.new_tier,
-            upgrade_data.billing_period
-        )
-        
-        # Track subscription upgrade event
-        await AnalyticsService.track_event(
-            db=db,
-            event_type=EventType.SUBSCRIPTION_UPGRADED,
-            user_id=current_user.id,
-            metadata={
-                "old_tier": active_subscription.tier.value,
-                "new_tier": upgrade_data.new_tier.value,
-                "billing_period": upgrade_data.billing_period
-            }
-        )
-        
-        return PaymentIntentResponse(
-            subscription_id=str(new_subscription.id),
-            payment_url=f"/payment/complete/{new_subscription.id}"  # Placeholder
-        )
-        
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
+    return await checkout(db, current_user, upgrade_data.new_tier, upgrade_data.billing_period, upgrade=True)
 
 
 @router.get("/pricing")
 async def get_pricing():
-    """Get subscription pricing information"""
-    return {
-        "premium": {
-            "monthly": {
-                "amount": float(subscription_service.PRICING[SubscriptionTier.PREMIUM]["monthly"]),
-                "currency": "USD",
-                "period": "month"
-            },
-            "annual": {
-                "amount": float(subscription_service.PRICING[SubscriptionTier.PREMIUM]["annual"]),
-                "currency": "USD",
-                "period": "year",
-                "savings": "17%"  # (9.99*12 - 99) / (9.99*12) * 100
-            }
-        },
-        "platinum": {
-            "monthly": {
-                "amount": float(subscription_service.PRICING[SubscriptionTier.PLATINUM]["monthly"]),
-                "currency": "USD",
-                "period": "month"
-            },
-            "annual": {
-                "amount": float(subscription_service.PRICING[SubscriptionTier.PLATINUM]["annual"]),
-                "currency": "USD",
-                "period": "year",
-                "savings": "17%"  # (29.99*12 - 299) / (29.99*12) * 100
-            }
-        }
-    }
+    return {"sandbox": enabled(), **{tier: {period: {"amount": amount, "currency": "RUB",
+            "period": "month" if period=="monthly" else "year"} for period, amount in prices.items()}
+            for tier, prices in RUB.items()}}

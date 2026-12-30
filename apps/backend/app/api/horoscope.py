@@ -1,5 +1,5 @@
 """Horoscope API endpoints"""
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Response, APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, Any
 from datetime import date, datetime, timedelta, timezone
@@ -738,3 +738,23 @@ async def get_zodiac_compatibility(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to generate compatibility analysis"
         )
+
+
+@router.get("/personal/day")
+async def personal_sky(response: Response, day: date, db: AsyncSession = Depends(get_db),
+                       current_user: User = Depends(get_current_user)):
+    from sqlalchemy import select
+    from zoneinfo import ZoneInfoNotFoundError
+    from app.models.natal_chart import NatalChart
+    from app.services.personal_sky import sky_day
+
+    response.headers["Cache-Control"] = "private, no-store"
+    if not 1800 <= day.year <= 2200:
+        raise HTTPException(422, "Дата вне поддерживаемого диапазона.")
+    chart = await db.scalar(select(NatalChart).where(NatalChart.user_id == current_user.id))
+    if not chart:
+        return {"needs_chart": True}
+    try:
+        return sky_day(chart, day, current_user.timezone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(422, "Проверьте часовой пояс профиля.")

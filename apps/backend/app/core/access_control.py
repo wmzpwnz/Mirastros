@@ -145,9 +145,19 @@ class FeatureAccessControl:
         return SubscriptionTier.FREEMIUM
 
     @staticmethod
+    def effective_tier(user: User) -> SubscriptionTier:
+        expires = getattr(user, "subscription_expires", None)
+        if isinstance(expires, datetime):
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=timezone.utc)
+            if expires <= datetime.now(timezone.utc):
+                return SubscriptionTier.FREEMIUM
+        return FeatureAccessControl._normalize_tier(user.subscription_tier)
+
+    @staticmethod
     def check_feature_access(user: User, feature: str) -> bool:
         """Check if user has access to a feature"""
-        tier = FeatureAccessControl._normalize_tier(user.subscription_tier)
+        tier = FeatureAccessControl.effective_tier(user)
         tier_features = FeatureAccessControl.TIER_FEATURES.get(tier, {})
         return tier_features.get(feature, False)
     
@@ -167,7 +177,7 @@ class FeatureAccessControl:
         Returns: (has_access, current_usage, limit)
         """
         # Premium and Platinum have unlimited access
-        tier = FeatureAccessControl._normalize_tier(user.subscription_tier)
+        tier = FeatureAccessControl.effective_tier(user)
         if tier in [SubscriptionTier.PREMIUM, SubscriptionTier.PLATINUM]:
             return True, 0, -1  # -1 means unlimited
 
@@ -190,7 +200,7 @@ class FeatureAccessControl:
     async def increment_usage(user: User, feature: str) -> None:
         """Increment usage counter for a feature"""
         # Only track for Freemium users
-        tier = FeatureAccessControl._normalize_tier(user.subscription_tier)
+        tier = FeatureAccessControl.effective_tier(user)
         if tier != SubscriptionTier.FREEMIUM:
             return
         
@@ -251,7 +261,7 @@ def require_feature_access(feature: str, check_usage: bool = True):
                 )
             
             # Check usage limits for Freemium users
-            tier = FeatureAccessControl._normalize_tier(current_user.subscription_tier)
+            tier = FeatureAccessControl.effective_tier(current_user)
             if check_usage and tier == SubscriptionTier.FREEMIUM:
                 has_access, current_usage, limit = await FeatureAccessControl.check_usage_limit(
                     current_user, feature
@@ -282,7 +292,7 @@ async def check_subscription_active(user: User) -> None:
     if tier == SubscriptionTier.FREEMIUM:
         return  # Freemium never expires
 
-    if user.subscription_expires and user.subscription_expires < datetime.now(timezone.utc):
+    if user.subscription_expires and user.subscription_expires.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your subscription has expired. Please renew to continue.",

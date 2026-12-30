@@ -1,5 +1,7 @@
 'use client';
 
+import {City} from '../../../components/live/ReadingDesk';
+import type {WelcomePlace} from '../../../types';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../services/api';
@@ -11,6 +13,8 @@ import { ResultActions } from '../../../components/ui/ResultActions';
 import { ErrorDisplay } from '../../../components/ui/ErrorDisplay';
 
 export default function SynastryPage() {
+  const [places,setPlaces]=useState<(WelcomePlace|null)[]>([null,null])
+  const [consent,agree]=useState(false)
   const [partner1Data, setPartner1Data] = useState({
     name: '',
     birthDate: '',
@@ -36,24 +40,27 @@ export default function SynastryPage() {
       !partner1Data.name ||
       !partner1Data.birthDate ||
       !partner1Data.birthTime ||
-      !partner1Data.birthLocation ||
+      !places[0] ||
       !partner2Data.name ||
       !partner2Data.birthDate ||
       !partner2Data.birthTime ||
-      !partner2Data.birthLocation
+      !places[1] || !consent
     ) {
-      setError('Пожалуйста, заполните все поля для обоих партнеров');
+      setError('Пожалуйста, заполните обе анкеты, выберите города и подтвердите согласие');
       return;
     }
 
     setLoading(true);
 
     try {
-      const result = await api.calculateSynastry(partner1Data, partner2Data);
+      const data=(v:typeof partner1Data,i:number)=>({...places[i],name:v.name,birth_date:v.birthDate,birth_time:v.birthTime})
+      const result = await api.calculateSynastry(data(partner1Data,0), data(partner2Data,1));
       setCompatibility({
         ...result,
-        partner1Data,
-        partner2Data,
+        compatibilityScore: result.compatibility.overall_score,
+        aspects:result.aspects.map((a:any)=>({planet1:a.person1_planet,planet2:a.person2_planet,aspect:a.aspect_type,interpretation:a.description})),
+        partner1Data:{...partner1Data,birthLocation:places[0]?.label},
+        partner2Data:{...partner2Data,birthLocation:places[1]?.label},
       });
     } catch (err: any) {
       setError(err.message || 'Ошибка при расчете синастрии');
@@ -63,7 +70,7 @@ export default function SynastryPage() {
   };
 
   const handleNewCalculation = () => {
-    setCompatibility(null);
+    setCompatibility(null);setPlaces([null,null]);agree(false);
     setPartner1Data({
       name: '',
       birthDate: '',
@@ -135,7 +142,11 @@ export default function SynastryPage() {
               </div>
 
               {/* Partner Data Form */}
+              <div className="mb-4 grid gap-3 [&_input]:p-2 [&_input]:bg-slate-950 [&_button]:p-3 [&_button]:text-amber-200">
+              <City key={activePartner} label="Город рождения " value={places[activePartner-1]} choose={v=>setPlaces(old=>old.map((x,i)=>i===activePartner-1?v:x))}/>
+              {activePartner===2&&<label><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/> У меня есть согласие второго человека на расчёт и сохранение данных.</label>}</div>
               <DataForm
+                fields={[{name:'name',type:'text',label:'Имя',required:true},{name:'birthDate',type:'date',label:'Дата рождения',required:true},{name:'birthTime',type:'time',label:'Местное время',required:true}]}
                 data={currentPartnerData}
                 onChange={setCurrentPartnerData}
                 onSubmit={handleCalculateCompatibility}

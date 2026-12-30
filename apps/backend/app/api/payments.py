@@ -211,7 +211,7 @@ async def yookassa_webhook(
     if not isinstance(key, str) or not re.fullmatch(r"[a-zA-Z0-9-]{1,64}", key):
         raise HTTPException(400, "Invalid payment reference")
     order = await db.scalar(select(Order).where(
-        Order.payment_method == "yookassa", Order.payment_id == key, Order.status == "pending"))
+        Order.payment_method == "yookassa", Order.payment_id == key, Order.status == "pending").with_for_update())
     if not order:
         return {"status": "ignored"}
     try:
@@ -229,6 +229,9 @@ async def yookassa_webhook(
         target = "cancelled"
     else:
         return {"status": "ignored"}
+    if order.order_number.startswith("sandbox-"):
+        from app.services.subscription_checkout import settle
+        await settle(db, order, actual, target)
     await db.execute(update(Order).where(Order.id == order.id, Order.status == "pending",
                      Order.payment_id == key).values(status=target))
     await db.commit()
