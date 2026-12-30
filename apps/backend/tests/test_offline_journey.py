@@ -106,6 +106,18 @@ async def test_sandbox_and_memory(monkeypatch):
                 await db.flush()
                 assert (await due(db, user))["card"] == "Маг"
                 assert not await due(db, other)
+                from app.api.observations import month, ThemeRequest, cancel_reminder
+                with pytest.raises(HTTPException):
+                    await month(ThemeRequest(), db, user)
+                consent = ThemeRequest(consent=True)
+                assert not (await month(consent, db, other))["rows"]
+                own = (await month(consent, db, user))["rows"]
+                assert own[0]["origin"] == f"tarot/{source.id}" and own[0]["remind"]
+                with pytest.raises(HTTPException):
+                    await cancel_reminder(note.id, db, other)
+                await cancel_reminder(note.id, db, user)
+                assert not await due(db, user)
+                assert len((await month(consent, db, user))["rows"]) == 1
                 with pytest.raises(HTTPException):
                     await notes(*path, db, other)
                 with pytest.raises(HTTPException):

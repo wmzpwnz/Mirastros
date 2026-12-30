@@ -22,3 +22,52 @@ def test_archive_cards_and_back():
     for card in cards["cards"]:
         assert (root/"web/public"/card["image"][1:]).read_bytes().startswith(b"\xff\xd8")
     assert (root/"web/public"/cards["deck"]["back"][1:]).exists()
+
+
+@pytest.mark.asyncio
+async def test_signed_translation_requires_an_unchanged_source(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from fastapi import HTTPException
+    from app.api.documents import release_edition, rag_service
+    from app.services.rag import citation
+
+    item = candidates("iching", "hexagram", 0)["items"][0]
+    ingest = AsyncMock(return_value=1)
+    monkeypatch.setattr(rag_service, "ingest_document", ingest)
+    fields = dict(title=item["title"], source=item["url"], author=item["author"], category="iching",
+                  locator=item["id"], content=item["content"], edition="test", school="test",
+                  rights="fixture only", confirmed=True, user=SimpleNamespace(id=1), file=None,
+                  translation="Условный текст для теста.", translator="Редактор")
+    for changes in ({"translator": ""}, {"translation": ""}, {"locator": ""}, {"content": "other"}):
+        with pytest.raises(HTTPException):
+            await release_edition(**{**fields, **changes})
+    ingest.assert_not_awaited()
+    assert await release_edition(**fields) == {"id": 1}
+    meta = ingest.await_args.kwargs["provenance"]
+    assert meta["original"]["text"] == item["content"]
+    assert ingest.await_args.args[2] == fields["translation"]
+    credit = citation(dict(provenance=meta, source=item["url"], title=item["title"],
+                           page_number=None, chunk_index=0))
+    assert "Редактор" in credit and str(item["first"]) in credit
+
+
+@pytest.mark.asyncio
+async def test_lenormand_offline_positions_and_stable_identity():
+    from types import SimpleNamespace
+    from app.services.lenormand import LenormandService
+    from app.schemas.lenormand import LenormandReadingResponse
+
+    service = LenormandService(SimpleNamespace(is_loaded=False), None)
+    cards = service.get_all_cards()
+    assert {card["number"] for card in cards} == set(range(1, 37))
+    assert all(c["number"] == c["id"] and c["prompt"].endswith("?") for c in cards)
+    assert len({c["prompt"] for c in cards}) == 36
+    assert service.get_card_by_id(27)["name"] == "Письмо"
+    assert service.get_card_by_id(3)["name"] == "Корабль"
+    for spread, count in (("three-card", 3), ("five-card", 5), ("nine-card", 9)):
+        result = LenormandReadingResponse(**await service.perform_reading(None, spread))
+        assert len({card.number for card in result.cards}) == count
+        for card in result.cards:
+            assert card.position in result.interpretation and card.name in result.interpretation
+            assert card.edition == "lenormand-ru-1"

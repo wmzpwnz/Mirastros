@@ -66,12 +66,12 @@ async def perform_lenormand_reading(
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
+            detail="Выберите расклад на три, пять или девять карт."
         )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to perform Lenormand reading: {str(e)}"
+            detail="Не удалось загрузить данные Ленорман. Повторите попытку."
         )
 
 
@@ -94,7 +94,7 @@ async def get_all_lenormand_cards(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve Lenormand cards: {str(e)}"
+            detail="Не удалось загрузить данные Ленорман. Повторите попытку."
         )
 
 
@@ -115,7 +115,7 @@ async def get_lenormand_card_by_id(
         if not card:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Lenormand card with ID {card_id} not found"
+                detail="Карта не найдена."
             )
         return card
     except HTTPException:
@@ -123,7 +123,7 @@ async def get_lenormand_card_by_id(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve Lenormand card: {str(e)}"
+            detail="Не удалось загрузить данные Ленорман. Повторите попытку."
         )
 
 
@@ -171,5 +171,5 @@ async def get_lenormand_reading_history(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve reading history: {str(e)}"
+            detail="Не удалось загрузить данные Ленорман. Повторите попытку."
         )

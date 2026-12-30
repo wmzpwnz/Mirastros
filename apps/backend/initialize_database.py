@@ -26,8 +26,8 @@ async def initialize():
                     version = None
                     if 'alembic_version' in names:
                         version = sync_connection.execute(
-                            text('SELECT version_num FROM alembic_version LIMIT 1')
-                        ).scalar()
+                            text('SELECT version_num FROM alembic_version')
+                        ).scalar_one_or_none()
                     return names, columns, version
 
                 schema_state = await connection.run_sync(read_schema)
@@ -93,6 +93,11 @@ if __name__ == '__main__':
         # and add user/natal metadata columns.
         known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences', '016_library', '017_ai_controls', '018_bge', '019_practice'}
         if version not in known_current:
+            if version is not None:
+                from alembic.script import ScriptDirectory
+                revisions = {rev.revision for rev in ScriptDirectory.from_config(config).walk_revisions()}
+                if version not in revisions:
+                    raise RuntimeError("Unknown schema revision. Refusing to rewrite the database baseline.")
             command.stamp(config, '013')
         command.upgrade(config, "head")
         print("Existing database preserved; reviewed migrations applied")

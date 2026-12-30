@@ -72,6 +72,11 @@ async def supports_vectors(db):
 def citation(row):
     meta = row["provenance"]
     page = f", стр. PDF {row['page_number']}" if row["page_number"] else ""
+    if meta.get("translator"):
+        page += f", перевод на русский — {meta['translator']}"
+    if meta.get("original", {}).get("locator"):
+        original = meta["original"]
+        page += f", строки оригинала {original['first']}–{original['last']}"
     return (f"{meta['author']}. {row['title']}, {meta['edition']}{page}, "
             f"фрагмент {row['chunk_index'] + 1} · {meta['school']} · {row['source']}")
 

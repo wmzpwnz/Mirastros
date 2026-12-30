@@ -7,7 +7,8 @@ from typing import List, Dict, Optional
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.data.lenormand import get_all_lenormand_cards, get_card_by_id
+from app.data.lenormand import get_all_lenormand_cards
+from app.data.lenormand_ru import localize
 from app.services.llm import UnifiedLLMService
 from app.services.rag import RAGService
 from app.models.lenormand_reading import LenormandReading
@@ -19,7 +20,7 @@ class LenormandService:
     def __init__(self, llm_service: UnifiedLLMService, rag_service: RAGService):
         self.llm_service = llm_service
         self.rag_service = rag_service
-        self.cards = get_all_lenormand_cards()
+        self.cards = list(map(localize, get_all_lenormand_cards()))
     
     async def perform_reading(
         self,
@@ -101,6 +102,8 @@ class LenormandService:
                 "keywords": card["keywords"],
                 "meaning": card["meaning"],
                 "position": position,
+                "prompt": card["prompt"],
+                "edition": "lenormand-ru-1",
                 "position_index": i
             })
         
@@ -109,29 +112,10 @@ class LenormandService:
     def _get_position_name(self, spread_type: str, index: int) -> str:
         """Get the name of the position in the spread"""
         positions = {
-            "three-card": [
-                "Past/Situation",
-                "Present/Challenge", 
-                "Future/Outcome"
-            ],
-            "five-card": [
-                "Past",
-                "Present",
-                "Hidden Influences",
-                "Advice",
-                "Outcome"
-            ],
-            "nine-card": [
-                "Past Foundation",
-                "Recent Past",
-                "Present Situation",
-                "Near Future",
-                "Future Outcome",
-                "Inner Self",
-                "External Influences",
-                "Hopes/Fears",
-                "Final Result"
-            ]
+            "three-card": ["Истоки", "Сейчас", "Возможное продолжение"],
+            "five-card": ["Прошлое", "Настоящее", "Скрытое влияние", "Подсказка", "Возможный итог"],
+            "nine-card": ["Основа", "Недавние события", "Настоящее", "Ближайший шаг",
+                          "Развитие", "Ваше состояние", "Внешнее влияние", "Надежды и опасения", "Возможный итог"],
         }
         return positions[spread_type][index]
     
@@ -147,7 +131,9 @@ class LenormandService:
         
         # Build context from RAG
         if get_settings().AI_RESULT_EXPLANATIONS_ONLY or not self.llm_service.is_loaded:
-            return "Выберите две карты. Попробуйте прочитать первую как предмет вопроса, а вторую как его уточнение."
+            lines = [f"{c['position']} · {c['name']}. {c['meaning']}" for c in drawn_cards]
+            return "\n\n".join([*lines, drawn_cards[-1]["prompt"],
+                                "Символическое чтение Mirastros · lenormand-ru-1"])
 
         rag_query = f"lenormand card reading interpretation {spread_type}"
         if question:
@@ -188,7 +174,7 @@ class LenormandService:
     ) -> str:
         """Build the prompt for AI interpretation"""
         
-        prompt = "You are Mirastros, a mystical oracle skilled in the art of Lenormand card reading. "
+        prompt = "Ответь по-русски. Мирастрос предлагает символическую трактовку без утверждений о будущем. "
         prompt += "Lenormand cards provide concrete, practical answers and focus on everyday life situations. "
         prompt += "Interpret this reading with clarity and practical wisdom.\n\n"
         
@@ -221,7 +207,7 @@ class LenormandService:
         prompt += "2. Analyzes card combinations and their specific meanings\n"
         prompt += "3. Addresses the question with clear, actionable guidance\n"
         prompt += "4. Focuses on everyday life situations and practical matters\n"
-        prompt += "5. Provides timing indicators if relevant\n"
+        prompt += "5. Avoid predictions and specific dates\n"
         prompt += "6. Maintains a mystical yet grounded and practical tone\n\n"
         prompt += "Interpretation:"
         
@@ -233,4 +219,4 @@ class LenormandService:
     
     def get_card_by_id(self, card_id: int) -> Optional[Dict]:
         """Get a specific card by ID"""
-        return get_card_by_id(card_id)
+        return next((card for card in self.cards if card["id"] == card_id), None)

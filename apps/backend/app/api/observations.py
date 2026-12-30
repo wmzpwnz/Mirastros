@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, union_all, literal, cast, String
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_current_user, get_db
@@ -61,6 +61,44 @@ async def due(db: AsyncSession = Depends(get_db), user=Depends(get_current_user)
         if reading:
             return dict(id=str(reading.id), card=reading.cards[0].get("name") if reading.cards else None)
     return {}
+
+
+class ThemeRequest(BaseModel):
+    consent: bool = False
+
+
+@router.post("/month")
+async def month(data: ThemeRequest, db: AsyncSession = Depends(get_db), user=Depends(get_current_user)):
+    if not data.consent:
+        raise HTTPException(422, "Подтвердите сопоставление наблюдений.")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    start = now - timedelta(days=30)
+    # Both sides of the link must belong to this account. Never join free text.
+    sources = union_all(*[
+        select((literal(kind + "/") + cast(model.id, String)).label("origin"))
+        .where(model.user_id == user.id)
+        for kind, (model, *_) in SERVICE_TABLES.items()
+    ]).subquery()
+    rows = (await db.execute(
+        select(J, sources.c.origin).join(sources, sources.c.origin == J.entry_metadata["origin"].as_string())
+        .where(J.user_id == user.id, J.created_at.between(start, now))
+        .order_by(J.created_at.desc(), J.id).limit(301)
+    )).all()
+    return dict(truncated=len(rows) > 300, rows=[
+        dict(id=str(row.id), origin=origin, at=row.created_at.isoformat()+"Z", theme=row.title,
+             text=row.content, remind=row.entry_metadata.get("remind") is True)
+        for row, origin in rows[:300]
+    ])
+
+
+@router.delete("/reminders/{note_id}")
+async def cancel_reminder(note_id: UUID, db: AsyncSession = Depends(get_db), user=Depends(get_current_user)):
+    row = await db.scalar(select(J).where(J.user_id == user.id, J.id == note_id).with_for_update())
+    if not row or not (row.entry_metadata or {}).get("origin"):
+        raise HTTPException(404, "Запись недоступна.")
+    row.entry_metadata = dict(row.entry_metadata, remind=False)
+    await db.commit()
+    return {"removed": True}
 
 
 @router.get("/{kind}/{source}")

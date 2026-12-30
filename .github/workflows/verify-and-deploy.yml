@@ -67,11 +67,16 @@ jobs:
       - name: Verify fresh database and authenticated API flow
         working-directory: apps/backend
         run: |
-          python initialize_database.py
+          python initialize_database.py --if-empty
           MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_library_week.py tests/test_rag_service.py
-          MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_platform.py tests/test_ai_controls.py tests/test_practice.py tests/test_day_links.py tests/test_editorial.py tests/test_sky_standard.py tests/test_matrix_atlas.py tests/test_offline_journey.py
+          MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_platform.py tests/test_ai_controls.py tests/test_practice.py tests/test_day_links.py tests/test_editorial.py tests/test_sky_standard.py tests/test_geometry.py tests/test_matrix_atlas.py tests/test_offline_journey.py
           python ../../deployment/test-releases.py
           python ../../deployment/smoke-backend.py
+          python initialize_database.py --if-empty
+          # Use pg_dump/pg_restore from the same PostgreSQL service version.
+          db_container="${{ job.services.postgres.id }}"
+          docker cp ../../deployment/. "$db_container:/tmp/mira-check"
+          docker exec -e PGDATABASE=mirastros_ci -e PGUSER=mirastros -e BACKUP_DIR=/tmp/mira-dumps "$db_container" bash /tmp/mira-check/backup-verified.sh
         env:
           SECRET_KEY: ci-test-only-0123456789abcdef0123456789abcdef
           DATABASE_URL: postgresql+asyncpg://mirastros:ci-database-only@127.0.0.1:5432/mirastros_ci

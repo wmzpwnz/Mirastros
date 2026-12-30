@@ -33,6 +33,8 @@ class LenormandCard(BaseModel):
     meaning: str
     position: str
     position_index: int
+    prompt: Optional[str] = None
+    edition: Optional[str] = None
 
 
 class LenormandReadingResponse(BaseModel):

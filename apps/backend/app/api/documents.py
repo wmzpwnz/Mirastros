@@ -69,6 +69,7 @@ async def release_edition(
     school: str = Form(..., max_length=160), edition: str = Form(..., max_length=160),
     rights: str = Form(..., max_length=300), confirmed: bool = Form(False),
     locator: str = Form("", max_length=80),
+    translation: str = Form("", max_length=5000), translator: str = Form("", max_length=120),
     content: str = Form("", max_length=1_000_000), file: UploadFile | None = File(None),
     db: AsyncSession = Depends(get_db), user: User = Depends(editor)
 ):
@@ -91,6 +92,15 @@ async def release_edition(
             meta["original"] = verify_excerpt(locator, category, source, author, content)
         except ValueError as exc:
             raise HTTPException(422, "Фрагмент или источник не совпадает с оригиналом.") from exc
+    text_ru = translation.strip() if isinstance(translation, str) else ""
+    credit = translator.strip() if isinstance(translator, str) else ""
+    if text_ru or credit:
+        if ("original" not in meta or not text_ru or not credit or "\x00" in text_ru
+                or "\x00" in credit or not any("а" <= c <= "я" for c in text_ru.lower())):
+            raise HTTPException(422, "Для перевода нужны оригинал из архива, русский текст и подпись переводчика.")
+        meta["original"]["text"] = content.strip()
+        meta["translator"] = credit
+        content = text_ru
     key = await rag_service.ingest_document(db, title.strip(), content, source.strip(),
                                             category.strip(), pages=pages, provenance=meta)
     return {"id": key}
