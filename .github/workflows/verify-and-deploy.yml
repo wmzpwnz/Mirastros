@@ -23,6 +23,13 @@ jobs:
       release_sha256: ${{ steps.release_hash.outputs.sha256 }}
     runs-on: ubuntu-22.04
     services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
       postgres:
         image: pgvector/pgvector:pg14@sha256:ffb60737442caac42305621859cba8f674b1a89f70526a9167df868c88e08cbf
         env:

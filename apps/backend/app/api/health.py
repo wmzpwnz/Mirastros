@@ -10,6 +10,7 @@ import logging
 from datetime import datetime, timezone
 
 from app.core.database import get_db
+from app.core.redis import redis_client
 from app.core.advanced_monitoring import health_checker, metrics_collector, get_metrics
 from app.models.user import User
 
@@ -79,23 +80,17 @@ async def readiness_check(db: AsyncSession = Depends(get_db)):
         # Check if we can connect to database
         await db.execute(text("SELECT 1"))
         
-        # Check if essential services are healthy
+        # Free reading quotas require Redis even when generation is disabled.
+        if redis_client.redis is None or not await asyncio.wait_for(redis_client.redis.ping(), timeout=1):
+            raise RuntimeError("Quota service unavailable")
         health_results = await health_checker.run_health_checks()
-        unhealthy_services = [
-            name for name, result in health_results.items()
-            if result['status'] != 'healthy'
-        ]
-        
-        if not unhealthy_services:
-            return {"status": "ready"}
-        else:
-            raise HTTPException(
-                status_code=503, 
-                detail=f"Unhealthy services: {', '.join(unhealthy_services)}"
-            )
-            
-    except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Service not ready: {str(e)}")
+        if any(result["status"] != "healthy" for result in health_results.values()):
+            raise RuntimeError("Dependency check failed")
+        return {"status": "ready"}
+    except Exception as exc:
+        logging.warning("Readiness failed (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Service unavailable") from exc
+
 
 @router.get("/liveness")
 async def liveness_check():

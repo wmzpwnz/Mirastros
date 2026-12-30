@@ -91,6 +91,11 @@ async function run() {
       await page.locator('#matrix-position').selectOption('personal');
       assert.equal(await plate.locator('[data-source="true"]').count(), 4);
       assert.equal(comparisons, 0);
+      await page.getByText('Сравнить две матрицы').click();
+      await page.getByLabel('Вторая дата').fill('1990-04-13');
+      await page.getByRole('button', { name: 'Сопоставить', exact: true }).click();
+      await page.getByText(/Вторая формула/).waitFor();
+      await page.getByText('Сравнить две матрицы').click();
       await page.getByText('Сопоставить с нумерологией').click();
       const link = page.getByRole('link', { name: /Открыть расчёт/ });
       await link.waitFor();
@@ -112,6 +117,7 @@ async function run() {
         .filter({ hasText: 'Число пути — 9' })
         .waitFor();
       assert.deepEqual(errors, []);
+      await page.waitForLoadState('networkidle');
       await page.unrouteAll({ behavior: 'wait' });
       await page.close();
       console.log(width, 'passed');

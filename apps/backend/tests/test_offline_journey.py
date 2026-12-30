@@ -164,3 +164,53 @@ def test_expired_access_before_scheduled_cleanup():
     account.subscription_expires = datetime.now(timezone.utc) - timedelta(seconds=1)
     assert not FeatureAccessControl.check_feature_access(account, "solar_return")
     assert not subscription_service.get_subscription_status(account, None)["is_active"]
+
+
+@pytest.mark.asyncio
+async def test_readiness_requires_free_reading_quotas(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from fastapi import HTTPException
+    from app.api import health
+
+    monkeypatch.setattr(health.health_checker, "run_health_checks", AsyncMock(return_value={}))
+    quota = SimpleNamespace(ping=AsyncMock(side_effect=ConnectionError("private address")))
+    monkeypatch.setattr(health.redis_client, "redis", quota)
+    with pytest.raises(HTTPException) as error:
+        await health.readiness_check(AsyncMock())
+    assert error.value.status_code == 503
+    assert "private" not in error.value.detail
+    quota.ping = AsyncMock(return_value=True)
+    assert await health.readiness_check(AsyncMock()) == {"status": "ready"}
+
+
+def test_openapi_paths_and_schema_references():
+    """Structural coverage of every exposed operation, including optional modules."""
+    import re
+    schema = app.openapi()
+    operations = set()
+    for path, methods in schema["paths"].items():
+        for operation in methods.values():
+            key = operation["operationId"]
+            assert key not in operations, key
+            operations.add(key)
+            parameters = {param["name"] for param in operation.get("parameters", [])
+                          if param["in"] == "path" and param["required"]}
+            assert parameters == set(re.findall(r"{([^}]+)}", path)), path
+            assert operation["responses"], key
+
+    def inspect(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                reference = node["$ref"]
+                assert reference.startswith("#/"), reference
+                found = schema
+                for field in reference[2:].split("/"):
+                    found = found[field.replace("~1", "/").replace("~0", "~")]
+            for value in node.values():
+                inspect(value)
+        elif isinstance(node, list):
+            for value in node:
+                inspect(value)
+
+    inspect(schema)
