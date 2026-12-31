@@ -1,0 +1,110 @@
+.actions {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.actions label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #d4d7ed;
+  font: 13px/1.45 system-ui;
+}
+.actions input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #dec9a7;
+}
+.actions button {
+  border: 1px solid #ae996e;
+  border-radius: 6px;
+  min-height: 44px;
+  background: #231f36;
+  color: #fbe2b8;
+  font: 15px Georgia;
+  padding: 8px;
+  cursor: pointer;
+}
+.sheet {
+  display: none;
+}
+@media print {
+  :global(html):has(.sheet),
+  :global(body):has(.sheet) {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  :global(body):has(.sheet) > :not(.sheet) {
+    display: none !important;
+  }
+  .sheet {
+    display: block;
+    color: #1b1933;
+    background: white;
+    font: 10pt/1.33 Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .sheet section + section {
+    break-before: page;
+  }
+  .sheet header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    letter-spacing: 1pt;
+    color: #57487e;
+    border-bottom: 1pt solid #9c855b;
+    padding-bottom: 3mm;
+  }
+  .sheet h1,
+  .sheet h2 {
+    color: #28214d;
+    font: 24pt Georgia, serif;
+    margin: 4mm 0 2mm;
+    break-after: avoid;
+  }
+  .sheet h2 {
+    font-size: 15pt;
+  }
+  .sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font: inherit;
+  }
+  .sheet tr,
+  .sheet p {
+    break-inside: avoid;
+  }
+  .sheet th,
+  .sheet td {
+    border-bottom: 0.5pt solid #ccc9d8;
+    padding: 1.15mm;
+    text-align: left;
+  }
+  .sheet th {
+    font-weight: bold;
+  }
+  .sheet thead th {
+    color: #624514;
+  }
+  .sheet section > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1pt solid #c7b598;
+  }
+  .sheet p {
+    font: 9.5pt/1.4 Arial, sans-serif;
+    margin: 2mm 0;
+  }
+  .sheet a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

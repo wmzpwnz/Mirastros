@@ -14,7 +14,7 @@ export function compareMatrix(
   )
     throw new Error('Проверьте дату');
   const values = new Map<string, number[]>([
-    ['yearDigits', [...date.slice(0, 4)].map(Number)],
+    ['yearDigits', [...String(Number(date.slice(0, 4)))].map(Number)],
     ['month', [Number(date.slice(5, 7))]],
     ['day', [Number(date.slice(-2))]],
   ]);
@@ -31,5 +31,37 @@ export function compareMatrix(
     }
     values.set(key, [value]);
     return { key, value, formula: steps.join(' → ') };
+  });
+}
+
+type SavedPoint = {
+  key: string;
+  inputs?: string[];
+  value: number;
+  formula: string;
+};
+
+/** Compare corresponding positions only. Recalculate the saved side first to
+ * avoid comparing stale results against a different dependency graph. */
+export function pairReport<T extends SavedPoint>(
+  firstDate: string,
+  secondDate: string,
+  positions: readonly T[]
+) {
+  if (
+    positions.length !== 19 ||
+    new Set(positions.map((p) => p.key)).size !== 19
+  )
+    throw new Error('Нужны все 19 позиций матрицы');
+  const baseline = compareMatrix(firstDate, positions);
+  const second = compareMatrix(secondDate, positions);
+  return positions.map((point, index) => {
+    if (point.value !== baseline[index].value)
+      throw new Error('Обновите исходную матрицу');
+    return {
+      point,
+      other: second[index],
+      same: point.value === second[index].value,
+    };
   });
 }

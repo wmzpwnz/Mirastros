@@ -93,9 +93,13 @@ async function run() {
       assert.equal(comparisons, 0);
       await page.getByText('Сравнить две матрицы').click();
       await page.getByLabel('Вторая дата').fill('1990-04-13');
-      await page.getByRole('button', { name: 'Сопоставить', exact: true }).click();
-      await page.getByText(/Вторая формула/).waitFor();
-      await page.getByText('Сравнить две матрицы').click();
+      await page
+        .getByRole('button', { name: 'Сопоставить', exact: true })
+        .click();
+      const pair = page.getByRole('dialog', { name: 'Две матрицы' });
+      await pair.getByText('Как получились числа?').click();
+      await pair.getByText(/Вторая формула/).waitFor();
+      await pair.getByRole('button', { name: 'Закрыть сравнение' }).click();
       await page.getByText('Сопоставить с нумерологией').click();
       const link = page.getByRole('link', { name: /Открыть расчёт/ });
       await link.waitFor();
@@ -111,7 +115,14 @@ async function run() {
       );
       await plate.locator('[data-key="core"]').click();
       assert.equal(await page.locator('#matrix-position').inputValue(), 'core');
+      const historyCalls = ['history', 'observations', 'explanations'].map(
+        (path) =>
+          page.waitForResponse((r) =>
+            r.url().includes('/api/' + path + '/numerology/')
+          )
+      );
       await link.click();
+      await Promise.all(historyCalls);
       await page
         .locator('[data-copy]')
         .filter({ hasText: 'Число пути — 9' })

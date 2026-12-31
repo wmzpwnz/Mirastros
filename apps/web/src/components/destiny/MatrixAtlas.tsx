@@ -105,6 +105,7 @@ export default function MatrixAtlas() {
           </div>
         </section>
         <aside id="matrix-reading" className={styles.reading}>
+          {matrix.methodology_version==="matrix-reference-1"&&<MatrixPair key={`pair-${matrix.birth_date}`} positions={matrix.positions} birth={matrix.birth_date} selected={selected}/> }
           <div className={styles.caption}>{guide ? `ТВОЙ РАЗБОР · ${step + 1} ИЗ ${steps.length}` : 'ПОСЛАНИЕ МИРАСТРОС'}<span>{position.label}</span></div>
           <div aria-live="polite" aria-atomic="true">
             <div className={styles.energy}>{position.value}<span>{reading.name}</span></div>
@@ -123,7 +124,6 @@ export default function MatrixAtlas() {
             {matrix.life_path && <p>В нумерологии эта дата даёт число пути {matrix.life_path}. Там складывают цифры даты, сохраняя 11, 22 и 33. Матрица использует свои правила для каждой позиции.</p>}
           </details>
           <MatrixContext key={matrix.birth_date} date={matrix.birth_date} lifePath={matrix.life_path}/>
-          {matrix.methodology_version==="matrix-reference-1"&&<MatrixPair key={`pair-${matrix.birth_date}`} positions={matrix.positions} selected={selected}/>}
           <label htmlFor="matrix-position">Выбрать другую тему</label><select id="matrix-position" value={selected} onChange={e => { setGuide(false); choose(e.target.value); }}>{matrix.positions.map(item => <option key={item.key} value={item.key}>{getReading(item.key, item.value)?.title || item.label}</option>)}</select>
           <p className={styles.hint}>Твой расчёт сохранён в аккаунте. Толкования — авторские символические пояснения Mirastros, не научная оценка личности.</p>
         </aside>
