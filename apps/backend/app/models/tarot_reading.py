@@ -20,6 +20,7 @@ class TarotReading(Base):
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    previous_id = Column(UUID(as_uuid=True), ForeignKey("tarot_readings.id", ondelete="SET NULL"), unique=True)
     spread_type = Column(String(50), nullable=False)  # one-card, three-card, five-card, celtic-cross
     question = Column(Text, nullable=True)
     cards = Column(JSON, nullable=False)  # Array of drawn cards with positions

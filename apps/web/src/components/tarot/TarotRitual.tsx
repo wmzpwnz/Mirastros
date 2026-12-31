@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import { QuestionThread } from './QuestionThread';
 import {questions} from './position';
 import { dealFans } from './fans';
 import { DeckCanvas } from './DeckCanvas';
@@ -15,6 +16,8 @@ type Card = {
   symbol: string;
   image: string | null;
   theme: string;
+  practice?: string;
+  caution?: string;
   upright: string;
   reversed: string;
 };
@@ -26,12 +29,14 @@ type Spread = {
   positions: string[];
 };
 type Catalog = {
+  frames?: Record<string, string>;
   deck: { name: string; back: string | null };
   categories: { id: string; title: string; symbol: string }[];
   spreads: Spread[];
   cards: Card[];
 };
 type Drawn = Omit<Card, 'reversed'> & {
+  catalog_version?: string;
   reversed: boolean;
   position: string;
   interpretation: string;
@@ -108,6 +113,9 @@ export default function TarotRitual() {
   const [error, setError] = useState('');
   const [historyError, setHistoryError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [previousId, setPreviousId] = useState<string | null>(null);
+  const [suit, setSuit] = useState('');
+  const [slot, setSlot] = useState('Фокус дня');
   const [library, setLibrary] = useState(false);
   const [query, setQuery] = useState('');
   const requestId = useRef('');
@@ -212,6 +220,7 @@ export default function TarotRitual() {
     window.history.replaceState(null, '', window.location.pathname);
   }
   function selectSpread(value: Spread) {
+    setPreviousId(null);
     setSpread(value);
     setIncludeNatal(false);
     setChoices([]);
@@ -238,6 +247,7 @@ export default function TarotRitual() {
         method: 'POST',
         body: JSON.stringify({
           request_id: requestId.current,
+          previous_id: previousId,
           spread_id: spread.id,
           question,
           reversed_cards: reversed,
@@ -327,7 +337,15 @@ export default function TarotRitual() {
               {reading.question && <blockquote>{reading.question}</blockquote>}
               <p className={styles.revealHint} aria-live="polite">
                 {complete
-                  ? 'Все символы открыты'
+                  ? <QuestionThread key={reading.reading_id} id={reading.reading_id} resume={(id, text) => {
+                      const next = catalog.spreads.find(s => s.id === 'one-question');
+                      if (!next) return;
+                      reset();
+                      selectSpread(next);
+                      setReversed(false);
+                      setPreviousId(id);
+                      setQuestion(text);
+                    }} />
                   : 'Коснись карт, чтобы раскрыть'}
               </p>
               <div className={styles.table}>
@@ -480,7 +498,7 @@ export default function TarotRitual() {
                     </label>
                     <button type="button" disabled={noteState === 'Сохраняем…'} onClick={saveReflection}>Сохранить заметку</button>
                     <span role="status">{noteState}</span>
-                    <p><Link href="/methods/v1#tarot">Как выбираются карты?</Link></p>
+                    <p><Link href={reading.cards[0]?.catalog_version === 'mirastros-tarot-2' ? '/methods/v1#tarot-2' : '/methods/v1#tarot'}>Как читаются карты?</Link></p>
                     <p><Link href={`/services/dream?reading=${reading.reading_id}`}>Сопоставить со своим сном →</Link></p>
                   </details>
                   <details className={styles.explainDisclosure}>
@@ -535,7 +553,7 @@ export default function TarotRitual() {
                         Добавить вопрос по сохранённой натальной карте, если она есть
                       </label>}
                       <label htmlFor="tarot-question">
-                        Твоё намерение <small>необязательно</small>
+                        {previousId ? 'Продолжение · уточните вопрос' : <>Твоё намерение <small>необязательно</small></>}
                       </label>
                       <textarea
                         id="tarot-question"
@@ -563,6 +581,7 @@ export default function TarotRitual() {
                       )}
                       <button
                         className={styles.primary}
+                        disabled={!!previousId && !question.trim()}
                         onClick={() => {setPicking(true); window.scrollTo(0,0);}}
                       >
                         Перейти к выбору карт <span aria-hidden="true">✧</span>
@@ -755,8 +774,17 @@ export default function TarotRitual() {
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Например, Звезда"
                   />
+                  <div className={styles.filters}>
+                    <select aria-label="Масть" value={suit} onChange={e => setSuit(e.target.value)}>
+                      {Object.entries({'':'Все карты',major:'Старшие арканы',wands:'Жезлы',cups:'Кубки',swords:'Мечи',pentacles:'Пентакли'}).map(([v,label])=><option value={v} key={v}>{label}</option>)}
+                    </select>
+                    {catalog.frames && <select aria-label="Позиция в раскладе" value={slot} onChange={e => setSlot(e.target.value)}>
+                      {Object.keys(catalog.frames).map(v=><option key={v}>{v}</option>)}
+                    </select>}
+                  </div>
                   <div className={styles.meanings}>
                     {catalog.cards
+                      .filter(c => !suit || c.suit === suit)
                       .filter((c) =>
                         c.name
                           .toLocaleLowerCase()
@@ -768,9 +796,12 @@ export default function TarotRitual() {
                             {c.symbol} {c.name}
                           </summary>
                           {c.image&&<img loading="lazy" src={c.image} width="140" alt={c.name}/>}
+                          <h4>Прямое положение</h4>
                           <p>{c.upright}</p>
+                          {c.practice && <p className={styles.lens}>{catalog.frames?.[slot]?.replace('{action}', c.practice)}</p>}
                           <h4>Перевёрнутое положение</h4>
                           <p>{c.reversed}</p>
+                          {c.caution && <p className={styles.lens}>{catalog.frames?.[slot]?.replace('{action}', c.caution)}</p>}
                         </details>
                       ))}
                   </div>

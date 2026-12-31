@@ -22,6 +22,7 @@ SPREADS = {item['id']: item for item in CATALOG['spreads']}
 
 class RitualRequest(BaseModel):
     request_id: UUID
+    previous_id: UUID | None = None
     spread_id: str
     question: str = Field(default='', max_length=1000)
     include_natal: bool = False
@@ -37,7 +38,7 @@ class RitualRequest(BaseModel):
 
 
 def public_reading(row):
-    return {'reading_id': str(row.id), 'spread_type': row.spread_type,
+    return {'reading_id': str(row.id), 'previous_id': row.previous_id, 'spread_type': row.spread_type,
             'spread_id': row.spread_type.split(':')[1], 'question': row.question,
             'natal_context': row.natal_context, 'reflection': row.reflection,
             'cards': row.cards, 'interpretation': row.interpretation,
@@ -51,8 +52,10 @@ def draw_cards(spread, choices, reversed_cards):
         card = deck[choice]
         reverse = reversed_cards and bool(secrets.randbelow(2))
         meaning = card['reversed'] if reverse else card['upright']
+        action = card['caution' if reverse else 'practice']
+        focus = CATALOG['frames'][position].format(action=action)
         cards.append({**card, 'reversed': reverse, 'position': position,
-                      'interpretation': f'«{position}»: {meaning}',
+                      'interpretation': f'{meaning} {focus}', 'focus': focus,
                       'number': card['id'] if card['id'] < 22 else (card['id'] - 22) % 14 + 1,
                       'keywords': [card['theme']], 'catalog_version': CATALOG['version']})
     return cards
@@ -120,6 +123,27 @@ async def read(reading_id: UUID, db: AsyncSession = Depends(get_db), user: User 
     return public_reading(row)
 
 
+@router.get('/reading/{reading_id}/thread')
+async def thread(reading_id: UUID, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    # Follow the links in both directions. Never join on question text.
+    t = TarotReading
+    owned = (t.user_id == user.id, t.spread_type.like("ritual:%"))
+    seed = select(t.id, t.previous_id).where(*owned, t.id == reading_id)
+    older = seed.cte("older", recursive=True)
+    older = older.union(select(t.id, t.previous_id).join(older, t.id == older.c.previous_id).where(*owned))
+    newer = seed.cte("newer", recursive=True)
+    newer = newer.union(select(t.id, t.previous_id).join(newer, t.previous_id == newer.c.id).where(*owned))
+    ids = select(older.c.id).union(select(newer.c.id))
+    rows = (await db.scalars(select(t).where(*owned, t.id.in_(ids))
+                             .order_by(t.created_at.desc(), t.id.desc()).limit(101))).all()
+    if not rows:
+        raise HTTPException(404, "Расклад не найден.")
+    return {"entries": [{"id": str(r.id), "question": r.question, "reflection": r.reflection,
+                         "timestamp": r.created_at.isoformat() + "Z",
+                         "cards": [c["name"] for c in r.cards]} for r in reversed(rows[:100])],
+            "truncated": len(rows) > 100}
+
+
 @router.post('/reading')
 async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     spread = SPREADS.get(data.spread_id)
@@ -130,9 +154,19 @@ async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: 
     if previous:
         if previous.user_id != user.id or not previous.spread_type.startswith('ritual:'):
             raise HTTPException(409, 'Начните новый сеанс.')
-        if previous.spread_type.split(':')[1] != data.spread_id or (previous.question or '') != data.question.strip():
+        if previous.previous_id != data.previous_id or previous.spread_type.split(':')[1] != data.spread_id or (previous.question or '') != data.question.strip():
             raise HTTPException(409, 'Этот сеанс уже сохранён с другими параметрами.')
         return public_reading(previous)
+    if data.previous_id:
+        if data.spread_id == "daily" or not data.question.strip():
+            raise HTTPException(422, "Для продолжения сформулируйте вопрос и выберите тематический расклад.")
+        parent = await db.scalar(select(TarotReading).where(
+            TarotReading.id == data.previous_id, TarotReading.user_id == user.id,
+            TarotReading.spread_type.like("ritual:%")).with_for_update())
+        if not parent:
+            raise HTTPException(404, "Расклад не найден.")
+        if await db.scalar(select(TarotReading.id).where(TarotReading.previous_id == parent.id)):
+            raise HTTPException(409, "У этого вопроса уже есть продолжение. Откройте последнюю запись.")
     spread_type = 'ritual:' + data.spread_id
     if data.spread_id == 'daily':
         spread_type = daily_key(user)
@@ -159,7 +193,7 @@ async def create(data: RitualRequest, db: AsyncSession = Depends(get_db), user: 
             natal_context = {'chart_id': chart.id, 'calculated_at': chart.calculated_at.isoformat(),
                             'planet': planet, 'sign': SIGNS[index], 'prompt': prompt,
                             'rule': 'mirastros-natal-reflection/1'}
-    row = TarotReading(natal_context=natal_context, id=data.request_id, user_id=user.id, spread_type=spread_type,
+    row = TarotReading(previous_id=data.previous_id, natal_context=natal_context, id=data.request_id, user_id=user.id, spread_type=spread_type,
         question=data.question.strip(), cards=cards, interpretation=summary, created_at=datetime.utcnow())
     db.add(row)
     await db.flush()

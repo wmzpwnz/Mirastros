@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Мирастрос · Таро в позициях</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;color:#f7e9df;background:radial-gradient(ellipse at 30% 16%,#401e36,transparent 58%),#0e0a17;font:16px/1.5 system-ui;color-scheme:dark}
+main{width:min(920px,94%);margin:auto;padding:3vh 0}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{color:#e8c291;letter-spacing:.18em;font:14px Georgia;padding:12px 0;border-bottom:1px solid #deb78055}
+h1,h2{font:normal clamp(27px,4vw,42px)/1.13 Georgia;color:#ffe5bd;margin:14px 0}
+h2{font-size:clamp(23px,3vw,32px)}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
+label,footer{font-size:13px;color:#d9bdc7}
+select,button{display:block;width:100%;border:1px solid #ccac7e88;border-radius:10px;color:#ffeace;padding:9px;min-height:44px;background:#231425;font:16px system-ui}
+select{margin-top:5px;text-overflow:ellipsis}
+button{cursor:pointer;background:linear-gradient(115deg,#6a263f,#38192f)}
+article{display:grid;grid-template-columns:32% auto;align-items:center;gap:5%;padding:clamp(16px,3vw,32px);border:1px solid #c9a77177;border-radius:19px;background:linear-gradient(135deg,#491e3370,#110c1f);box-shadow:inset 0 0 0 5px #1a101e,inset 0 0 0 6px #d5ab732f}
+figure{margin:0;text-align:center}
+img{width:100%;height:min(45vh,380px);object-fit:contain;filter:drop-shadow(0 10px 12px #080510aa)}
+nav{margin-top:10px}
+nav button{width:44px;font-size:19px}
+small{color:#e5aabc}
+p{margin:10px 0}
+aside{padding:14px;border-left:2px solid #daa16b;background:#ffb4820a;color:#ffe0aa;font:20px/1.4 Georgia;margin:14px 0}
+footer{padding:18px 0}
+label,article>*{min-width:0}
+@media(max-width:620px){
+.filters{grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.filters label:last-child{grid-column:span 2}
+main{padding-top:0}
+article{grid-template-columns:1fr;gap:10px}
+figure{display:flex;align-items:center;justify-content:space-evenly}
+img{height:155px;width:40%}
+nav{flex-direction:column;margin:0}
+p,aside{font-size:15px}
+aside{padding:9px}
+h1,h2{margin:7px 0}
+}
+</style>
+<main>
+<header><span>✧　МИРАСТРОС</span><span>ТАРО　/　02</span></header>
+<h1>Одна карта в разных позициях</h1>
+<div class="filters">
+<label>Масть<select id="suit"><option value="">Вся колода</option><option value="major">Старшие арканы</option><option value="wands">Жезлы</option><option value="cups">Кубки</option><option value="swords">Мечи</option><option value="pentacles">Пентакли</option></select></label>
+<label>Карта<select id="card"></select></label>
+<label>Позиция<select id="position"></select></label>
+</div>
+<article>
+<figure><img id="image" alt=""><nav><button aria-label="Предыдущая карта" id="prev">←</button><small id="counter"></small><button aria-label="Следующая карта" id="next">→</button></nav></figure>
+<section aria-live="polite">
+<small id="orientation"></small><h2 id="name"></h2>
+<p id="meaning"></p><aside id="focus"></aside>
+<button id="turn">Перевернуть карту</button>
+</section>
+</article>
+<footer>Редакционные подсказки Mirastros для самонаблюдения. Иллюстрации Памелы Колман Смит, Чикаго, 1918 · Project Gutenberg №43548. Справочник работает без сети и не сохраняет выбор.</footer>
+</main>
+<script>
+const data=/*CATALOG*/;
+const el=id=>document.getElementById(id);
+let reverse=false;
+const card=el('card'),position=el('position');
+function render(){
+ const c=data.cards.find(row=>row.id===Number(card.value));
+ el('name').textContent=c.name;
+ el('image').src=c.image;
+ el('image').alt=c.name;
+ el('image').style.transform=reverse?'rotate(180deg)':'none';
+ el('counter').textContent=(card.selectedIndex+1)+' / '+card.options.length;
+ el('orientation').textContent=reverse?'Перевёрнутая карта':'Прямая карта';
+ el('meaning').textContent=reverse?c.reversed:c.upright;
+ el('focus').textContent=data.frames[position.value].replace('{action}',reverse?c.caution:c.practice);
+}
+function filter(){
+ card.replaceChildren();
+ for(const c of data.cards)if(!el('suit').value||el('suit').value===c.suit)card.add(new Option(c.name,c.id));
+ render();
+}
+for(const label of Object.keys(data.frames))position.add(new Option(label,label));
+el('suit').onchange=filter;
+card.onchange=position.onchange=render;
+el('turn').onclick=()=>{reverse=!reverse;render()};
+for(const [id,by] of [['prev',-1],['next',1]])el(id).onclick=()=>{card.selectedIndex=(card.selectedIndex+by+card.length)%card.length;render()};
+filter();
+card.value='7';
+position.value='Мой ресурс';
+render();
+</script>
+</html>

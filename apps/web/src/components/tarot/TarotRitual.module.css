@@ -220,7 +220,7 @@
 .history button { min-height: 76px; text-align: left; }
 .history strong, .history span { display: block; margin-top: 6px; font-size: 12px; }
 .history small { color: #bda18e; font-size: 10px; }
-.root footer { width: 100%; max-width: 1200px; margin: 22px auto 0; padding-top: 12px; border-top: 1px solid #a8855e33; }
+.root > footer { width: 100%; max-width: 1200px; margin: 22px auto 0; padding-top: 12px; border-top: 1px solid #a8855e33; }
 .root summary { cursor: pointer; line-height: 1.5; }
 .mobileDock { display: none; }
 
@@ -368,7 +368,7 @@
   .explainDisclosure .header h3 { font-size: 16px; }
   .explainDisclosure .header img { display: none; }
   .explainDisclosure .answer { margin-top: 10px; padding-top: 10px; font-size: 12px; }
-  .root footer { display: none; }
+  .root > footer { display: none; }
   .rootLibraryOpen { padding-bottom: 20px; }
   .rootLibraryOpen .header { position: sticky; top: 0; z-index: 131; background: #090b18; }
   .rootLibraryOpen .history { display: block; }
@@ -497,7 +497,7 @@
   .closeMeaning { display: block; float: right; min-height: 34px; padding: 4px 8px !important; font-size: 10px !important; }
   .fullReading, .explainDisclosure { margin: 3px 0; }
   .fullReading > summary, .explainDisclosure > summary { min-height: 30px; padding: 4px 8px; font-size: 9px; }
-  .root footer { display: none; }
+  .root > footer { display: none; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
@@ -599,3 +599,7 @@
 .deckNav button:focus-visible {outline:2px solid #ffeab7;outline-offset:2px}
 .fan, .fan * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .fan button:disabled {pointer-events:none}
+.library .filters { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap:8px; margin:12px 0 }
+.library .filters select { min-width:0; width:100%; min-height:44px; font-size:16px; padding:6px; border:1px solid #d5ab7366; border-radius:10px; background:#221525; color:#f8dfc7 }
+.library .meanings .lens {border-left:2px solid #d28b9b; padding:8px 12px; color:#f5d6ac; background:#d28b9b0c}
+@media (max-width:480px) { .library .filters { grid-template-columns:1fr } }

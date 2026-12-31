@@ -139,3 +139,38 @@ async def test_selected_experiences(client):
     assert linked['reading_context']['reading_id'] == result['reading_id']
     assert [c['name'] for c in linked['reading_context']['cards']] == [c['name'] for c in result['cards']]
     assert (await client.post('/dreams/interpret', json=dream_data, headers={'x-test-user':'1'})).status_code == 404
+
+
+def test_every_orientation_and_position_has_a_distinct_prompt():
+    catalog = rituals.CATALOG
+    slots = {p for s in catalog["spreads"] for p in s["positions"]}
+    assert slots == set(catalog["frames"]) and len(slots) == 48
+    prompts = {catalog["frames"][p].format(action=card[k])
+               for p in slots for card in catalog["cards"] for k in ("practice", "caution")}
+    assert len(prompts) == 48 * 78 * 2
+    assert all(text.endswith((".", "?")) for text in prompts)
+
+
+@pytest.mark.asyncio
+async def test_question_history_is_explicit_private_and_idempotent(client):
+    url = "/rituals/reading"
+    first = dict(request_id=str(uuid4()), spread_id="one-question", choices=[3], question="Смена работы?")
+    saved = (await client.post(url, json=first)).json()
+    assert saved["cards"][0]["focus"] in saved["cards"][0]["interpretation"]
+    await client.post(url, json=dict(first, request_id=str(uuid4())))
+    second = dict(first, previous_id=first["request_id"], request_id=str(uuid4()), question="Что уточнить?")
+    other = {"x-test-user": "1"}
+    assert (await client.post(url, json=second, headers=other)).status_code == 404
+    assert (await client.post(url, json=dict(second, question=" "))).status_code == 422
+    assert (await client.post(url, json=dict(second, spread_id="daily"))).status_code == 422
+    for data in [second, second, dict(second, previous_id=second["request_id"], request_id=str(uuid4()), question="Что изменилось?")]:
+        result = await client.post(url, json=data)
+        assert result.status_code == 200 and result.json()["previous_id"] == data["previous_id"]
+    assert (await client.post(url, json=dict(second, request_id=str(uuid4())))).status_code == 409
+    assert (await client.post(url, json=dict(second, previous_id=None))).status_code == 409
+    for key in [first["request_id"], second["request_id"], data["request_id"]]:
+        path = f"{url}/{key}/thread"
+        assert (await client.get(path, headers=other)).status_code == 404
+        entries = (await client.get(path)).json()["entries"]
+        assert [row["question"] for row in entries] == ["Смена работы?", "Что уточнить?", "Что изменилось?"]
+    assert (await client.get(url+"/"+first["request_id"])).json() == saved
