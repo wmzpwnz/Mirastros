@@ -156,6 +156,12 @@ class RAGService:
         author, original = author_request(query[:500])
         query = normalize_query(original, category)
         terms = re.findall(r"[^\W_]+", query[:500])
+        if category in {"dreams", "tarot"}:
+            # Generic prompts are not evidence of a matching symbol.
+            terms = [t for t in terms if t.casefold() not in {
+                "означает", "означают", "значит", "сулит", "изображена", "изображены",
+                "изображён", "изображен", "показан", "трактует", "описывает",
+            }]
         if category == "dreams":
             terms = [t for t in terms if t.casefold() not in {"снится", "снятся", "приснился", "приснилась", "приснилось", "сон", "сне"}]
         if not terms:
@@ -167,6 +173,13 @@ class RAGService:
                 if normalize_query(word, category) != word:
                     params["q"] += " OR " + word
         where = "d.provenance->>'status' = 'released' AND length(trim(d.provenance->>'rights'))>0"
+        # A specific placement is part of the requested image. A generic
+        # entry about a bird or a ring cannot attest to its location.
+        if category == "dreams":
+            placement = re.search(r"\bна (запястье|пальце|шее|ладони|плече|голове|руке|ноге)\b", original, re.I)
+            if placement:
+                where += " AND to_tsvector('russian',dc.chunk_text) @@ plainto_tsquery('russian',:placement)"
+                params["placement"] = placement.group(1)
         if author:
             where += " AND lower(d.provenance->>'author') ~ :author"
             params["author"] = r"\m" + author + r"\M"

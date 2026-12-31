@@ -39,9 +39,9 @@ def test_dst_and_polar():
 
 
 def test_independent_planetary_references():
-    path = Path(__file__).resolve().parents[2]/"web/public/natal-checks-v4.json"
+    path = Path(__file__).resolve().parents[2]/"web/public/natal-checks-v5.json"
     cases = json.loads(path.read_text())
-    assert len(cases) == 3
+    assert len(cases) == 7
     for case in cases:
         time = datetime.fromisoformat(case["date"]+"T"+case["time"])
         result = NatalChartService().calculate_chart("Test", time.date(), time.time(), case["lat"],
@@ -69,3 +69,36 @@ async def test_optional_private_explanation(monkeypatch):
     assert note.call_args.kwargs["purpose"] == "result_explanation"
     note.side_effect = TimeoutError()
     assert (await reading_note.reading_note(*args))["ai_note"] is None
+
+
+@pytest.mark.parametrize("city,lat,lng,local,expected", [
+    ("Paris", 48.85, 2.35, "1900-01-01T12:00", "1900-01-01T11:50:39"),
+    ("Kathmandu", 27.71, 85.32, "1910-01-01T12:00", "1910-01-01T06:18:44"),
+    ("Moscow", 55.76, 37.61, "1910-01-01T12:00", "1910-01-01T09:29:43"),
+    ("Monrovia", 6.32, -10.81, "1971-01-01T12:00", "1971-01-01T12:44:30"),
+    ("New York", 40.71, -74., "2020-03-08T03:01", "2020-03-08T07:01:00"),
+])
+def test_one_birth_instant(city, lat, lng, local, expected):
+    import swisseph as swe
+    from app.services.sky import julian
+    t = datetime.fromisoformat(local)
+    chart = NatalChartService().calculate_chart("Test", t.date(), t.time(), lat, lng, city)
+    utc = expected + "+00:00"
+    assert chart["calculation_metadata"]["birth_datetime_utc"] == utc
+    jd = julian(datetime.fromisoformat(utc))
+    for key, body in (("moon", swe.MOON), ("sun", swe.SUN)):
+        point = chart["planets"][key]
+        target = swe.calc_ut(jd, body, swe.FLG_MOSEPH)[0][0]
+        assert abs((30*point["sign_num"] + point["degree"] - target + 180) % 360 - 180) < .00001
+
+
+@pytest.mark.parametrize("lat,lng,local", [
+    (40.71, -74., "2020-03-08T02:30"),
+    (40.71, -74., "2020-11-01T01:30"),
+    (-13.83, -171.75, "2011-12-30T12:00"),
+    (-31.55, 159.08, "2024-10-06T02:15"),
+])
+def test_no_silent_time_choice(lat, lng, local):
+    t = datetime.fromisoformat(local)
+    with pytest.raises(ValueError, match="перевода"):
+        NatalChartService().calculate_chart("Test", t.date(), t.time(), lat, lng)

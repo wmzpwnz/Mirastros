@@ -15,11 +15,11 @@ export default function NatalMethodologyPage() {
   return <main className={styles.page}>
     <header className={styles.topbar}>
       <Link href="/services/natal" className={styles.back}>← <span>К натальной карте</span></Link>
-      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>MIRASTROS · STANDARD 4</span></div>
+      <div className={styles.brand}><span className={styles.brandMark}>✧</span><span>MIRASTROS · STANDARD 5</span></div>
       <span />
     </header>
     <article className={styles.methodology}>
-      <p className={styles.eyebrow}>Открытая методика · редакция 4</p>
+      <p className={styles.eyebrow}>Открытая методика · редакция 5</p>
       <h1>Как строится <em>натальная карта</em></h1>
       <p className={styles.methodologyLead}>Mirastros фиксирует не «единственно верную астрологию», а точную, открытую и воспроизводимую конвенцию западной тропической натальной астрологии. Любой читатель может проверить входные данные, параметры расчёта и версии программного обеспечения.</p>
       <section className={styles.methodologySection}>
@@ -30,13 +30,15 @@ export default function NatalMethodologyPage() {
         <h2>Контрольные карты</h2>
         <p>Статус методики · реализована, воспроизводима. Для проверки мы повторили часть расчётов другим способом с Astronomy Engine 2.1.19.</p>
         <dl className={styles.conventionGrid}>
-          <div><dt>30 долгот планет</dt><dd>Расхождение до 0,0033°</dd></div>
+          <div><dt>70 долгот планет</dt><dd>Расхождение до 0,004292°</dd></div>
           <div><dt>312 границ домов, ASC и MC</dt><dd>Расхождение до 0,00006°</dd></div>
           <div><dt>5 соляров на 2027 год</dt><dd>Разница до 23 секунд</dd></div>
         </dl>
+        <p>В Париже 1 января 1900 года местный полдень соответствовал 11:50:39 UTC. Редакция 5 сохраняет секунды исторического смещения для всей карты. В контрольную серию также вошли Катманду, Москва и Монровия.</p>
+        <p><a href="/methods/v1#natal-4">Предыдущая редакция и её примеры</a></p>
         <p>Допуски проекта составляют 0,02° для углов и 5 минут для соляра. В Дашогузе, Лондоне, Сиднее и Буэнос-Айресе проверены шесть систем домов, в Тромсё — только равные дома и целые знаки.</p>
         <p>Сверка охватывает указанные даты и координаты. Она не устанавливает точность трактовок. Полная историческая проверка часовых поясов и внешняя рецензия ещё предстоят.</p>
-        <p><a download href="/natal-checks-v4.json">Долготы и паспорта карт · JSON</a></p>
+        <p><a download href="/natal-checks-v5.json">Долготы и паспорта карт · JSON</a></p>
         <p><a href="https://github.com/wmzpwnz/Mirastros/blob/5b381079e7e89c4dc65f82f6cddf625ac8f98842/apps/backend/reference_geometry.py">Как воспроизвести сверку →</a></p>
         <p><a download href="/geometry-1.json">Контрольные углы, дома и соляры · JSON</a></p>
       </section>
@@ -50,14 +52,14 @@ export default function NatalMethodologyPage() {
         </ol>
       </section>
       <section className={styles.methodologySection}>
-        <a href="/methods/v1#natal-4">Контрольные карты и независимый вычислительный движок ↗</a><h2>Геометрия аспектов</h2>
+        <a href="/methods/v1#natal-5">Контрольные карты и независимый вычислительный движок ↗</a><h2>Геометрия аспектов</h2>
         <p>Для каждой пары из десяти планет берём меньшую дугу между эклиптическими долготами. Соединение — 0°, секстиль — 60°, квадрат — 90°, тригон — 120°, оппозиция — 180°. Допуск Mirastros составляет 6° включительно. Например, между 358° и 2° всего 4°, это соединение.</p>
         <h2>Что означает интерпретация</h2>
         <p>Положения небесных тел и геометрия карты — расчётные данные. Значения знаков, домов и аспектов — язык конкретной астрологической традиции, а не научный диагноз, обещание события или ограничение личности. Mirastros отделяет вычисления от текста толкования.</p>
       </section>
       <section className={styles.methodologySection}>
         <h2>Как сослаться на результат</h2>
-        <p className={styles.citation}>«Натальная карта Mirastros, редакция расчёта 4 (mirastros-natal-4): тропический зодиак, геоцентрические видимые положения, дома по паспорту карты, Kerykeion 5.1.12, Swiss Ephemeris / pyswisseph 2.10.3.2. Индивидуальный паспорт карты содержит дату, местное время и место рождения, координаты, UTC-момент и версии баз времени».</p>
+        <p className={styles.citation}>«Натальная карта Mirastros, редакция расчёта 5 (mirastros-natal-5): тропический зодиак, геоцентрические видимые положения, дома по паспорту карты, Kerykeion 5.1.12, Swiss Ephemeris / pyswisseph 2.10.3.2. Индивидуальный паспорт карты содержит дату, местное время и место рождения, координаты, UTC-момент и версии баз времени».</p>
         <p>Для проверки конкретной карты цитируйте её паспорт, а не только название сервиса: другой час рождения, координаты, система домов или редакция программного обеспечения могут изменить результат.</p>
       </section>
       <section className={styles.methodologySection}>

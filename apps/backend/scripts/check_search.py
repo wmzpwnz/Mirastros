@@ -124,21 +124,45 @@ IMAGES = [
 ]
 
 
+OBJECTS = [
+    ("dreams", "Как Миллер описывает птиц с красивым оперением?", "Birds"),
+    ("dreams", "К чему изучать книги?", "Books"),
+    ("dreams", "У свечи ровное пламя", "Candles"),
+    ("dreams", "Что означает огонь?", "Fire"),
+    ("dreams", "Попасть под дождь", "Rain"),
+    ("dreams", "Что Миллер пишет о кольцах?", "Ring"),
+    ("dreams", "Деревья со свежей листвой", "Trees"),
+    ("dreams", "К чему снятся сияющие звёзды?", "Stars"),
+    ("dreams", "Как Уэйт описывает птиц?", None),
+    ("dreams", "К чему снятся наушники?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
-    suite = parser.parse_args().suite or "base"
+    parser.add_argument("--strict", action="store_true", help="Exit nonzero on any missed answer or refusal")
+    parser.add_argument("--mode", choices=("lexical", "dense", "hybrid"))
+    args = parser.parse_args()
+    failed = []
+    suite = args.suite or "base"
     selected = suites if suite == "all" else {suite: suites[suite]}
     await dense.load(get_settings())
     try:
+        if args.mode in ("hybrid", "dense") and not dense.encoder:
+            raise SystemExit("BGE encoder missing")
+        if args.mode == "hybrid" and not dense.ranker:
+            raise SystemExit("Reranker missing")
         async with AsyncSessionLocal() as db:
             for name, cases in selected.items():
                 print("Series", name)
                 for mode in ("lexical", "dense", "hybrid"):
+                    if args.mode and mode != args.mode:
+                        continue
                     if mode != "lexical" and not dense.encoder:
                         continue
                     if mode == "hybrid" and not dense.ranker:
@@ -151,6 +175,8 @@ async def main():
                         times.append(1000 * (perf_counter() - start))
                         title = result[0]["title"] if result else ""
                         print(mode, question, title or "—", "fallback" if mode == "hybrid" and result and not result[0].get("reranked") else "")
+                        if (target and target not in title) or (not target and result):
+                            failed.append((name, mode, question, target, title))
                         if target:
                             hits += target in title
                         else:
@@ -159,6 +185,8 @@ async def main():
                           abstentions, f"/{sum(c[2] is None for c in cases)}")
     finally:
         await engine.dispose()
+    if args.strict and failed:
+        raise SystemExit(f"Search mismatches: {failed}")
 
 
 if __name__ == "__main__":

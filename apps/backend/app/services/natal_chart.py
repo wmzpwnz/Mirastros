@@ -38,7 +38,7 @@ def _timezone_database_version() -> str:
 class NatalChartService:
     """Service for calculating and managing natal charts"""
 
-    calculation_version = "mirastros-natal-4"
+    calculation_version = "mirastros-natal-5"
     
     def __init__(self):
         self.house_systems = {
@@ -134,6 +134,8 @@ class NatalChartService:
                 candidate = birth_datetime.replace(tzinfo=zone, fold=fold).astimezone(timezone.utc)
                 if candidate.astimezone(zone).replace(tzinfo=None) == birth_datetime and candidate not in utc_candidates:
                     utc_candidates.append(candidate)
+            if not utc_candidates:
+                raise ValueError("Это местное время не существовало из-за перевода часов. Уточните дату и время рождения.")
             if len(utc_candidates) != 1:
                 raise ValueError("Это местное время неоднозначно из-за перевода часов. Уточните время рождения.")
             birth_datetime_utc = utc_candidates[0]
@@ -152,48 +154,20 @@ class NatalChartService:
                 cusps, axes = swe.houses_ex(julian(birth_datetime_utc), latitude, longitude, hs_code.encode())
             except swe.Error:
                 raise ValueError("На этой широте выбранные дома недоступны. Выберите равные дома или целые знаки.")
-            # Create astrological subject
-            subject = AstrologicalSubject(
-                name=name,
-                year=birth_datetime.year,
-                month=birth_datetime.month,
-                day=birth_datetime.day,
-                hour=birth_datetime.hour,
-                minute=birth_datetime.minute,
-                lat=latitude,
-                lng=longitude,
-                tz_str=timezone_name,
-                city=city,
-                nation=nation,
-                houses_system_identifier=hs_code,
-                zodiac_type="Tropical",
-                perspective_type="Apparent Geocentric",
-            )
-
-            # Kerykeion 5.x does not include the mean lunar node in its default
-            # active points. The legacy AstrologicalSubject wrapper does not
-            # expose active_points, so calculate this required point explicitly
-            # through the supported factory API.
-            mean_node_subject = AstrologicalSubjectFactory.from_birth_data(
-                name=name,
-                year=birth_datetime.year,
-                month=birth_datetime.month,
-                day=birth_datetime.day,
-                hour=birth_datetime.hour,
-                minute=birth_datetime.minute,
-                lat=latitude,
-                lng=longitude,
-                tz_str=timezone_name,
-                city=city,
-                nation=nation,
-                online=False,
-                houses_system_identifier=hs_code,
-                zodiac_type="Tropical",
-                perspective_type="Apparent Geocentric",
-                active_points=["Mean_North_Lunar_Node"],
+            # Resolve civil time exactly once. Historical offsets can contain
+            # seconds that would be rounded in a second conversion via pytz.
+            instant = birth_datetime_utc
+            subject = AstrologicalSubjectFactory.from_birth_data(
+                name=name, year=instant.year, month=instant.month, day=instant.day,
+                hour=instant.hour, minute=instant.minute, seconds=instant.second,
+                lat=latitude, lng=longitude, tz_str="UTC", city=city, nation=nation,
+                online=False, houses_system_identifier=hs_code,
+                zodiac_type="Tropical", perspective_type="Apparent Geocentric",
+                active_points=["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter",
+                               "Saturn", "Uranus", "Neptune", "Pluto", "Mean_North_Lunar_Node"],
                 calculate_lunar_phase=False,
             )
-            mean_node = mean_node_subject.mean_north_lunar_node
+            mean_node = subject.mean_north_lunar_node
             if mean_node is None:
                 raise ValueError("Kerykeion did not return the mean lunar node")
             

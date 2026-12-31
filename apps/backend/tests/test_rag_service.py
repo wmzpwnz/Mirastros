@@ -112,3 +112,36 @@ def test_isolated_verb_cannot_rescue_low_scoring_passage():
     row = dict(all_words=False, lexical=0.091, text="Над кубками поднимается кадуцей.")
     assert not accepts_candidate("Кто поднимает якорь на пароходе?", row, -6.35)
     assert accepts_candidate("Что поднимается над кубками?", dict(row, lexical=0.167), -6)
+
+
+def test_miller_quote_belongs_to_the_named_entry():
+    from scripts.check_miller import check
+    source = "_Birds_. One bird. _Stars_. Two stars."
+    entry = ["dreams", "Звезда", "Stars", "", "Two stars.", "Две звезды."]
+    assert check(source, [entry]) == 1
+    entry[2] = "Birds"
+    with pytest.raises(ValueError, match="Birds"):
+        check(source, [entry])
+
+
+def test_motifs_are_shared_only_for_whole_words():
+    from app.services.motifs import shared_images
+    assert shared_images("Дерево под дождём, птицы", "Рядом с деревьями", "Птица и дождь") == [
+        "Птица", "Дождь", "Дерево"
+    ]
+    assert not shared_images("Лев, кольцо, меч, луна", "Слева крыльцо", "Мечта и лунатик")
+
+
+@pytest.mark.asyncio
+async def test_specific_dream_placement_is_required(monkeypatch):
+    from app.services.dense import dense
+    monkeypatch.setattr(dense, "encoder", None)
+    monkeypatch.setattr(embedding_service, "model", None)
+    db = AsyncMock()
+    result = MagicMock()
+    result.mappings.return_value.all.return_value = []
+    db.execute.return_value = result
+    await RAGService().retrieve(db, "Что означает кольцо на пальце?", category="dreams")
+    statement, params = db.execute.await_args.args
+    assert "означает" not in params["phrase"]
+    assert ":placement" in str(statement) and params["placement"] == "пальце"

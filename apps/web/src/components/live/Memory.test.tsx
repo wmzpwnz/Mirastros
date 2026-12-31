@@ -180,3 +180,15 @@ it('traverses a saved dream, spread and natal snapshot even without shared words
   expect(ui.getByText(/Венера · Овен/)).toBeTruthy();
   cleanup();
 });
+
+it('matches new motifs across inflections without matching fragments', () => {
+  const links = findLinks(
+    [{ ...dream, dream_description: 'Под дождём на дереве сидели птицы. Светили звёзды.' }],
+    [{ ...ritual, question: 'Фотография птиц и дождя', reflection: 'Под деревьями, под звездами' }]
+  );
+  expect(links[0].topics).toEqual(['Птица', 'Дождь', 'Дерево', 'Звезда']);
+  expect(findLinks(
+    [{ ...dream, dream_description: 'Лев, кольцо, меч, луна' }],
+    [{ ...ritual, question: 'Слева полумесяц, мечта, крыльцо и лунатик' }]
+  )).toEqual([]);
+});
