@@ -9,7 +9,7 @@ from app.models.tarot_reading import TarotReading as Tarot
 from app.services.motifs import MOTIFS
 
 
-def linked_pair(dreams, cards, day):
+def linked_pairs(dreams, cards, day):
     # A recorded choice always precedes a vocabulary match. Within each group
     # prefer today's draw, then the most recent dream and reading.
     images = {
@@ -17,8 +17,9 @@ def linked_pair(dreams, cards, day):
                   if pattern.search(card.question or "") or pattern.search(card.reflection or "")}
         for card in cards
     }
-    best = None
+    pairs = []
     for dream in dreams:
+        best = None
         ref = (dream.reading_context or {}).get("reading_id")
         found = [key for key, pattern in MOTIFS.items() if pattern.search(dream.dream_description)]
         for card in cards:
@@ -30,7 +31,13 @@ def linked_pair(dreams, cards, day):
             rank = (saved, daily, dream.created_at, card.created_at)
             if best is None or rank > best[0]:
                 best = (rank, dream, card, labels)
-    return best
+        if best:
+            pairs.append(best)
+    return sorted(pairs, key=lambda match: match[0], reverse=True)
+
+
+def linked_pair(dreams, cards, day):
+    return next(iter(linked_pairs(dreams, cards, day)), None)
 
 
 async def day_links(db, user, now=None):
@@ -57,15 +64,24 @@ async def day_links(db, user, now=None):
     sign = moon.get("sign_num") if isinstance(moon, dict) else None
     result = dict(version="day-links-1", date=today.isoformat(), timezone=zone.key,
                   natal_moon=sign if type(sign) is int and 0 <= sign < 12 else None, pair=None)
-    match = linked_pair(dreams, cards, result["date"])
-    if match:
+    pairs = []
+    matches = linked_pairs(dreams, cards, result["date"])
+    def local_date(row):
+        return row.created_at.replace(tzinfo=timezone.utc).astimezone(zone).date().isoformat()
+    for match in matches:
         (saved, daily, *_), dream, card, labels = match
-        def local_date(row):
-            return row.created_at.replace(tzinfo=timezone.utc).astimezone(zone).date().isoformat()
         context = card.natal_context or {}
-        result["pair"] = dict(
+        pairs.append(dict(
             dream=str(dream.id), reading=str(card.id), dream_day=local_date(dream),
             reading_day=local_date(card), selected=saved, daily=daily, labels=labels,
             natal=({k: context[k] for k in ("planet", "sign")}
-                   if context.get("planet") and context.get("sign") else None))
+                   if context.get("planet") and context.get("sign") else None)))
+    result["pair"] = pairs[0] if pairs else None
+    result["alternatives"] = pairs[1:]
+    result["repeated"] = []
+    for label in MOTIFS:
+        linked = [pair for pair in pairs if label in pair["labels"]]
+        if len(linked) > 1:
+            result["repeated"].append(dict(label=label, dreams=len(linked),
+                                           readings=len({pair["reading"] for pair in linked})))
     return result

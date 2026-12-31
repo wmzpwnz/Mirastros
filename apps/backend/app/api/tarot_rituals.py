@@ -14,6 +14,7 @@ from app.core.deps import get_db, get_current_user
 from app.models.natal_chart import NatalChart
 from app.models.user import User
 from app.models.tarot_reading import TarotReading
+from app.services.tarot_pairs import pair_prompt
 
 router = APIRouter(prefix="/rituals")
 CATALOG = json.loads((Path(__file__).parents[1] / 'data/tarot_rituals.json').read_text())
@@ -58,6 +59,8 @@ def draw_cards(spread, choices, reversed_cards):
                       'interpretation': f'{meaning} {focus}', 'focus': focus,
                       'number': card['id'] if card['id'] < 22 else (card['id'] - 22) % 14 + 1,
                       'keywords': [card['theme']], 'catalog_version': CATALOG['version']})
+    for first, second in zip(cards, cards[1:]):
+        first["pair"] = pair_prompt(first, second)
     return cards
 
 

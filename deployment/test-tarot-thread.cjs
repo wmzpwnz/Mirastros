@@ -127,6 +127,34 @@ async function run() {
       await page
         .getByText(/Ваша опора здесь — умение выбрать одно направление/)
         .waitFor();
+      const spread = await client.post('/tarot/rituals/reading', {
+        headers,
+        data: {
+          request_id: randomUUID(),
+          spread_id: 'career',
+          question: 'Как обсудить новый проект?',
+          choices: [0, 1, 2],
+          reversed_cards: true,
+        },
+      });
+      assert.equal(spread.status(), 200);
+      const reading = await spread.json();
+      await page.goto(web + '/services/tarot?reading=' + reading.reading_id, {
+        waitUntil: 'domcontentloaded',
+      });
+      await page.getByText('Общая нить расклада', { exact: true }).click();
+      const reasons = page.getByText('Почему такая связь?', { exact: true });
+      assert.equal(await reasons.count(), 2);
+      await reasons.first().click();
+      await reasons.first().locator('..')
+        .getByText(reading.cards[0].pair.orientation, { exact: false })
+        .waitFor();
+      const combinations = reasons.first().locator('../..');
+      await combinations.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      if (process.env.TAROT_PREVIEW)
+        await page.screenshot({
+          path: process.env.TAROT_PREVIEW + 'pairs.png',
+        });
       assert.deepEqual(errors, []);
       console.log('Question timeline and deck passed');
     } catch (e) {

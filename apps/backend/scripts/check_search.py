@@ -138,11 +138,25 @@ OBJECTS = [
 ]
 
 
+ILLUSTRATIONS = [
+    ("tarot", "Где человек несёт тяжёлую ношу из десяти жезлов?", "Ten of Wands"),
+    ("tarot", "Где всадник в лавровом венке?", "Six of Wands"),
+    ("tarot", "Какие кубки у детей в старом саду?", "Six of Cups"),
+    ("tarot", "Кто предлагает юноше под деревом ещё один кубок?", "Four of Cups"),
+    ("tarot", "Какая карта изображает сердце под дождём?", "Three of Swords"),
+    ("tarot", "Где остриё меча окружено короной?", "Ace of Swords"),
+    ("tarot", "Что в метель видно за освещённым окном?", "Five of Pentacles"),
+    ("tarot", "На какой карте купец взвешивает деньги?", "Six of Pentacles"),
+    ("tarot", "Как Миллер описывает туз мечей?", None),
+    ("tarot", "На какой карте нарисован космодром?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS}
+    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     parser.add_argument("--strict", action="store_true", help="Exit nonzero on any missed answer or refusal")

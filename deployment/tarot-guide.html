@@ -15,7 +15,7 @@ h2{font-size:clamp(23px,3vw,32px)}
 .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:18px 0}
 label,footer{font-size:13px;color:#d9bdc7}
 select,button{display:block;width:100%;border:1px solid #ccac7e88;border-radius:10px;color:#ffeace;padding:9px;min-height:44px;background:#231425;font:16px system-ui}
-select{margin-top:5px;text-overflow:ellipsis}
+select{min-width:0;max-width:100%;margin-top:5px;text-overflow:ellipsis}
 button{cursor:pointer;background:linear-gradient(115deg,#6a263f,#38192f)}
 article{display:grid;grid-template-columns:32% auto;align-items:center;gap:5%;padding:clamp(16px,3vw,32px);border:1px solid #c9a77177;border-radius:19px;background:linear-gradient(135deg,#491e3370,#110c1f);box-shadow:inset 0 0 0 5px #1a101e,inset 0 0 0 6px #d5ab732f}
 figure{margin:0;text-align:center}
@@ -39,10 +39,32 @@ p,aside{font-size:15px}
 aside{padding:9px}
 h1,h2{margin:7px 0}
 }
+.duo{overflow:clip;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.duo img{filter:none;min-width:0;max-width:100%;height:min(28svh,260px);width:100%;margin:16px 0}
+.duo label{font-size:15px;overflow:clip;display:block;padding:2px}.duo select{appearance:none;padding:7px 4px;font-size:14px}.duo button{padding:7px 3px}
+.duo button{background:#261528}
+details{margin-top:15px;border-top:1px solid #deb78055;padding:12px 0}
+summary{cursor:pointer;color:#f6cb94;padding:8px 0}
+#pairMode{margin:12px 0}
+#mode{width:auto;margin:12px 0}
+#switch{width:auto;margin:15px auto}
+#pairMode aside{font-size:clamp(17px,3vw,23px)}
 </style>
 <main>
 <header><span>✧　МИРАСТРОС</span><span>ТАРО　/　02</span></header>
-<h1>Одна карта в разных позициях</h1>
+<button id="mode">Перейти к сочетаниям →</button>
+<div id="pairMode" hidden>
+<h1>Две карты · один вопрос</h1>
+<div class="duo">
+<label>Первая карта<select id="a"></select><img id="left" alt=""><button id="turnLeft">Перевернуть</button></label>
+<label>Вторая карта<select id="b"></select><img id="right" alt=""><button id="turnRight">Перевернуть</button></label>
+</div>
+<button id="switch">⇄ Поменять местами</button>
+<section aria-live="polite">
+<small id="basis"></small><h2 id="names"></h2><aside id="bridge"></aside><p id="direction"></p>
+</section>
+</div>
+<div id="single"><h1>Одна карта в разных позициях</h1>
 <div class="filters">
 <label>Масть<select id="suit"><option value="">Вся колода</option><option value="major">Старшие арканы</option><option value="wands">Жезлы</option><option value="cups">Кубки</option><option value="swords">Мечи</option><option value="pentacles">Пентакли</option></select></label>
 <label>Карта<select id="card"></select></label>
@@ -56,7 +78,9 @@ h1,h2{margin:7px 0}
 <button id="turn">Перевернуть карту</button>
 </section>
 </article>
-<footer>Редакционные подсказки Mirastros для самонаблюдения. Иллюстрации Памелы Колман Смит, Чикаго, 1918 · Project Gutenberg №43548. Справочник работает без сети и не сохраняет выбор.</footer>
+<details id="source" hidden><summary>Посмотреть описание 1918 года</summary>
+<p id="english" lang="en"></p><p id="translation"></p><small id="edition"></small></details>
+</div><footer>Редакционные подсказки Mirastros для самонаблюдения. Иллюстрации Памелы Колман Смит, Чикаго, 1918 · Project Gutenberg №43548. Справочник работает без сети и не сохраняет выбор.</footer>
 </main>
 <script>
 const data=/*CATALOG*/;
@@ -65,6 +89,14 @@ let reverse=false;
 const card=el('card'),position=el('position');
 function render(){
  const c=data.cards.find(row=>row.id===Number(card.value));
+ const source=data.excerpts[c.id];
+ el('source').hidden=!source;
+ el('source').open=false;
+ if(source){
+   el('english').textContent=source.original;
+   el('translation').textContent=source.translation;
+   el('edition').textContent='The Illustrated Key to the Tarot · '+source.heading+' · перевод Mirastros';
+ }
  el('name').textContent=c.name;
  el('image').src=c.image;
  el('image').alt=c.name;
@@ -88,5 +120,36 @@ filter();
 card.value='7';
 position.value='Мой ресурс';
 render();
+const a=el('a'),b=el('b');
+let left=false,right=false;
+for(const c of data.cards)for(const box of [a,b])box.add(new Option(c.name,c.id));
+a.value='7'; b.value='9';
+function drawPair(){
+ const x=data.cards.find(c=>c.id===Number(a.value)),y=data.cards.find(c=>c.id===Number(b.value));
+ for(const [box,other] of [[a,b],[b,a]])for(const opt of box.options)opt.disabled=opt.value===other.value;
+ for(const [side,c,rotated] of [['left',x,left],['right',y,right]]){
+  const img=el(side);
+  img.src=c.image;
+  img.alt=c.name;
+  img.style.transform=rotated?'rotate(180deg)':'none';
+  el(side==='left'?'turnLeft':'turnRight').textContent=rotated?'Вернуть прямо':'Перевернуть';
+ }
+ el("names").textContent=x.name+" → "+y.name;
+ const text=data.examples[x.id+'-'+y.id];
+ el('basis').textContent=text?'Редакционный пример для этой пары':'Вопрос по группам карт';
+ el('bridge').textContent=text||data.bridges[x.suit][y.suit];
+ el('direction').textContent=data.directions[Number(left)+'-'+Number(right)];
+}
+a.onchange=b.onchange=drawPair;
+el('turnLeft').onclick=()=>{left=!left;drawPair()};
+el('turnRight').onclick=()=>{right=!right;drawPair()};
+el('switch').onclick=()=>{[a.value,b.value]=[b.value,a.value];[left,right]=[right,left];drawPair()};
+el('mode').onclick=()=>{
+ const pairs=el('pairMode').hidden;
+ el('pairMode').hidden=!pairs;
+ el('single').hidden=pairs;
+ el('mode').textContent=pairs?'← Вернуться к справочнику':'Перейти к сочетаниям →';
+ if(pairs)drawPair();
+};
 </script>
 </html>

@@ -174,3 +174,26 @@ async def test_question_history_is_explicit_private_and_idempotent(client):
         entries = (await client.get(path)).json()["entries"]
         assert [row["question"] for row in entries] == ["Смена работы?", "Что уточнить?", "Что изменилось?"]
     assert (await client.get(url+"/"+first["request_id"])).json() == saved
+
+
+def test_ordered_pairs_all_draws_and_orientations():
+    from itertools import permutations, product
+    from app.services.tarot_pairs import pair_prompt, EXAMPLES
+    examples = set()
+    for left, right in permutations(rituals.CATALOG["cards"], 2):
+        perspectives = set()
+        for a, b in product((False, True), repeat=2):
+            pair = pair_prompt(dict(left, reversed=a), dict(right, reversed=b))
+            assert pair["next_id"] == right["id"]
+            assert pair["bridge"].endswith("?")
+            perspectives.add(pair["orientation"])
+            if pair["rule"] == "cards":
+                examples.add((left["id"], right["id"]))
+        assert len(perspectives) == 4
+    assert examples == set(EXAMPLES)
+    assert EXAMPLES[7, 9] != EXAMPLES[9, 7]
+    single = rituals.draw_cards(rituals.SPREADS["daily"], [0], False)
+    assert "pair" not in single[0]
+    spread = rituals.draw_cards(rituals.SPREADS["project"], list(range(5)), True)
+    assert [c["pair"]["next_id"] for c in spread[:-1]] == [c["id"] for c in spread[1:]]
+    assert "pair" not in spread[-1]

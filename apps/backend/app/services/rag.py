@@ -167,10 +167,12 @@ class RAGService:
         if not terms:
             return []
         params = dict(phrase=" ".join(terms), q=" OR ".join(terms), limit=min(10, max(1, top_k or settings.TOP_K_RESULTS)))
+        aliases = []
         if original != query:
             # Preserve literal matches in editions using the original vocabulary.
             for word in re.findall(r"[^\W_]+", original):
                 if normalize_query(word, category) != word:
+                    aliases.append(word)
                     params["q"] += " OR " + word
         where = "d.provenance->>'status' = 'released' AND length(trim(d.provenance->>'rights'))>0"
         # A specific placement is part of the requested image. A generic
@@ -208,6 +210,18 @@ class RAGService:
             except Exception:
                 log.warning("Query embedding failed, using words only")
         if similarity == "0.0::float":
+            if category == "tarot":
+                # A generic action alone is weak evidence. Russian stemming
+                # can even conflate горит (burns) with гора (mountain).
+                objects = [term for term in terms if term.casefold() not in {
+                    "горит", "горят", "стоит", "сидит", "поднимает", "поднимают", "держит",
+                    "держат", "несёт", "несет", "проложен", "проложена",
+                    "карта", "карте", "карты", "картах", "какой", "каких", "какая", "какую",
+                }]
+                if not objects:
+                    return []
+                params["q"] = " OR ".join(objects + aliases)
+                params["phrase"] = " ".join(objects)
             # Make the lexical-only path eligible for the GIN index.
             where += " AND to_tsvector('russian',dc.chunk_text) @@ websearch_to_tsquery('russian',:q)"
         limit = params["limit"]

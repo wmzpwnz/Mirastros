@@ -105,3 +105,36 @@ it('blocks another calendar day', async () => {
   await ui.findByText(/Дата профиля изменилась/);
   expect(ui.queryByText(/Венера/)).toBeNull();
 });
+
+it('switches consented pair evidence locally and keeps distinct reading counts', async () => {
+  vi.mocked(api.request).mockResolvedValueOnce({
+    ...result,
+    alternatives: [
+      { ...result.pair, dream: 'second', selected: false, natal: null },
+    ],
+    repeated: [{ label: 'Мост', dreams: 2, readings: 1 }],
+  });
+  const ui = open();
+  await ui.findByText(/разных раскладов — 1/);
+  expect(ui.getByText(/сегодняшней темой/)).toHaveTextContent('общение');
+  fireEvent.click(ui.getByLabelText('Следующая связь'));
+  expect(ui.queryByText(/Венера/)).toBeNull();
+  expect(ui.getByText(/Сон ·/)).toHaveAttribute(
+    'href',
+    '/history/dreams/second'
+  );
+  fireEvent.click(ui.getByLabelText('Предыдущая связь'));
+  expect(ui.getByText(/Венера/)).toBeVisible();
+  expect(api.request).toHaveBeenCalledTimes(1);
+});
+
+it('does not attach yesterday’s horoscope to today’s journal', async () => {
+  vi.mocked(api.request).mockResolvedValueOnce(result);
+  const ui = render(
+    <DayLinks {...props} forecast={{ ...props.forecast, date: '2026-12-31' }} />
+  );
+  fireEvent.click(ui.getByRole('button', { name: 'Связи дня' }));
+  fireEvent.click(ui.getByText('Сопоставить мои записи'));
+  await ui.findByText(/Венера/);
+  expect(ui.queryByText(/общение/)).toBeNull();
+});

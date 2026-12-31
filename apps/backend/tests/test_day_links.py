@@ -47,6 +47,18 @@ async def test_day_links():
             assert all(word not in str(result) for word in ("private", "Секрет", "На реке"))
             empty = await day_links(db, other, now)
             assert empty["pair"] is None and empty["natal_moon"] is None
+            extra = [Dream(user_id=owner.id, dream_description="Море, море", interpretation="private",
+                           created_at=stamp - timedelta(minutes=i)) for i in [3, 5]]
+            db.add_all(extra + [Dream(user_id=other.id, dream_description="Море", interpretation="private",
+                                       created_at=stamp)])
+            await db.flush()
+            linked = await day_links(db, owner, now)
+            assert linked["pair"]["selected"]
+            assert [r["dream"] for r in linked["alternatives"]] == [str(d.id) for d in extra]
+            assert linked["repeated"] == [{"label": "Вода", "dreams": 2, "readings": 1}]
+            assert all(word not in str(linked) for word in ("private", "Секрет", "Море"))
+            for entry in extra:
+                await db.delete(entry)
             await db.delete(chosen)
             chart.planets = {"moon":{"sign_num":True}}
             await db.flush()

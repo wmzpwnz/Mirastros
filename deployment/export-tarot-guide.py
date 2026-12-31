@@ -2,6 +2,7 @@
 import argparse
 from base64 import b64encode
 import json
+import runpy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +11,13 @@ PUBLIC = (ROOT / 'apps/web/public').resolve()
 
 def export(path):
     catalog = json.loads((ROOT / 'apps/backend/app/data/tarot_rituals.json').read_text(encoding='utf8'))
+    rules = runpy.run_path(str(ROOT / 'apps/backend/app/services/tarot_pairs.py'))
+    catalog['bridges'] = {left: dict(zip(rules['SUITS'], questions, strict=True))
+                          for left, questions in rules['BRIDGES'].items()}
+    catalog['examples'] = {f"{a}-{b}": text for (a, b), text in rules['EXAMPLES'].items()}
+    catalog['directions'] = {f"{int(a)}-{int(b)}": text for (a, b), text in rules['ORIENTATION'].items()}
+    catalog['excerpts'] = {row['card']: row for row in json.loads(
+        (ROOT / 'apps/backend/app/data/tarot_1918.json').read_text(encoding="utf8"))}
     for card in catalog['cards']:
         image = (PUBLIC / card['image'].lstrip('/')).resolve()
         if not image.is_relative_to(PUBLIC) or image.suffix != '.jpg':

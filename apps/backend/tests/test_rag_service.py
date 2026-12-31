@@ -145,3 +145,12 @@ async def test_specific_dream_placement_is_required(monkeypatch):
     statement, params = db.execute.await_args.args
     assert "означает" not in params["phrase"]
     assert ":placement" in str(statement) and params["placement"] == "пальце"
+
+
+def test_tarot_passages_require_matching_card_headings():
+    from scripts.check_tarot_source import passages, check
+    entries = list(passages())
+    text = " ".join(row['heading'] + " " + row['original'] for row, _ in entries)
+    assert check(text) == len(entries) == 16
+    with pytest.raises(ValueError):
+        check(text.replace(entries[0][0]["heading"], "OTHER.", 1))

@@ -37,6 +37,7 @@ type Catalog = {
 };
 type Drawn = Omit<Card, 'reversed'> & {
   catalog_version?: string;
+  pair?: {version: string; next_id: number; basis: string; bridge: string; rule: string; orientation: string};
   reversed: boolean;
   position: string;
   interpretation: string;
@@ -489,6 +490,20 @@ export default function TarotRitual() {
                     <p>{reading.interpretation}</p>
                     {reading.cards.slice(1).map((second,i)=>{
                       const first=reading.cards[i];
+                      const pair = first.pair;
+                      if (pair?.version === 'tarot-pair-1' && pair.next_id === second.id) {
+                        return <section className={styles.pair} key={i}>
+                          <small>{first.position} → {second.position}</small>
+                          <h3>{first.name} → {second.name}</h3>
+                          <p>{pair.bridge}</p>
+                          <details>
+                            <summary>Почему такая связь?</summary>
+                            <p>{pair.rule === 'cards' ? 'Редакционный пример для этой пары' : 'Переход между группами карт'} · {pair.basis}</p>
+                            <Link href="/methods/v1#tarot-pair-1">Правила сочетаний →</Link>
+                            <p>{first.reversed ? 'Перевёрнутая' : 'Прямая'} → {second.reversed ? 'перевёрнутая' : 'прямая'}. {pair.orientation}</p>
+                          </details>
+                        </section>
+                      }
                       return <p key={i}><strong>{first.name} → {second.name}</strong><br/>{first.position} · {first.theme}. {second.position} · {second.theme}. {first.reversed!==second.reversed?'Одна карта перевёрнута. Где появляется внутреннее сопротивление?':first.suit===second.suit?'Что объединяет эти две позиции в пределах одной масти?':'Что меняется при переходе от первой темы ко второй?'}</p>
                     })}
                     <Link href={'/history/tarot/'+reading.reading_id+'#notes'}>Наблюдения и напоминание через три недели →</Link>

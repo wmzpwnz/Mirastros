@@ -7,11 +7,25 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal, engine
 from app.models.document import Document
+from scripts.check_tarot_source import passages
 from app.services.dense import dense
 from app.services.rag import rag_service
 
 
 async def seed(db):
+    # Separate edition, different title and provenance from the Sacred Texts copy.
+    source = "https://www.gutenberg.org/ebooks/43548"
+    for row, name in passages():
+        title = "The Illustrated Key to the Tarot · " + name
+        if await db.scalar(select(Document.id).where(Document.title == title, Document.source == source)):
+            continue
+        meta = dict(status="released", author="А. Э. Уэйт",
+                    edition="Чикаго, 1918 · Project Gutenberg №43548 · " + row["heading"] + " · перевод Mirastros 1",
+                    school="Уэйт — Смит, описание изображения", editor="library_index/2",
+                    rights="Английское издание 1918 года, общественное достояние. Новый перевод.")
+        body = f"{name}. Образ — {row['motif']}. {row['translation']}\n{row['original']}"
+        key = await rag_service.ingest_document(db, title, body, source, "tarot", provenance=meta)
+        print("Indexed", key, title)
     data = Path(__file__).parents[1] / "app/data/editions.json"
     for category, motif, entry, code, original, translation in json.loads(data.read_text()):
         tarot = category == "tarot"

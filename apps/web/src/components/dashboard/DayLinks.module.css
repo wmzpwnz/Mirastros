@@ -219,3 +219,33 @@ button.trigger.trigger {
     padding-top: 6px;
   }
 }
+.dialog .story .switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #edce9c;
+  font-size: 13px;
+  text-align: center;
+}
+.dialog .story .switcher button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #c2976677;
+  border-radius: 50%;
+  background: #34223e;
+  color: #ffe4b9;
+  font-size: 20px;
+}
+.dialog .story .repeat {
+  color: #b6d6f4;
+  font-size: 13px;
+}
+.dialog .story .comparison {
+  padding: 10px 12px;
+  border-left: 2px solid #d5af74;
+  background: #edce9c0a;
+}

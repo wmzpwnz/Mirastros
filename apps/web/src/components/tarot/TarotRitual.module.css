@@ -603,3 +603,7 @@
 .library .filters select { min-width:0; width:100%; min-height:44px; font-size:16px; padding:6px; border:1px solid #d5ab7366; border-radius:10px; background:#221525; color:#f8dfc7 }
 .library .meanings .lens {border-left:2px solid #d28b9b; padding:8px 12px; color:#f5d6ac; background:#d28b9b0c}
 @media (max-width:480px) { .library .filters { grid-template-columns:1fr } }
+.fullReading .pair {margin:14px 0;padding:16px;border:1px solid #d5ab7366;border-radius:16px;text-align:left;background:linear-gradient(125deg,#5c213859,#211322)}
+.fullReading .pair small {color:#e5aabc}
+.fullReading .pair h3 {margin:6px 0;color:#ffe1bc;font:normal 21px/1.26 Georgia,serif}
+.fullReading .pair summary {cursor:pointer;min-height:44px;padding:10px 0;color:#e5bf88}

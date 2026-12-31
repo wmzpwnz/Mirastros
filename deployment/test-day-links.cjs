@@ -72,6 +72,19 @@ const assert = require('node:assert/strict');
             date: day,
             timezone: 'UTC',
             natal_moon: 2,
+            alternatives: [
+              {
+                reading: 'abc',
+                dream: 'other',
+                dream_day: day,
+                reading_day: day,
+                selected: false,
+                daily: false,
+                labels: ['Мост'],
+                natal: null,
+              },
+            ],
+            repeated: [{ label: 'Мост', dreams: 2, readings: 1 }],
             pair: {
               reading: 'abc',
               dream: 'def',
@@ -96,6 +109,10 @@ const assert = require('node:assert/strict');
       await dialog.getByText('Сопоставить мои записи').click();
       await dialog.getByText(/Венера/).waitFor();
       assert.equal(asked, 1);
+      await dialog.getByLabel('Следующая связь').click();
+      assert.equal(await dialog.getByText(/Венера/).count(), 0);
+      await dialog.getByLabel('Предыдущая связь').click();
+      await dialog.getByText(/разных раскладов — 1/).waitFor();
       if (!reduced) {
         await dialog.locator('canvas:visible').waitFor();
         await p.waitForTimeout(800);

@@ -12,6 +12,8 @@ type Result = {
   date: string;
   timezone: string;
   natal_moon: number | null;
+  alternatives?: NonNullable<Result['pair']>[];
+  repeated?: { label: string; dreams: number; readings: number }[];
   pair: null | {
     dream: string;
     reading: string;
@@ -112,13 +114,19 @@ function Rings({ birth, now }: { birth: number; now: number }) {
 function Reading({ data, forecast, href, card }: Props & { data: Result }) {
   const transit = forecast?.transit_data;
   const basis =
+    forecast?.date?.slice(0, 10) === data.date &&
     transit?.method_version === 'mirastros-solar-daily-1'
       ? transit.interpretation_basis
       : undefined;
   const moon = resolveZodiac(basis?.trigger_sign);
   const birth = data.natal_moon;
   const natal = birth === null ? undefined : resolveZodiac(signs[birth]);
-  const pair = data.pair;
+  const [index, select] = useState(0);
+  const choices = data.pair ? [data.pair, ...(data.alternatives || [])] : [];
+  const pair = choices[index];
+  const repeated = data.repeated?.filter((row) =>
+    pair?.labels.includes(row.label)
+  );
   return (
     <>
       {card && basis?.theme && (
@@ -167,6 +175,30 @@ function Reading({ data, forecast, href, card }: Props & { data: Result }) {
                 : 'Сон и расклад'
               : 'Дневник недели'}
           </h3>
+          {choices.length > 1 && (
+            <nav aria-label="Связи за неделю" className={s.switcher}>
+              <button
+                type="button"
+                aria-label="Предыдущая связь"
+                onClick={() =>
+                  select((index + choices.length - 1) % choices.length)
+                }
+              >
+                ←
+              </button>
+              <span aria-live="polite">
+                Сон {index + 1} из {choices.length} ·{' '}
+                {dateLabel(pair.dream_day)}
+              </span>
+              <button
+                type="button"
+                aria-label="Следующая связь"
+                onClick={() => select((index + 1) % choices.length)}
+              >
+                →
+              </button>
+            </nav>
+          )}
           {pair ? (
             <>
               <p>
@@ -177,7 +209,20 @@ function Reading({ data, forecast, href, card }: Props & { data: Result }) {
               {pair.labels.length > 0 && (
                 <>
                   <p className={s.gold}>{pair.labels.join(' · ')}</p>
+                  {repeated?.map((row) => (
+                    <p key={row.label} className={s.repeat}>
+                      {row.label} · снов за неделю — {row.dreams}, разных
+                      раскладов — {row.readings}
+                    </p>
+                  ))}
                   <p>{reflectionFor(pair.labels[0])}</p>
+                  {basis?.theme && (
+                    <p className={s.comparison}>
+                      Как образ «{pair.labels[0]}» из этих записей соотносится с
+                      сегодняшней темой гороскопа «{basis.theme}»? Можно и не
+                      увидеть связи.
+                    </p>
+                  )}
                 </>
               )}
               {pair.natal && (
@@ -202,6 +247,7 @@ function Reading({ data, forecast, href, card }: Props & { data: Result }) {
                 </Link>
               </div>
               <MotifSources
+                key={pair.dream}
                 topics={pair.labels}
                 sections={['dreams', 'tarot']}
               />
@@ -235,8 +281,10 @@ function Reading({ data, forecast, href, card }: Props & { data: Result }) {
         <p>
           Среди последних 30 снов и 30 раскладов за семь календарных дней
           приоритет у вашего выбора, затем у карты дня и более свежих записей.
-          Слова сравниваются по словарю. Положения Луны не меняют выпавшие карты
-          и содержание записей.
+          Для каждого сна показываем один подходящий расклад. Образ учитываем
+          один раз на сон, даже если слово повторилось. Один расклад может
+          встречаться в нескольких парах. Слова сравниваются по словарю.
+          Положения Луны не меняют выпавшие карты и содержание записей.
         </p>
         <div className={s.links}>
           <Link href="/history">Все связи</Link>
@@ -328,8 +376,9 @@ export function DayLinks(props: Props) {
             {phase === 'ask' && (
               <p>
                 Мирастрос сравнит знак Луны сегодня и при рождении, а также
-                поищет связь между снами и Таро за семь дней. Только для этого
-                просмотра, без отправки в ИИ.
+                сопоставит сны и Таро за семь дней, покажет повторяющиеся образы
+                и тему гороскопа на сегодня. Только для этого просмотра, без
+                отправки в ИИ.
               </p>
             )}
             {phase === 'error' && (
