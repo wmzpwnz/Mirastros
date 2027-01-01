@@ -1,5 +1,9 @@
 # Mirastros Foundation: общая структура платформы
 
+[React, приложение и мини-приложения · аудит и восемь спринтов](react-platform-plan.md)
+
+В каждом спринте отдельно проверяем общий контракт и состояние клиентов. Порядок переноса — мобильный веб, Expo для iOS и Android, затем VK и Telegram. Первый сквозной сценарий — продолжение сохранённого вопроса Таро с другого устройства.
+
 ## Фактическое состояние
 
 Nx-монорепозиторий уже содержит `apps/web` (Next.js/React), `apps/mobile` (Expo/React Native), `apps/telegram-mini` и `apps/vk-mini` (Next.js), `apps/admin`, единый Python backend, `packages/shared-core` и `packages/design-system`.
