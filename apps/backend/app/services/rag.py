@@ -39,8 +39,22 @@ def accepts_candidate(query, row, logit):
 
 def rerank_candidates(ranker, query, candidates):
     """Score each pair independently of padding and quantization in other pairs."""
+    # For a bare dictionary lookup, an exact image heading takes
+    # precedence over model associations. Preserve qualifiers in narratives.
+    words = re.findall(r"[а-яёa-z0-9]+", query.casefold().replace("ё", "е"))
+    if words[:1] == ["мне"]:
+        words = words[1:]
+    if words and words[0] in {"снился", "снилась", "снились", "снилось",
+                              "приснился", "приснилась", "приснились", "приснилось"}:
+        words = words[1:]
+    exact = []
     accepted = []
     for order, row in enumerate(candidates):
+        if row.get("category") == "dreams" and len(words) == 1:
+            heading = re.match(r"[^.]+[.] Образ — ([а-яё]+)[.]", row["text"], re.I)
+            if heading and heading[1].casefold().replace("ё", "е") == words[0]:
+                exact.append(dict(row, reranked=True))
+                continue
         score, = ranker.run([(query[:500], row["text"])])
         if not math.isfinite(score):
             raise ValueError("Invalid relevance score")
@@ -49,6 +63,8 @@ def rerank_candidates(ranker, query, candidates):
 
     # Short journal fragments often omit the dream context. Retry only
     # with strong literal evidence and an independently recognized image.
+    if exact:
+        return exact
     if not accepted and len(query.split()) <= 5:
         for order, row in enumerate(candidates):
             if (row.get("category") == "dreams" and row["lexical"] >= 0.15
@@ -197,6 +213,15 @@ class RAGService:
         # A specific placement is part of the requested image. A generic
         # entry about a bird or a ring cannot attest to its location.
         if category == "dreams":
+            # A single requested object must be present in the passage.
+            # Related objects are not evidence for a dictionary entry.
+            objects = [term for term in terms if term.casefold() not in {
+                "что", "к", "чему", "мне", "во", "увидеть", "видеть", "видел", "видела",
+                "снился", "снилась", "снились", "снилось", "приснились",
+            }]
+            if len(objects) == 1:
+                where += " AND to_tsvector('russian',dc.chunk_text) @@ plainto_tsquery('russian',:object)"
+                params["object"] = objects[0]
             placement = re.search(r"\bна (запястье|пальце|шее|ладони|плече|голове|руке|ноге)\b", original, re.I)
             if placement:
                 where += " AND to_tsvector('russian',dc.chunk_text) @@ plainto_tsquery('russian',:placement)"

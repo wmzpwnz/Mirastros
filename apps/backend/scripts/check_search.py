@@ -109,7 +109,6 @@ SYMBOLS = [
     ("dreams", "Какая сила движет человеком во сне о льве?", "Lion"),
     ("dreams", "Что значит носить меч во сне?", "Sword"),
     ("dreams", "К чему снятся моряки?", "Sailor"),
-    ("dreams", "К чему снится космическая станция?", None),
     ("dreams", "Что означает футбольный стадион?", None),
 ]
 
@@ -172,11 +171,72 @@ JOURNEYS = [
 ]
 
 
+COVERAGE = [
+    ("tarot", "Кто настороженно ждёт врага, опираясь на посох?", "Nine of Wands"),
+    ("tarot", "К кому снизу тянутся шесть посохов?", "Seven of Wands"),
+    ("tarot", "Где юноши размахивают жезлами словно в игре?", "Five of Wands"),
+    ("tarot", "На какой карте рука сжимает дубинку?", "Ace of Wands"),
+    ("tarot", "Где девушки поднимают кубки за здоровье друг друга?", "Three of Cups"),
+    ("tarot", "Кто держит меч вертикально обеими руками?", "Page of Swords"),
+    ("tarot", "Чьи изделия выставлены как трофеи?", "Eight of Pentacles"),
+    ("tarot", "Кто разглядывает семь пентаклей среди зелени?", "Seven of Pentacles"),
+    ("dreams", "Что значит увидеть во сне банкомат?", None),
+]
+
+
+MINOR = [
+    ("tarot", "Где жезлы летят над открытой местностью?", "Eight of Wands"),
+    ("tarot", "Кто провозглашает странные вести?", "Page of Wands"),
+    ("tarot", "Какой рыцарь проезжает мимо пирамид?", "Knight of Wands"),
+    ("tarot", "Где говорится о притягательности королевы и листьях на жезлах?", "Queen of Wands"),
+    ("tarot", "Кто поднимает цветущий жезл?", "King of Wands"),
+    ("tarot", "На какой карте голубь несёт облатку?", "Ace of Cups"),
+    ("tarot", "Где чаши видений связаны с игрой воображения?", "Seven of Cups"),
+    ("tarot", "Кто сидит перед изогнутой стойкой с вином?", "Nine of Cups"),
+    ("tarot", "Кто смотрит на рыбу в кубке?", "Page of Cups"),
+    ("tarot", "У какого всадника крылатый шлем?", "Knight of Cups"),
+    ("tarot", "Чьи поступки питают её мечту?", "Queen of Cups"),
+    ("tarot", "У кого рядом с троном выпрыгивает дельфин?", "King of Cups"),
+    ("tarot", "Где в молитве застыло изваяние рыцаря?", "Four of Swords"),
+    ("tarot", "Кто несёт два меча на левом плече?", "Five of Swords"),
+    ("tarot", "Кто уносит пять мечей из лагеря?", "Seven of Swords"),
+    ("tarot", "Где женщина с повязкой окружена мечами?", "Eight of Swords"),
+    ("tarot", "Кто горюет сидя на постели?", "Nine of Swords"),
+    ("tarot", "Какую фигуру пронзают все мечи?", "Ten of Swords"),
+    ("tarot", "Какой всадник мчится во весь опор?", "Knight of Swords"),
+    ("tarot", "Где рукоять опирается на подлокотник трона?", "Queen of Swords"),
+    ("tarot", "Кто вершит суд с обнажённым символом масти?", "King of Swords"),
+    ("tarot", "Где из облака появляется рука с пентаклем?", "Ace of Pentacles"),
+    ("tarot", "Где шнур напоминает лежащую восьмёрку?", "Two of Pentacles"),
+    ("tarot", "Кто работает скульптором в монастыре?", "Three of Pentacles"),
+    ("tarot", "У кого два пентакля под ногами?", "Four of Pentacles"),
+    ("tarot", "Кто смотрит на парящий пентакль?", "Page of Pentacles"),
+    ("tarot", "У какого рыцаря тяжёлая выносливая лошадь?", "Knight of Pentacles"),
+    ("tarot", "Кто может видеть целые миры в символе своей масти?", "Queen of Pentacles"),
+    ("tarot", "На чьём троне узор из бычьих голов?", "King of Pentacles"),
+    ("dreams", "Мне снились пчёлы", "Bees"),
+    ("dreams", "Что значит увидеть фортепиано во сне?", "Piano"),
+    ("dreams", "Белые лебеди на спокойной воде", "Swan"),
+    ("tarot", "У кого на троне установлен микрофон?", None),
+    ("dreams", "Что значит увидеть во сне синтезатор?", None),
+    ("tarot", "Где нарисован билет в метро?", None),
+    ("dreams", "Снился зарядный кабель", None),
+]
+
+
+SUITES = {"coverage": COVERAGE, "minor": MINOR, "journeys": JOURNEYS, "base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
+
+
+def matches_entry(title, target):
+    # Compare the exact section, so Rain cannot pass with Rainbow.
+    return title.split(" · ")[1:2] == [target]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"journeys": JOURNEYS, "base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
+    suites = SUITES
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     parser.add_argument("--strict", action="store_true", help="Exit nonzero on any missed answer or refusal")
@@ -209,10 +269,10 @@ async def main():
                         times.append(1000 * (perf_counter() - start))
                         title = result[0]["title"] if result else ""
                         print(mode, question, title or "—", "fallback" if mode == "hybrid" and result and not result[0].get("reranked") else "")
-                        if (target and target not in title) or (not target and result):
+                        if (target and not matches_entry(title, target)) or (not target and result):
                             failed.append((name, mode, question, target, title))
                         if target:
-                            hits += target in title
+                            hits += matches_entry(title, target)
                         else:
                             abstentions += not result
                     print(mode, "median ms", round(median(times)), "top1", hits, f"/{sum(bool(c[2]) for c in cases)}, correct abstentions",

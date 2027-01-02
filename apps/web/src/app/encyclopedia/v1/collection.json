@@ -9,6 +9,15 @@
     "translation": "Бабочка среди цветов и зелёной травы сулит достаток и добрые свершения."
   },
   {
+    "id": "chicago-77",
+    "school": "chicago",
+    "label": "Бык",
+    "entry": "King of Pentacles · Король Пентаклей · PENTACLES. KING.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The face of this figure is dark, suggesting courage, and the bull's head should be noted as a recurrent symbol on the throne.",
+    "translation": "Смуглое лицо этой фигуры выражает отвагу. Обратите внимание на повторяющийся узор из бычьих голов на троне."
+  },
+  {
     "id": "chicago-27",
     "school": "chicago",
     "label": "Венок",
@@ -27,6 +36,15 @@
     "translation": "Наступление весны во сне — знак удачных начинаний и весёлых спутников."
   },
   {
+    "id": "chicago-32",
+    "school": "chicago",
+    "label": "Вестник",
+    "entry": "Page of Wands · Паж Жезлов · WANDS. PAGE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "In a scene similar to the former, a young man stands in the act of proclamation. He is unknown but faithful, and his tidings are strange.",
+    "translation": "На фоне, похожем на предыдущую сцену, молодой человек стоит и провозглашает весть. Он незнакомец, но верен своему делу, а вести его странны."
+  },
+  {
     "id": "chicago-69",
     "school": "chicago",
     "label": "Весы",
@@ -34,6 +52,33 @@
     "source": "https://www.gutenberg.org/ebooks/43548",
     "original": "A person in the guise of a merchant weighs money in a pair of scales and distributes it to the needy and distressed.",
     "translation": "Человек в облике купца взвешивает деньги на весах и раздаёт их нуждающимся и бедствующим."
+  },
+  {
+    "id": "chicago-42",
+    "school": "chicago",
+    "label": "Видения",
+    "entry": "Seven of Cups · Семёрка Кубков · CUPS. SEVEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Strange chalices of vision, but the images are more especially those of the fantastic spirit.",
+    "translation": "Странные чаши видений. Их образы порождены прежде всего игрой воображения."
+  },
+  {
+    "id": "chicago-48",
+    "school": "chicago",
+    "label": "Видения",
+    "entry": "Queen of Cups · Королева Кубков · CUPS. QUEEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Beautiful, fair, dreamy--as one who sees visions in a cup. This is, however, only one of her aspects; she sees, but she also acts, and her activity feeds her dream.",
+    "translation": "Прекрасная, светловолосая, задумчивая, словно видит в чаше образы. Но это лишь одна её сторона. Она и видит, и действует, а поступки питают её мечту."
+  },
+  {
+    "id": "chicago-74",
+    "school": "chicago",
+    "label": "Внимание",
+    "entry": "Page of Pentacles · Паж Пентаклей · PENTACLES. PAGE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A youthful figure, looking intently at the pentacle which hovers over his raised hands. He moves slowly, insensible of that which is about him.",
+    "translation": "Юноша сосредоточенно смотрит на пентакль, парящий над его поднятыми руками. Он медленно идёт, не замечая ничего вокруг."
   },
   {
     "id": "miller-ocean",
@@ -81,6 +126,15 @@
     "translation": "Высокий мужчина смотрит с крыши за зубчатой стеной на море и берег. В правой руке он держит глобус. Жезл в левой руке опирается на стену, другой закреплён в кольце."
   },
   {
+    "id": "chicago-36",
+    "school": "chicago",
+    "label": "Голубь",
+    "entry": "Ace of Cups · Туз Кубков · CUPS. ACE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The waters are beneath, and thereon are water-lilies; the hand issues from the cloud, holding in its palm the cup, from which four streams are pouring; a dove, bearing in its bill a cross-marked Host, descends to place the Wafer in the Cup; the dew of water is falling on all sides.",
+    "translation": "Внизу вода с кувшинками. Из облака появляется рука с кубком на ладони. Из кубка льются четыре потока. Голубь опускается, чтобы положить в чашу облатку с крестом, которую держит в клюве. Вокруг падают капли росы."
+  },
+  {
     "id": "chicago-28",
     "school": "chicago",
     "label": "Гора",
@@ -88,6 +142,15 @@
     "source": "https://www.gutenberg.org/ebooks/43548",
     "original": "A young man on a craggy eminence brandishing a staff; six other staves are raised towards him from below.",
     "translation": "Юноша на скалистой высоте размахивает посохом. Снизу к нему подняты ещё шесть посохов."
+  },
+  {
+    "id": "chicago-49",
+    "school": "chicago",
+    "label": "Дельфин",
+    "entry": "King of Cups · Король Кубков · CUPS. KING.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He holds a short scepter in his left hand and a great cup in his right; his throne is set upon the sea; on one side a ship is riding and on the other a dolphin is leaping.",
+    "translation": "В левой руке короткий скипетр, в правой большой кубок. Трон стоит посреди моря. С одной стороны на волнах качается корабль, с другой выпрыгивает дельфин."
   },
   {
     "id": "chicago-39",
@@ -243,6 +306,24 @@
     "translation": "Спокойный величавый человек стоит спиной к нам и с края утёса смотрит на корабли, идущие по морю."
   },
   {
+    "id": "chicago-67",
+    "school": "chicago",
+    "label": "Корона",
+    "entry": "Four of Pentacles · Четвёрка Пентаклей · PENTACLES. FOUR.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A crowned figure, having a pentacle over his crown, clasps another with hands and arms; two pentacles are under his feet. He holds to that which he has.",
+    "translation": "Над короной фигуры виден пентакль, другой она прижимает к себе обеими руками. Ещё два находятся у неё под ногами. Она держится за то, чем владеет."
+  },
+  {
+    "id": "chicago-47",
+    "school": "chicago",
+    "label": "Крылатый шлем",
+    "entry": "Knight of Cups · Рыцарь Кубков · CUPS. KNIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Graceful, but not warlike; riding quietly, wearing a winged helmet, referring to those higher graces of the imagination which sometimes characterize this card.",
+    "translation": "Изящный и мирный всадник едет спокойным шагом. Его крылатый шлем напоминает о возвышенной силе воображения, которую порой связывают с этой картой."
+  },
+  {
     "id": "waite-cu08",
     "school": "waite",
     "label": "Кубки",
@@ -250,6 +331,24 @@
     "source": "https://sacred-texts.com/tarot/pkt/pktcu08.htm",
     "original": "A man of dejected aspect is deserting the cups of his felicity, enterprise, undertaking or previous concern.",
     "translation": "Понурый человек оставляет кубки своего счастья, предприятия, начинания или прежней заботы."
+  },
+  {
+    "id": "chicago-56",
+    "school": "chicago",
+    "label": "Лагерь",
+    "entry": "Seven of Swords · Семёрка Мечей · SWORDS. SEVEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A man in the act of carrying away five swords rapidly; the two others of the card remain stuck in the ground. A camp, is close at hand.",
+    "translation": "Человек поспешно уносит пять мечей. Ещё два остаются воткнутыми в землю. Поблизости виден лагерь."
+  },
+  {
+    "id": "miller-swan",
+    "school": "miller",
+    "label": "Лебедь",
+    "entry": "Swan",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of seeing white swans floating upon placid waters, foretells prosperous outlooks and delightful experiences.",
+    "translation": "Белые лебеди, плывущие по спокойной воде, предвещают благоприятные перспективы и приятные впечатления."
   },
   {
     "id": "miller-lion",
@@ -288,6 +387,15 @@
     "translation": "Подниматься во сне по лестнице предвещает удачу и большое счастье."
   },
   {
+    "id": "chicago-34",
+    "school": "chicago",
+    "label": "Листва",
+    "entry": "Queen of Wands · Королева Жезлов · WANDS. QUEEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The Wands throughout this suit are always in leaf, as it is a suit of life and animation. Emotionally and otherwise, the Queen's personality corresponds to that of the King, but is more magnetic.",
+    "translation": "На жезлах этой масти всегда есть листья, ведь это масть жизни и движения. По характеру и чувствам королева похожа на короля, но обладает большей притягательностью."
+  },
+  {
     "id": "miller-boat",
     "school": "miller",
     "label": "Лодка",
@@ -295,6 +403,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "If with a gay party you board a boat without an accident, many favors will be showered upon you.",
     "translation": "Если вы без происшествий садитесь в лодку в весёлой компании, вас ждёт множество знаков расположения."
+  },
+  {
+    "id": "chicago-75",
+    "school": "chicago",
+    "label": "Лошадь",
+    "entry": "Knight of Pentacles · Рыцарь Пентаклей · PENTACLES. KNIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He rides a slow, enduring, heavy horse, to which his own aspect corresponds. He exhibits his symbol, but does not look therein.",
+    "translation": "Он едет на медленной, выносливой, тяжёлой лошади и сам похож на неё своим обликом. Он показывает свой символ, но не смотрит в него."
   },
   {
     "id": "miller-horse",
@@ -313,6 +430,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream of seeing the moon with the aspect of the heavens remaining normal, prognosticates success in love and business affairs.",
     "translation": "Видеть во сне луну на обычном небосводе предвещает успех в любви и делах."
+  },
+  {
+    "id": "chicago-66",
+    "school": "chicago",
+    "label": "Мастерство",
+    "entry": "Three of Pentacles · Тройка Пентаклей · PENTACLES. THREE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A sculptor at his work in a monastery.",
+    "translation": "Скульптор за работой в монастыре."
   },
   {
     "id": "miller-lighthouse",
@@ -349,6 +475,24 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream that you wear a sword, indicates that you will fill some public position with honor.",
     "translation": "Если во сне вы носите меч, то с честью займёте общественную должность."
+  },
+  {
+    "id": "chicago-59",
+    "school": "chicago",
+    "label": "Мечи",
+    "entry": "Ten of Swords · Десятка Мечей · SWORDS. TEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A prostrate figure, pierced by all the swords belonging to the card.",
+    "translation": "Лежащую ничком фигуру пронзают все мечи этой карты."
+  },
+  {
+    "id": "chicago-53",
+    "school": "chicago",
+    "label": "Молитва",
+    "entry": "Four of Swords · Четвёрка Мечей · SWORDS. FOUR.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The effigy of a knight in the attitude of prayer, at full length upon his tomb.",
+    "translation": "На гробнице лежит изваяние рыцаря в полный рост. Его руки сложены в молитве."
   },
   {
     "id": "miller-sailor",
@@ -405,6 +549,15 @@
     "translation": "Рука из облака сжимает крепкий жезл или дубинку."
   },
   {
+    "id": "chicago-64",
+    "school": "chicago",
+    "label": "Облако",
+    "entry": "Ace of Pentacles · Туз Пентаклей · PENTACLES. ACE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A hand--issuing, as usual, from a cloud--holds up a pentacle.",
+    "translation": "Рука, как обычно появляющаяся из облака, поднимает пентакль."
+  },
+  {
     "id": "miller-clouds",
     "school": "miller",
     "label": "Облако",
@@ -450,6 +603,33 @@
     "translation": "Оказаться во сне на острове посреди прозрачного потока означает приятные путешествия и удачные начинания."
   },
   {
+    "id": "chicago-54",
+    "school": "chicago",
+    "label": "Отступление",
+    "entry": "Five of Swords · Пятёрка Мечей · SWORDS. FIVE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A disdainful man looks after two retreating and dejected figures. Their swords lie upon the ground. He carries two others on his left shoulder, and a third sword is in his right hand, point to earth.",
+    "translation": "Человек с презрением смотрит вслед двум понурым уходящим фигурам. Их мечи лежат на земле. Два других он несёт на левом плече, а третий держит в правой руке остриём вниз."
+  },
+  {
+    "id": "chicago-44",
+    "school": "chicago",
+    "label": "Пир",
+    "entry": "Nine of Cups · Девятка Кубков · CUPS. NINE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A goodly personage has feasted to his heart's content, and abundant refreshment of wine is on the arched counter behind him, seeming to indicate that the future is also assured.",
+    "translation": "Статный человек поел досыта. Позади него на изогнутой стойке вдоволь вина, словно и на будущее он обеспечен."
+  },
+  {
+    "id": "chicago-57",
+    "school": "chicago",
+    "label": "Повязка",
+    "entry": "Eight of Swords · Восьмёрка Мечей · SWORDS. EIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A woman, bound and hoodwinked, with the swords of the card about her. Yet it is rather a card of temporary durance than of irretrievable bondage.",
+    "translation": "Женщина со связанными руками и повязкой на глазах окружена мечами. Автор видит здесь временное ограничение свободы, которое можно преодолеть."
+  },
+  {
     "id": "waite-sw02",
     "school": "waite",
     "label": "Повязка",
@@ -457,6 +637,24 @@
     "source": "https://sacred-texts.com/tarot/pkt/pktsw02.htm",
     "original": "A hoodwinked female figure balances two swords upon her shoulders.",
     "translation": "Женщина с завязанными глазами удерживает в равновесии два меча на плечах."
+  },
+  {
+    "id": "chicago-61",
+    "school": "chicago",
+    "label": "Погоня",
+    "entry": "Knight of Swords · Рыцарь Мечей · SWORDS. KNIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He is riding in full course, as if scattering his enemies. In the design he is really a proto-typical hero of romantic chivalry.",
+    "translation": "Всадник мчится во весь опор, словно разгоняет врагов. В этом изображении он предстаёт идеальным героем рыцарского романа."
+  },
+  {
+    "id": "chicago-62",
+    "school": "chicago",
+    "label": "Поднятый меч",
+    "entry": "Queen of Swords · Королева Мечей · SWORDS. QUEEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Her right hand raises the weapon vertically and the hilt rests on an arm of her royal chair; the left hand is extended, the arm raised; her countenance is severe but chastened; it suggests familiarity with sorrow.",
+    "translation": "Правая рука держит оружие вертикально, рукоять опирается на подлокотник трона. Левая рука поднята и протянута вперёд. Лицо строгое, но смягчённое пережитым горем."
   },
   {
     "id": "miller-train",
@@ -468,6 +666,15 @@
     "translation": "Если во сне вы видите движущийся поезд, вскоре появится повод отправиться в путь."
   },
   {
+    "id": "chicago-29",
+    "school": "chicago",
+    "label": "Полёт",
+    "entry": "Eight of Wands · Восьмёрка Жезлов · WANDS. EIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The card represents motion through the immovable--a flight of wands through an open country; but they draw to the term of their course.",
+    "translation": "Карта передаёт движение среди неподвижного пейзажа. Жезлы летят над открытой местностью и уже близки к концу своего пути."
+  },
+  {
     "id": "miller-birds",
     "school": "miller",
     "label": "Птица",
@@ -475,6 +682,24 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "It is a favorable dream to see birds of beautiful plumage.",
     "translation": "Увидеть птиц с красивым оперением считается благоприятным сном."
+  },
+  {
+    "id": "chicago-33",
+    "school": "chicago",
+    "label": "Путешествие",
+    "entry": "Knight of Wands · Рыцарь Жезлов · WANDS. KNIGHT.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He is shown as if upon a journey, armed with a short wand, and although mailed is not on a warlike errand. He is passing mounds or pyramids.",
+    "translation": "Рыцарь словно в пути. Он вооружён коротким жезлом и облачён в доспехи, хотя цель его поездки мирная. Он проезжает мимо холмов или пирамид."
+  },
+  {
+    "id": "miller-bees",
+    "school": "miller",
+    "label": "Пчёлы",
+    "entry": "Bees",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "Bees signify pleasant and profitable engagements.",
+    "translation": "Пчёлы символизируют приятные и прибыльные занятия."
   },
   {
     "id": "miller-rainbow",
@@ -522,6 +747,15 @@
     "translation": "Цветущие душистые розы во сне предвещают близкое радостное событие и верную любовь избранника или избранницы."
   },
   {
+    "id": "chicago-46",
+    "school": "chicago",
+    "label": "Рыба",
+    "entry": "Page of Cups · Паж Кубков · CUPS. PAGE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A fair, pleasing, somewhat effeminate page, of studious and intent aspect, contemplates a fish rising from a cup to look at him.",
+    "translation": "Светловолосый приятный паж с несколько женственными чертами внимательно разглядывает рыбу, которая высунулась из кубка, чтобы посмотреть на него."
+  },
+  {
     "id": "chicago-38",
     "school": "chicago",
     "label": "Сад",
@@ -567,6 +801,15 @@
     "translation": "Ясное и ровное пламя свечей означает постоянство окружающих и прочное благополучие."
   },
   {
+    "id": "chicago-58",
+    "school": "chicago",
+    "label": "Скорбь",
+    "entry": "Nine of Swords · Девятка Мечей · SWORDS. NINE.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "One seated on her couch in lamentation, with the swords over her. She is as one who knows no sorrow which is like unto hers.",
+    "translation": "Женщина сидит на постели и горюет. Над ней мечи. Ей кажется, что ничья печаль не сравнится с её собственной."
+  },
+  {
     "id": "miller-elephant",
     "school": "miller",
     "label": "Слон",
@@ -574,6 +817,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream of riding an elephant, denotes that you will possess wealth of the most solid character, and honors which you will wear with dignity.",
     "translation": "Ехать во сне верхом на слоне означает, что вы обретёте прочное благосостояние и будете с достоинством принимать почести."
+  },
+  {
+    "id": "chicago-76",
+    "school": "chicago",
+    "label": "Созерцание",
+    "entry": "Queen of Pentacles · Королева Пентаклей · PENTACLES. QUEEN.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The face suggests that of a dark woman, whose qualities might be summed up in the idea of greatness of soul; she has also the serious cast of intelligence; she contemplates her symbol and may see worlds therein.",
+    "translation": "Лицо смуглой женщины выражает душевное величие и серьёзный ум. Она созерцает символ своей масти и, быть может, видит в нём целые миры."
   },
   {
     "id": "miller-sun",
@@ -594,6 +846,24 @@
     "translation": "Группа юношей размахивает жезлами, словно в игре или в схватке."
   },
   {
+    "id": "chicago-63",
+    "school": "chicago",
+    "label": "Суд",
+    "entry": "King of Swords · Король Мечей · SWORDS. KING.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He sits in judgment, holding the unsheathed sign of his suit.",
+    "translation": "Он вершит суд, держа в руке обнажённый символ своей масти."
+  },
+  {
+    "id": "chicago-65",
+    "school": "chicago",
+    "label": "Танец",
+    "entry": "Two of Pentacles · Двойка Пентаклей · PENTACLES. TWO.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A young man, in the act of dancing, has a pentacle in either hand, and they are joined by that endless cord which is like the number 8 reversed.",
+    "translation": "Танцующий юноша держит по пентаклю в каждой руке. Их соединяет бесконечный шнур, напоминающий лежащую на боку восьмёрку."
+  },
+  {
     "id": "miller-fountain",
     "school": "miller",
     "label": "Фонтан",
@@ -601,6 +871,24 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream that you see a clear fountain sparkling in the sunlight, denotes vast possessions, ecstatic delights and many pleasant journeys.",
     "translation": "Видеть во сне прозрачный фонтан, сверкающий на солнце, означает богатство, восторг и много приятных путешествий."
+  },
+  {
+    "id": "miller-piano",
+    "school": "miller",
+    "label": "Фортепиано",
+    "entry": "Piano",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of seeing a piano, denotes some joyful occasion.",
+    "translation": "Увидеть во сне фортепиано означает, что появится повод для радости."
+  },
+  {
+    "id": "chicago-35",
+    "school": "chicago",
+    "label": "Цветущий жезл",
+    "entry": "King of Wands · Король Жезлов · WANDS. KING.",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The physical and emotional nature to which this card is attributed is dark, ardent, lithe, animated, impassioned, noble. The King uplifts a flowering wand, and wears, like his three correspondences in the remaining suits, what is called a cap of maintenance beneath his crown.",
+    "translation": "Этой карте приписывается смуглая, пылкая, гибкая, живая, страстная и благородная натура. Король поднимает цветущий жезл. Под короной, как у трёх других королей, у него церемониальная шапка."
   },
   {
     "id": "miller-anchor",

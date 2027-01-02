@@ -8,6 +8,17 @@ import Link from 'next/link';
 import { api } from '../../services/api';
 import { ClarifyButton } from '../ClarifyButton';
 import styles from './TarotRitual.module.css';
+import sources from '../../app/encyclopedia/v1/cards.json';
+
+function CardSource({id}: {id:number}) {
+  const article = (sources as Record<number, string>)[id];
+  return article ? (
+    <a className={styles.cardSource} href={'/encyclopedia/v1/' + article}
+       target="_blank" rel="noopener noreferrer">
+      Описание карты в книге · оригинал и перевод
+    </a>
+  ) : null;
+}
 
 type Card = {
   id: number;
@@ -481,6 +492,7 @@ export default function TarotRitual() {
                       </small>
                     </h2>
                     <p>{reading.cards[activeCard].interpretation}</p>
+                    <CardSource id={reading.cards[activeCard].id} />
                     <p className={styles.prompt}>
                       {questions[reading.cards[activeCard].position] || 'Что в этом образе связано с вашим вопросом?'}
                     </p>
@@ -811,6 +823,7 @@ export default function TarotRitual() {
                             {c.symbol} {c.name}
                           </summary>
                           {c.image&&<img loading="lazy" src={c.image} width="140" alt={c.name}/>}
+                          <CardSource id={c.id} />
                           <h4>Прямое положение</h4>
                           <p>{c.upright}</p>
                           {c.practice && <p className={styles.lens}>{catalog.frames?.[slot]?.replace('{action}', c.practice)}</p>}

@@ -22,6 +22,23 @@ def entries():
                    original=row["original"], translation=row["translation"])
 
 
+def card_links(rows):
+    cards = json.loads((DATA / "tarot_rituals.json").read_text())["cards"]
+    minor = {c["name"]: c["id"] for c in cards if c["id"] >= 22}
+    links = {}
+    for row in rows:
+        if row["school"] not in {"chicago", "waite"}:
+            continue
+        name = row["entry"].split(" · ")[1]
+        card = minor[name]
+        if card in links or (row["school"] == "chicago" and row["id"] != f"chicago-{card}"):
+            raise ValueError(f"Ambiguous source for {name}")
+        links[card] = row["id"]
+    if set(links) != set(range(22, 78)):
+        raise ValueError("Missing minor arcana sources")
+    return links
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -34,11 +51,16 @@ def main():
         if any(known.get(old["id"]) != old for old in json.loads(TARGET.read_text())):
             raise ValueError("Preserve published entries and issue a new version")
     result = json.dumps(rows, indent=2, ensure_ascii=False) + "\n"
+    mapping = TARGET.with_name("cards.json")
+    links = json.dumps(card_links(rows), sort_keys=True, indent=2) + "\n"
     if args.check:
+        if mapping.read_text() != links:
+            raise SystemExit("Regenerate the card links with python -m scripts.public_library")
         if TARGET.read_text() != result:
             raise SystemExit("Run python -m scripts.public_library")
     else:
         TARGET.write_text(result)
+        mapping.write_text(links)
     print(len(rows), "entries")
 
 

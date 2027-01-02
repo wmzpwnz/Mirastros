@@ -1,5 +1,6 @@
 import {notFound} from 'next/navigation'
 import Link from 'next/link'
+import cards from '../cards.json'
 import rows from '../collection.json'
 import {editions} from '../editions'
 import css from '../book.module.css'
@@ -16,16 +17,31 @@ export default async function Article({params}:Props) {
   const row=rows.find(r=>r.id===id)
   if(!row) notFound()
   const edition=editions[row.school]
+  const card = Object.entries(cards).find(([,slug])=>slug===id)?.[0]
+  const [,name] = row.entry.split(' · ')
   const related=rows.filter(r=>r.id!==id && r.label===row.label)
   return <main className={css.book}>
     <Link href="/encyclopedia/v1">‹ Все образы</Link>
-    <header><small>{edition.kind} · Редакция I</small><h1>{row.label}</h1>{row.entry}</header>
+    <header className={card ? css.plate : undefined}>
+      {card && <a href={`/cards/smith1918/${card}.jpg`} target="_blank" rel="noopener noreferrer"
+        aria-label={`Рассмотреть карту «${name}» в полном размере`}>
+        <img src={`/cards/smith1918/${card}.jpg`} alt={name} width="124" />
+      </a>}
+      <div>
+        <small>{edition.kind} · Редакция I</small>
+        <h1>{card ? name : row.label}</h1>
+        {card ? <><p>Образ · {row.label}</p>
+          <a className={css.credit} href="https://www.gutenberg.org/ebooks/43548" rel="noreferrer">
+            Иллюстрация Памелы Колман Смит · 1918
+          </a></> : row.entry}
+      </div>
+    </header>
     <article>
       <small>Перевод Mirastros · редакция 1</small>
       <blockquote>{row.translation}</blockquote>
       <small>Оригинал</small><p lang="en">{row.original}</p>
       <h2>{edition.author}</h2><p>{edition.title}</p>
-      <a href={row.source} rel="noreferrer">Открыть источник ↗</a>
+      <a href={row.source} rel="noreferrer">Открыть источник</a>
       <p>{row.school==='miller' ? 'Это историческая трактовка автора. Она не устанавливает фактов о вашем будущем или здоровье.' : 'Здесь приведено описание изображения. Его смысл в раскладе зависит от вопроса и позиции карты.'}</p>
       <small>Как сослаться</small>
       <p>Mirastros. «{row.label}». {row.entry}. Энциклопедия образов, ред. 1. <Link href={'/encyclopedia/v1/'+row.id}>Постоянная ссылка</Link></p>

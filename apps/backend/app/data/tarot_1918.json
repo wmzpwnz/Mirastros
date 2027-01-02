@@ -110,5 +110,208 @@
     "motif": "Растение",
     "original": "A young man, leaning on his staff, looks intently at seven pentacles attached to a clump of greenery on his right; one would say that these were his treasures and that his heart was there.",
     "translation": "Юноша опирается на посох и пристально смотрит на семь пентаклей среди зелени справа. Кажется, там его сокровища и там же его сердце."
+  },
+  {
+    "card": 29,
+    "heading": "WANDS. EIGHT.",
+    "motif": "Полёт",
+    "original": "The card represents motion through the immovable--a flight of wands through an open country; but they draw to the term of their course.",
+    "translation": "Карта передаёт движение среди неподвижного пейзажа. Жезлы летят над открытой местностью и уже близки к концу своего пути."
+  },
+  {
+    "card": 32,
+    "heading": "WANDS. PAGE.",
+    "motif": "Вестник",
+    "original": "In a scene similar to the former, a young man stands in the act of proclamation. He is unknown but faithful, and his tidings are strange.",
+    "translation": "На фоне, похожем на предыдущую сцену, молодой человек стоит и провозглашает весть. Он незнакомец, но верен своему делу, а вести его странны."
+  },
+  {
+    "card": 33,
+    "heading": "WANDS. KNIGHT.",
+    "motif": "Путешествие",
+    "original": "He is shown as if upon a journey, armed with a short wand, and although mailed is not on a warlike errand. He is passing mounds or pyramids.",
+    "translation": "Рыцарь словно в пути. Он вооружён коротким жезлом и облачён в доспехи, хотя цель его поездки мирная. Он проезжает мимо холмов или пирамид."
+  },
+  {
+    "card": 34,
+    "heading": "WANDS. QUEEN.",
+    "motif": "Листва",
+    "original": "The Wands throughout this suit are always in leaf, as it is a suit of life and animation. Emotionally and otherwise, the Queen's personality corresponds to that of the King, but is more magnetic.",
+    "translation": "На жезлах этой масти всегда есть листья, ведь это масть жизни и движения. По характеру и чувствам королева похожа на короля, но обладает большей притягательностью."
+  },
+  {
+    "card": 35,
+    "heading": "WANDS. KING.",
+    "motif": "Цветущий жезл",
+    "original": "The physical and emotional nature to which this card is attributed is dark, ardent, lithe, animated, impassioned, noble. The King uplifts a flowering wand, and wears, like his three correspondences in the remaining suits, what is called a cap of maintenance beneath his crown.",
+    "translation": "Этой карте приписывается смуглая, пылкая, гибкая, живая, страстная и благородная натура. Король поднимает цветущий жезл. Под короной, как у трёх других королей, у него церемониальная шапка."
+  },
+  {
+    "card": 36,
+    "heading": "CUPS. ACE.",
+    "motif": "Голубь",
+    "original": "The waters are beneath, and thereon are water-lilies; the hand issues from the cloud, holding in its palm the cup, from which four streams are pouring; a dove, bearing in its bill a cross-marked Host, descends to place the Wafer in the Cup; the dew of water is falling on all sides.",
+    "translation": "Внизу вода с кувшинками. Из облака появляется рука с кубком на ладони. Из кубка льются четыре потока. Голубь опускается, чтобы положить в чашу облатку с крестом, которую держит в клюве. Вокруг падают капли росы."
+  },
+  {
+    "card": 42,
+    "heading": "CUPS. SEVEN.",
+    "motif": "Видения",
+    "original": "Strange chalices of vision, but the images are more especially those of the fantastic spirit.",
+    "translation": "Странные чаши видений. Их образы порождены прежде всего игрой воображения."
+  },
+  {
+    "card": 44,
+    "heading": "CUPS. NINE.",
+    "motif": "Пир",
+    "original": "A goodly personage has feasted to his heart's content, and abundant refreshment of wine is on the arched counter behind him, seeming to indicate that the future is also assured.",
+    "translation": "Статный человек поел досыта. Позади него на изогнутой стойке вдоволь вина, словно и на будущее он обеспечен."
+  },
+  {
+    "card": 46,
+    "heading": "CUPS. PAGE.",
+    "motif": "Рыба",
+    "original": "A fair, pleasing, somewhat effeminate page, of studious and intent aspect, contemplates a fish rising from a cup to look at him.",
+    "translation": "Светловолосый приятный паж с несколько женственными чертами внимательно разглядывает рыбу, которая высунулась из кубка, чтобы посмотреть на него."
+  },
+  {
+    "card": 47,
+    "heading": "CUPS. KNIGHT.",
+    "motif": "Крылатый шлем",
+    "original": "Graceful, but not warlike; riding quietly, wearing a winged helmet, referring to those higher graces of the imagination which sometimes characterize this card.",
+    "translation": "Изящный и мирный всадник едет спокойным шагом. Его крылатый шлем напоминает о возвышенной силе воображения, которую порой связывают с этой картой."
+  },
+  {
+    "card": 48,
+    "heading": "CUPS. QUEEN.",
+    "motif": "Видения",
+    "original": "Beautiful, fair, dreamy--as one who sees visions in a cup. This is, however, only one of her aspects; she sees, but she also acts, and her activity feeds her dream.",
+    "translation": "Прекрасная, светловолосая, задумчивая, словно видит в чаше образы. Но это лишь одна её сторона. Она и видит, и действует, а поступки питают её мечту."
+  },
+  {
+    "card": 49,
+    "heading": "CUPS. KING.",
+    "motif": "Дельфин",
+    "original": "He holds a short scepter in his left hand and a great cup in his right; his throne is set upon the sea; on one side a ship is riding and on the other a dolphin is leaping.",
+    "translation": "В левой руке короткий скипетр, в правой большой кубок. Трон стоит посреди моря. С одной стороны на волнах качается корабль, с другой выпрыгивает дельфин."
+  },
+  {
+    "card": 53,
+    "heading": "SWORDS. FOUR.",
+    "motif": "Молитва",
+    "original": "The effigy of a knight in the attitude of prayer, at full length upon his tomb.",
+    "translation": "На гробнице лежит изваяние рыцаря в полный рост. Его руки сложены в молитве."
+  },
+  {
+    "card": 54,
+    "heading": "SWORDS. FIVE.",
+    "motif": "Отступление",
+    "original": "A disdainful man looks after two retreating and dejected figures. Their swords lie upon the ground. He carries two others on his left shoulder, and a third sword is in his right hand, point to earth.",
+    "translation": "Человек с презрением смотрит вслед двум понурым уходящим фигурам. Их мечи лежат на земле. Два других он несёт на левом плече, а третий держит в правой руке остриём вниз."
+  },
+  {
+    "card": 56,
+    "heading": "SWORDS. SEVEN.",
+    "motif": "Лагерь",
+    "original": "A man in the act of carrying away five swords rapidly; the two others of the card remain stuck in the ground. A camp, is close at hand.",
+    "translation": "Человек поспешно уносит пять мечей. Ещё два остаются воткнутыми в землю. Поблизости виден лагерь."
+  },
+  {
+    "card": 57,
+    "heading": "SWORDS. EIGHT.",
+    "motif": "Повязка",
+    "original": "A woman, bound and hoodwinked, with the swords of the card about her. Yet it is rather a card of temporary durance than of irretrievable bondage.",
+    "translation": "Женщина со связанными руками и повязкой на глазах окружена мечами. Автор видит здесь временное ограничение свободы, которое можно преодолеть."
+  },
+  {
+    "card": 58,
+    "heading": "SWORDS. NINE.",
+    "motif": "Скорбь",
+    "original": "One seated on her couch in lamentation, with the swords over her. She is as one who knows no sorrow which is like unto hers.",
+    "translation": "Женщина сидит на постели и горюет. Над ней мечи. Ей кажется, что ничья печаль не сравнится с её собственной."
+  },
+  {
+    "card": 59,
+    "heading": "SWORDS. TEN.",
+    "motif": "Мечи",
+    "original": "A prostrate figure, pierced by all the swords belonging to the card.",
+    "translation": "Лежащую ничком фигуру пронзают все мечи этой карты."
+  },
+  {
+    "card": 61,
+    "heading": "SWORDS. KNIGHT.",
+    "motif": "Погоня",
+    "original": "He is riding in full course, as if scattering his enemies. In the design he is really a proto-typical hero of romantic chivalry.",
+    "translation": "Всадник мчится во весь опор, словно разгоняет врагов. В этом изображении он предстаёт идеальным героем рыцарского романа."
+  },
+  {
+    "card": 62,
+    "heading": "SWORDS. QUEEN.",
+    "motif": "Поднятый меч",
+    "original": "Her right hand raises the weapon vertically and the hilt rests on an arm of her royal chair; the left hand is extended, the arm raised; her countenance is severe but chastened; it suggests familiarity with sorrow.",
+    "translation": "Правая рука держит оружие вертикально, рукоять опирается на подлокотник трона. Левая рука поднята и протянута вперёд. Лицо строгое, но смягчённое пережитым горем."
+  },
+  {
+    "card": 63,
+    "heading": "SWORDS. KING.",
+    "motif": "Суд",
+    "original": "He sits in judgment, holding the unsheathed sign of his suit.",
+    "translation": "Он вершит суд, держа в руке обнажённый символ своей масти."
+  },
+  {
+    "card": 64,
+    "heading": "PENTACLES. ACE.",
+    "motif": "Облако",
+    "original": "A hand--issuing, as usual, from a cloud--holds up a pentacle.",
+    "translation": "Рука, как обычно появляющаяся из облака, поднимает пентакль."
+  },
+  {
+    "card": 65,
+    "heading": "PENTACLES. TWO.",
+    "motif": "Танец",
+    "original": "A young man, in the act of dancing, has a pentacle in either hand, and they are joined by that endless cord which is like the number 8 reversed.",
+    "translation": "Танцующий юноша держит по пентаклю в каждой руке. Их соединяет бесконечный шнур, напоминающий лежащую на боку восьмёрку."
+  },
+  {
+    "card": 66,
+    "heading": "PENTACLES. THREE.",
+    "motif": "Мастерство",
+    "original": "A sculptor at his work in a monastery.",
+    "translation": "Скульптор за работой в монастыре."
+  },
+  {
+    "card": 67,
+    "heading": "PENTACLES. FOUR.",
+    "motif": "Корона",
+    "original": "A crowned figure, having a pentacle over his crown, clasps another with hands and arms; two pentacles are under his feet. He holds to that which he has.",
+    "translation": "Над короной фигуры виден пентакль, другой она прижимает к себе обеими руками. Ещё два находятся у неё под ногами. Она держится за то, чем владеет."
+  },
+  {
+    "card": 74,
+    "heading": "PENTACLES. PAGE.",
+    "motif": "Внимание",
+    "original": "A youthful figure, looking intently at the pentacle which hovers over his raised hands. He moves slowly, insensible of that which is about him.",
+    "translation": "Юноша сосредоточенно смотрит на пентакль, парящий над его поднятыми руками. Он медленно идёт, не замечая ничего вокруг."
+  },
+  {
+    "card": 75,
+    "heading": "PENTACLES. KNIGHT.",
+    "motif": "Лошадь",
+    "original": "He rides a slow, enduring, heavy horse, to which his own aspect corresponds. He exhibits his symbol, but does not look therein.",
+    "translation": "Он едет на медленной, выносливой, тяжёлой лошади и сам похож на неё своим обликом. Он показывает свой символ, но не смотрит в него."
+  },
+  {
+    "card": 76,
+    "heading": "PENTACLES. QUEEN.",
+    "motif": "Созерцание",
+    "original": "The face suggests that of a dark woman, whose qualities might be summed up in the idea of greatness of soul; she has also the serious cast of intelligence; she contemplates her symbol and may see worlds therein.",
+    "translation": "Лицо смуглой женщины выражает душевное величие и серьёзный ум. Она созерцает символ своей масти и, быть может, видит в нём целые миры."
+  },
+  {
+    "card": 77,
+    "heading": "PENTACLES. KING.",
+    "motif": "Бык",
+    "original": "The face of this figure is dark, suggesting courage, and the bull's head should be noted as a recurrent symbol on the throne.",
+    "translation": "Смуглое лицо этой фигуры выражает отвагу. Обратите внимание на повторяющийся узор из бычьих голов на троне."
   }
 ]

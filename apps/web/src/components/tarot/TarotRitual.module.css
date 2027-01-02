@@ -607,3 +607,13 @@
 .fullReading .pair small {color:#e5aabc}
 .fullReading .pair h3 {margin:6px 0;color:#ffe1bc;font:normal 21px/1.26 Georgia,serif}
 .fullReading .pair summary {cursor:pointer;min-height:44px;padding:10px 0;color:#e5bf88}
+
+.cardSource {
+  display: inline-block;
+  padding: 5px 0;
+  color: #f0ce99;
+  font: 12px/1.35 var(--font-inter), sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cardSource:focus-visible { outline: 2px solid currentColor; }

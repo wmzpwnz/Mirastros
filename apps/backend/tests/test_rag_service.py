@@ -151,7 +151,7 @@ def test_tarot_passages_require_matching_card_headings():
     from scripts.check_tarot_source import passages, check
     entries = list(passages())
     text = " ".join(row['heading'] + " " + row['original'] for row, _ in entries)
-    assert check(text) == len(entries) == 16
+    assert check(text) == len(entries) == 45
     with pytest.raises(ValueError):
         check(text.replace(entries[0][0]["heading"], "OTHER.", 1))
 
@@ -168,3 +168,13 @@ def test_short_dream_retry_needs_matching_image_and_strong_literal_evidence():
     assert rerank_candidates(Ranker(), "Мимо проехал поезд", [row])
     for change in (dict(category="tarot"), dict(lexical=.01), dict(text="Остров")):
         assert not rerank_candidates(Ranker(), "Мимо проехал поезд", [dict(row, **change)])
+
+
+def test_bare_dream_heading_wins_over_associations_but_preserves_qualifiers():
+    from app.services.rag import rerank_candidates
+    row = dict(text="Bees. Образ — Пчёлы. Текст.", category="dreams", lexical=.2, all_words=False)
+    other = dict(row, text="Birds. Образ — Птица. Текст.")
+    model = MagicMock()
+    model.run.side_effect = lambda pairs: [2 if pairs[0][1] == other["text"] else -10]
+    assert rerank_candidates(model, "Мне снились пчелы", [other, row]) == [dict(row, reranked=True)]
+    assert rerank_candidates(model, "Снились пчёлы и птица", [other, row])[0]["text"] == other["text"]

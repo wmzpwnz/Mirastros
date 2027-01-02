@@ -71,3 +71,36 @@ async def test_lenormand_offline_positions_and_stable_identity():
         for card in result.cards:
             assert card.position in result.interpretation and card.name in result.interpretation
             assert card.edition == "lenormand-ru-1"
+
+
+def test_minor_sources_cover_each_card_once_and_resolve_to_the_correct_entry():
+    from scripts.public_library import entries, card_links
+    rows = list(entries())
+    links = card_links(rows)
+    assert set(links) == set(range(22, 78))
+    assert len(set(links.values())) == 56
+    assert links[40] == 'waite-cu05'
+    assert links[49] == 'chicago-49'
+    with pytest.raises(ValueError):
+        card_links(rows + [next(r for r in rows if r["id"] == links[40])])
+
+
+def test_library_checks_exact_heading_and_new_images():
+    from scripts.check_search import matches_entry
+    from app.services.motifs import shared_images
+    assert matches_entry("Title · Rain", "Rain")
+    assert not matches_entry("Title · Rainbow", "Rain")
+    assert shared_images("Два лебедя у рояля", "Лебедь и пианино", None) == ["Лебедь", "Фортепиано"]
+    assert shared_images("Пчелы", "Наблюдаю за пчёлами", None) == ["Пчёлы"]
+    assert not shared_images("Увидел короля", "рояль", None)
+
+
+def test_every_public_entry_has_a_positive_search_case_and_no_repeated_questions():
+    from scripts.check_search import SUITES
+    from scripts.public_library import entries
+    cases = [row for suite in SUITES.values() for row in suite]
+    questions = {(category, q.strip().casefold()) for category, q, _ in cases}
+    assert len(questions) == len(cases)
+    titles = {("dreams" if row["school"] == "miller" else "tarot", row["entry"].split(" · ")[0])
+              for row in entries()}
+    assert {(category, expected) for category, _, expected in cases if expected} == titles
