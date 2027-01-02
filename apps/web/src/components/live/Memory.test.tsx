@@ -141,7 +141,7 @@ it('requests no private data and restricts sources to the active category and mo
   expect(request).not.toHaveBeenCalled();
   fireEvent.click(ui.getByText('Источники по образу'));
   await ui.findByText(/Верная цитата/);
-  expect(ui.getByRole('link').getAttribute('href')).toBe(
+  expect(ui.getByRole('link', {name:/Открыть источник/}).getAttribute('href')).toBe(
     'https://www.gutenberg.org/ebooks/926'
   );
   expect(request.mock.calls).toEqual([
@@ -191,4 +191,20 @@ it('matches new motifs across inflections without matching fragments', () => {
     [{ ...dream, dream_description: 'Лев, кольцо, меч, луна' }],
     [{ ...ritual, question: 'Слева полумесяц, мечта, крыльцо и лунатик' }]
   )).toEqual([]);
+});
+
+it('keeps encyclopedia links scoped and available when the quotation service fails', async () => {
+  const request = vi.mocked(api.request);
+  request.mockClear();
+  request.mockRejectedValueOnce(new Error('offline'));
+  const ui = render(<MotifSources topics={['Папоротник','Лев']} sections={['dreams']} />);
+  expect(ui.queryByRole('link')).toBeNull();
+  fireEvent.click(ui.getByText('Источники по образу'));
+  await ui.findByRole('alert');
+  expect(ui.getByText('Папоротник · Миллер').getAttribute('href')).toBe('/encyclopedia/v1/miller-ferns');
+  expect(ui.queryByText(/Сила/)).toBeNull();
+  expect(request.mock.calls).toEqual([['/documents/passages',{cache:'no-store'}]]);
+  fireEvent.click(ui.getByText('Скрыть источники'));
+  expect(ui.queryByRole('link')).toBeNull();
+  cleanup();
 });

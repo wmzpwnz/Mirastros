@@ -30,14 +30,25 @@ class Review(BaseModel):
     context_confirmed: StrictBool
 
 
-def export():
-    for key in sorted(shortlist()):
+def export(keys=None):
+    for key in sorted(shortlist() if keys is None else keys):
         row = _queue()[key]
         yield Review(locator=key, archive=ARCHIVE, source=row["url"], category=row["category"],
                      title=row["title"] + " · " + (row["topic"] or key), author=row["author"],
                      original=row["content"], edition=row["name"] + f" · {row['first']}–{row['last']}",
                      rights="", reviewer="", school="", translation="", translator="",
                      rights_confirmed=False, context_confirmed=False)
+
+
+def history_pilot():
+    """Unapproved notes for the editor. The original, including OCR, stays intact."""
+    path = Path(__file__).parents[1] / "app/data/history_pilot.json"
+    for locator, subtitle, draft in json.loads(path.read_text(encoding="utf-8")):
+        row, = export([locator])
+        school = {"runes": "Мейсхау · историческая эпиграфика",
+                  "iching": "Цянь · английский перевод Джеймса Легга, 1882"}[row.category]
+        yield Review.model_validate({**row.model_dump(), "school": school, "translation": draft,
+                                     "title": _queue()[locator]["title"] + " · " + subtitle})
 
 
 def prepare(records):
@@ -97,11 +108,12 @@ async def main():
     parser.add_argument("file", type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--export", action="store_true")
+    action.add_argument("--history-pilot", action="store_true")
     action.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    if args.export:
+    if args.export or args.history_pilot:
         with args.file.open("x", encoding="utf-8") as file:
-            for row in export():
+            for row in (history_pilot() if args.history_pilot else export()):
                 print(row.model_dump_json(), file=file)
         return
     with args.file.open(encoding="utf-8") as file:

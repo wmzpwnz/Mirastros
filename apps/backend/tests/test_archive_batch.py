@@ -44,3 +44,15 @@ def test_review_batch_requires_provenance_translation_credit_and_two_confirmatio
             prepare([row.model_copy(update=change)])
     with pytest.raises(ValueError):
         prepare([row, row])
+
+
+def test_historical_notes_are_not_released_as_divination():
+    from scripts.library_batch import history_pilot, prepare
+    rows = list(history_pilot())
+    assert len({r.locator for r in rows}) == 12
+    assert Counter(r.category for r in rows) == {"runes": 6, "iching": 6}
+    assert prepare(rows) == []
+    for r in rows:
+        assert not r.context_confirmed and not r.rights_confirmed
+        assert r.translation and not r.translator and r.school
+        assert verify_excerpt(r.locator, r.category, r.source, r.author, r.original)

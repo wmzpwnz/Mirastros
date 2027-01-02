@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../services/api';
 import { motifs, type Ritual } from './links';
+import index from '../../app/encyclopedia/v1/motifs.json';
 import css from './Memory.module.css';
 
 export type Passage = {
@@ -34,6 +35,15 @@ export function MotifSources({
     [error, fail] = useState(false);
   if (!topics.length || !sections.some((s) => s === 'dreams' || s === 'tarot'))
     return null;
+  const references = (rows || error) ? [...new Set(topics)].flatMap(topic =>
+    Object.prototype.hasOwnProperty.call(index, topic)
+      ? index[topic as keyof typeof index]
+          .filter(([category]) => sections.includes(category))
+          .map(([category, name, slug]) => ({
+            slug, title: category === 'dreams' ? topic + ' · Миллер' : topic + ' · ' + name
+          }))
+      : []
+  ) : [];
   const matches = rows?.filter(
     (r) => topics.includes(r.motif) && sections.includes(r.category)
   );
@@ -42,9 +52,10 @@ export function MotifSources({
       <button
         type="button"
         disabled={busy}
-        aria-expanded={!!rows}
+        aria-expanded={!!rows || error}
         onClick={async () => {
-          if (rows) {
+          if (rows || error) {
+            fail(false);
             set(undefined);
             return;
           }
@@ -65,14 +76,25 @@ export function MotifSources({
       >
         {busy
           ? 'Открываем библиотеку…'
-          : rows
+          : rows || error
           ? 'Скрыть источники'
           : 'Источники по образу'}
       </button>
-      {error && <p role="alert">Библиотека недоступна. Попробуйте ещё раз.</p>}
+      {references.length > 0 && (
+        <article>
+          <strong>Энциклопедия образов</strong>
+          <p>Совпадение по названию образа. Откройте статью, чтобы сравнить контекст.</p>
+          {references.map(({slug, title}) => (
+            <div key={slug}>
+              <a href={'/encyclopedia/v1/' + slug} target="_blank" rel="noopener noreferrer">{title}</a>
+            </div>
+          ))}
+        </article>
+      )}
+      {error && <p role="alert">Не удалось загрузить дополнительные цитаты.</p>}
       {matches &&
         (!matches.length ? (
-          <p>Для этих образов пока нет опубликованных цитат.</p>
+          !references.length && <p>Для этих образов пока нет опубликованных цитат.</p>
         ) : (
           <>
             <p>

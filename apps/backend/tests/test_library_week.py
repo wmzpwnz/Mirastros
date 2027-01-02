@@ -65,6 +65,12 @@ async def test_library_and_private_week(monkeypatch):
                                               provenance=dict(meta, rights="  "))
             await rag_service.ingest_document(db, "Book", "Дороги", "источник", category,
                                               pages=["", "Дороги"], provenance=meta)
+            await rag_service.ingest_document(db, "Проверка образа", "На карте нарисован телескоп",
+                                              "test", "tarot", provenance=dict(meta, school=category))
+            for noun, expected in (("телескоп", True), ("космодром", False)):
+                found = await rag_service.retrieve(db, f"На какой карте нарисован {noun}?",
+                                                   category="tarot", school=category, mode="lexical")
+                assert bool(found) == expected
             matches = await rag_service.retrieve(db, "дорога", category=category)
             assert len(matches) == 1 and "стр. PDF 2" in matches[0]["citation"]
             assert not await rag_service.retrieve(db, "вода", category=category)

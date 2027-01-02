@@ -224,7 +224,43 @@ MINOR = [
 ]
 
 
-SUITES = {"coverage": COVERAGE, "minor": MINOR, "journeys": JOURNEYS, "base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
+MAJOR = [
+    ('tarot', 'Кто остановился у края пропасти?', 'The Fool'),
+    ('tarot', 'У кого над головой шнур в форме горизонтальной восьмёрки?', 'The Magician'),
+    ('tarot', 'У чьих ног лунный серп?', 'The High Priestess'),
+    ('tarot', 'У кого диадема из двенадцати звёзд?', 'The Empress'),
+    ('tarot', 'Чей трон украшают бараньи головы?', 'The Emperor'),
+    ('tarot', 'Кто носит тройную корону?', 'The Hierophant'),
+    ('tarot', 'Где крылатая фигура под солнцем в зените?', 'The Lovers'),
+    ('tarot', 'Кого влекут два сфинкса?', 'The Chariot'),
+    ('tarot', 'Кто смыкает пасть льва?', 'Strength, Or Fortitude'),
+    ('tarot', 'На какой карте звезда сияет в фонаре?', 'The Hermit'),
+    ('tarot', 'Где Тифон принял облик змея?', 'Wheel of Fortune'),
+    ('tarot', 'Где говорится о воздаянии каждому по делам?', 'Justice'),
+    ('tarot', 'У кого нимб вокруг головы мученика?', 'The Hanged Man'),
+    ('tarot', 'У какого всадника на чёрном знамени роза?', 'Death'),
+    ('tarot', 'Кто переливает жизненные сущности из чаши в чашу?', 'Temperance'),
+    ('tarot', 'Где на алтаре стоит козёл с крыльями летучей мыши?', 'The Devil'),
+    ('tarot', 'Какой аркан связан с крушением Дома Жизни?', 'The Tower'),
+    ('tarot', 'Где большую звезду окружают семь маленьких?', 'The Star'),
+    ('tarot', 'Где тропа между башнями ведёт в неизвестность?', 'The Moon'),
+    ('tarot', 'На какой карте ребёнок едет на белой лошади?', 'The Sun'),
+    ('tarot', 'Кто трубит в трубу со знаменем?', 'The Last Judgment'),
+    ('tarot', 'Какой аркан означает завершение Космоса?', 'The World'),
+    ('dreams', 'Слышать во сне музыку аккордеона', 'Accordion'),
+    ('dreams', 'Приснился папоротник', 'Ferns'),
+    ('dreams', 'Во сне я оказался в библиотеке', 'Library'),
+    ('dreams', 'Изучать географическую карту', 'Map'),
+    ('dreams', 'Мне снились луга', 'Meadow'),
+    ('dreams', 'Что означает дубовая роща?', 'Oak'),
+    ('dreams', 'Мне приснился микроскоп', None),
+    ('dreams', 'Что означает увидеть скейтборд?', None),
+    ('tarot', 'Кто держит в руках смартфон?', None),
+    ('tarot', 'На какой карте изображена подводная обсерватория?', None),
+]
+
+
+SUITES = {"major": MAJOR, "coverage": COVERAGE, "minor": MINOR, "journeys": JOURNEYS, "base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
 
 
 def matches_entry(title, target):

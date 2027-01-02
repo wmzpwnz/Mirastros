@@ -1,5 +1,23 @@
 [
   {
+    "id": "miller-accordion",
+    "school": "miller",
+    "label": "Аккордеон",
+    "entry": "Accordion",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of hearing the music of an accordion, denotes that you will engage in amusement which will win you from sadness and retrospection.",
+    "translation": "Слышать во сне музыку аккордеона означает, что развлечение отвлечёт вас от печали и воспоминаний."
+  },
+  {
+    "id": "chicago-15",
+    "school": "chicago",
+    "label": "Алтарь",
+    "entry": "The Devil · Дьявол · FIFTEEN. THE DEVIL",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The Horned Goat of Mendes, with wings like those of a bat, is standing on an altar.",
+    "translation": "Рогатый козёл Мендеса с крыльями летучей мыши стоит на алтаре."
+  },
+  {
     "id": "miller-butterfly",
     "school": "miller",
     "label": "Бабочка",
@@ -7,6 +25,42 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To see a butterfly among flowers and green grasses, indicates prosperity and fair attainments.",
     "translation": "Бабочка среди цветов и зелёной травы сулит достаток и добрые свершения."
+  },
+  {
+    "id": "chicago-4",
+    "school": "chicago",
+    "label": "Бараньи головы",
+    "entry": "The Emperor · Император · FOUR. THE EMPEROR",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He is crowned monarch--commanding, stately, seated on a throne, the arms of which are fronted by rams' heads.",
+    "translation": "Коронованный монарх, властный и величественный, восседает на троне. Спереди его подлокотники украшены бараньими головами."
+  },
+  {
+    "id": "chicago-19",
+    "school": "chicago",
+    "label": "Белая лошадь",
+    "entry": "The Sun · Солнце · NINETEEN. THE SUN",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The naked child mounted on a white horse and displaying a red standard has been mentioned already as the better symbolism connected with this card.",
+    "translation": "Обнажённый ребёнок на белой лошади с красным знаменем уже упоминался как более удачный символ для этой карты."
+  },
+  {
+    "id": "chicago-1",
+    "school": "chicago",
+    "label": "Бесконечность",
+    "entry": "The Magician · Маг · ONE. THE MAGICIAN",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Above his head is the mysterious sign of the Holy Spirit, the sign of life, like an endless cord, forming the figure 8 in a horizontal position [Symbol: Infinity].",
+    "translation": "Над его головой таинственный знак Святого Духа, знак жизни. Он похож на бесконечный шнур, образующий горизонтальную восьмёрку."
+  },
+  {
+    "id": "miller-library",
+    "school": "miller",
+    "label": "Библиотека",
+    "entry": "Library",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream that you are in a library, denotes that you will grow discontented with your environments and associations and seek companionship in study and the exploration of ancient customs.",
+    "translation": "Если вам снится, что вы в библиотеке, вас перестанут устраивать привычная обстановка и круг общения. Вы станете искать единомышленников в учёбе и изучении древних обычаев."
   },
   {
     "id": "chicago-77",
@@ -126,6 +180,15 @@
     "translation": "Высокий мужчина смотрит с крыши за зубчатой стеной на море и берег. В правой руке он держит глобус. Жезл в левой руке опирается на стену, другой закреплён в кольце."
   },
   {
+    "id": "miller-map",
+    "school": "miller",
+    "label": "Географическая карта",
+    "entry": "Map",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of a map, or studying one, denotes a change will be contemplated in your business.",
+    "translation": "Видеть во сне географическую карту или изучать её означает, что вы задумаетесь о переменах в делах."
+  },
+  {
     "id": "chicago-36",
     "school": "chicago",
     "label": "Голубь",
@@ -169,6 +232,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream of trees in new foliage, foretells a happy consummation of hopes and desires.",
     "translation": "Деревья со свежей листвой во сне предвещают счастливое исполнение надежд и желаний."
+  },
+  {
+    "id": "chicago-3",
+    "school": "chicago",
+    "label": "Диадема",
+    "entry": "The Empress · Императрица · THREE. THE EMPRESS",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "Her diadem is of twelve stars, gathered in a cluster.",
+    "translation": "Её диадему образуют двенадцать звёзд, собранных вместе."
   },
   {
     "id": "chicago-52",
@@ -216,6 +288,24 @@
     "translation": "На четырёх больших жезлах на переднем плане висит длинная гирлянда. Две женские фигуры поднимают букеты. Рядом с ними мост через ров ведёт к старому господскому дому."
   },
   {
+    "id": "chicago-16",
+    "school": "chicago",
+    "label": "Дом учения",
+    "entry": "The Tower · Башня · SIXTEEN. THE TOWER",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "I agree rather with Grand Orient that it is the ruin of the House of Life, when evil has prevailed therein, and above all that it is the rending of a House of Doctrine.",
+    "translation": "Я скорее соглашусь с Гран Ориентом, что это крушение Дома Жизни, в котором взяло верх зло, и прежде всего разрыв Дома Учения."
+  },
+  {
+    "id": "chicago-18",
+    "school": "chicago",
+    "label": "Дорога",
+    "entry": "The Moon · Луна · EIGHTEEN. THE MOON",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The path between the towers is the issue into the unknown.",
+    "translation": "Тропа между башнями ведёт в неизвестность."
+  },
+  {
     "id": "miller-road",
     "school": "miller",
     "label": "Дорога",
@@ -223,6 +313,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "If the road is bordered with trees and flowers, there will be some pleasant and unexpected fortune for you.",
     "translation": "Если вдоль дороги растут деревья и цветы, вас ждёт приятная и неожиданная удача."
+  },
+  {
+    "id": "miller-oak",
+    "school": "miller",
+    "label": "Дуб",
+    "entry": "Oak",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of seeing a forest of oaks, signifies great prosperity in all conditions of life.",
+    "translation": "Увидеть во сне дубовую рощу означает большое благополучие во всех областях жизни."
   },
   {
     "id": "miller-pearls",
@@ -243,6 +342,15 @@
     "translation": "Если во сне вы находитесь в замке, у вас будет достаточно средств, чтобы устроить жизнь по своему желанию."
   },
   {
+    "id": "chicago-17",
+    "school": "chicago",
+    "label": "Звезда",
+    "entry": "The Star · Звезда · SEVENTEEN. THE STAR",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A great, radiant star of eight rays, surrounded by seven lesser stars--also of eight rays.",
+    "translation": "Большая сияющая восьмилучевая звезда окружена семью звёздами поменьше, у каждой из которых тоже восемь лучей."
+  },
+  {
     "id": "miller-stars",
     "school": "miller",
     "label": "Звезда",
@@ -250,6 +358,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream of looking upon clear, shining stars, foretells good health and prosperity.",
     "translation": "Смотреть во сне на ясные сияющие звёзды сулит здоровье и благополучие."
+  },
+  {
+    "id": "chicago-10",
+    "school": "chicago",
+    "label": "Змей",
+    "entry": "Wheel of Fortune · Колесо Фортуны · TEN. WHEEL OF FORTUNE",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "I have, however, presented Typhon in his serpent form.",
+    "translation": "Тифона же я изобразил в облике змея."
   },
   {
     "id": "miller-gold",
@@ -277,6 +394,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "Pleasant pursuits, honor and riches to dream of studying them.",
     "translation": "Изучение книг во сне сулит приятные занятия, почёт и достаток."
+  },
+  {
+    "id": "chicago-11",
+    "school": "chicago",
+    "label": "Колонны",
+    "entry": "Justice · Справедливость · ELEVEN. JUSTICE",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "It will be seen, however, that the figure is seated between pillars, like the High Priestess, and on this account it seems desirable to indicate that the moral principle which deals unto every man according to his works--while, of course, it is in strict analogy with higher things--differs in its essence from the spiritual justice which is involved in the idea of election.",
+    "translation": "Как и Верховная Жрица, эта фигура сидит между колоннами. Поэтому стоит подчеркнуть, что нравственный принцип воздаяния каждому по его делам, при всём сходстве с высшими началами, по существу отличается от духовной справедливости, заключённой в идее избранности."
   },
   {
     "id": "miller-ring",
@@ -315,6 +441,24 @@
     "translation": "Над короной фигуры виден пентакль, другой она прижимает к себе обеими руками. Ещё два находятся у неё под ногами. Она держится за то, чем владеет."
   },
   {
+    "id": "chicago-21",
+    "school": "chicago",
+    "label": "Космос",
+    "entry": "The World · Мир · TWENTY-ONE. THE WORLD",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "It represents also the perfection and end of the Cosmos, the secret which is within it, the rapture of the universe when it understands itself in God (Nature).",
+    "translation": "Карта также означает совершенство и завершение Космоса, заключённую в нём тайну и восторг Вселенной, когда она постигает себя в Боге (Природе)."
+  },
+  {
+    "id": "chicago-0",
+    "school": "chicago",
+    "label": "Край пропасти",
+    "entry": "The Fool · Шут · ZERO. THE FOOL",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "With light step, as if earth and its trammels had little power to restrain him, a young man in gorgeous vestments pauses at the brink of a precipice among the great heights of the world; he surveys the blue distance before him--its expanse of sky rather than the prospect below.",
+    "translation": "Лёгкой поступью, словно земные путы едва его сдерживают, юноша в роскошном наряде подходит к краю пропасти высоко в горах и останавливается. Его взгляд устремлён в синюю даль, к простору неба, а не вниз."
+  },
+  {
     "id": "chicago-47",
     "school": "chicago",
     "label": "Крылатый шлем",
@@ -349,6 +493,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To dream of seeing white swans floating upon placid waters, foretells prosperous outlooks and delightful experiences.",
     "translation": "Белые лебеди, плывущие по спокойной воде, предвещают благоприятные перспективы и приятные впечатления."
+  },
+  {
+    "id": "chicago-8",
+    "school": "chicago",
+    "label": "Лев",
+    "entry": "Strength, Or Fortitude · Сила · EIGHT. STRENGTH, OR FORTITUDE",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "A woman, over whose head there broods the same symbol of life which we have seen in the card of the Hierophant, is closing the jaws of a lion.",
+    "translation": "Женщина, над головой которой парит тот же символ жизни, что мы видели на карте Иерофанта, смыкает пасть льва."
   },
   {
     "id": "miller-lion",
@@ -421,6 +574,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "If you dream of seeing or riding a white horse, the indications are favorable for prosperity and pleasurable commingling with congenial friends and fair women.",
     "translation": "Видеть во сне белую лошадь или ехать на ней — благоприятный знак достатка и приятного общения с близкими по духу друзьями и красивыми женщинами."
+  },
+  {
+    "id": "miller-meadow",
+    "school": "miller",
+    "label": "Луг",
+    "entry": "Meadow",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To dream of meadows, predicts happy reunions under bright promises of future prosperity.",
+    "translation": "Луга во сне предвещают радостные встречи после разлуки и светлые надежды на будущее благополучие."
   },
   {
     "id": "miller-moon",
@@ -531,6 +693,15 @@
     "translation": "Слышать во сне гармоничную музыку — к удовольствию и процветанию."
   },
   {
+    "id": "chicago-12",
+    "school": "chicago",
+    "label": "Нимб",
+    "entry": "The Hanged Man · Повешенный · TWELVE. THE HANGED MAN",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "There is a nimbus about the head of the seeming martyr.",
+    "translation": "Вокруг головы того, кто кажется мучеником, виден нимб."
+  },
+  {
     "id": "chicago-31",
     "school": "chicago",
     "label": "Ноша",
@@ -612,6 +783,15 @@
     "translation": "Человек с презрением смотрит вслед двум понурым уходящим фигурам. Их мечи лежат на земле. Два других он несёт на левом плече, а третий держит в правой руке остриём вниз."
   },
   {
+    "id": "miller-ferns",
+    "school": "miller",
+    "label": "Папоротник",
+    "entry": "Ferns",
+    "source": "https://www.gutenberg.org/ebooks/926",
+    "original": "To see ferns in dreams, foretells that pleasant hours will break up gloomy forebodings.",
+    "translation": "Папоротники во сне предвещают приятные часы, которые развеют мрачные предчувствия."
+  },
+  {
     "id": "chicago-44",
     "school": "chicago",
     "label": "Пир",
@@ -664,6 +844,15 @@
     "source": "https://www.gutenberg.org/ebooks/926",
     "original": "To see a train of cars moving in your dreams, you will soon have cause to make a journey.",
     "translation": "Если во сне вы видите движущийся поезд, вскоре появится повод отправиться в путь."
+  },
+  {
+    "id": "chicago-2",
+    "school": "chicago",
+    "label": "Полумесяц",
+    "entry": "The High Priestess · Верховная Жрица · TWO. THE HIGH PRIESTESS",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "She has the lunar crescent at her feet, a horned diadem on her head, with a globe in the middle place, and a large solar cross on her breast.",
+    "translation": "У её ног лунный серп, на голове рогатая диадема с шаром посередине, на груди большой солнечный крест."
   },
   {
     "id": "chicago-29",
@@ -736,6 +925,15 @@
     "source": "https://www.gutenberg.org/ebooks/43548",
     "original": "An artist in stone at his work, which he exhibits in the form of trophies.",
     "translation": "Резчик по камню за работой выставляет свои изделия как трофеи."
+  },
+  {
+    "id": "chicago-13",
+    "school": "chicago",
+    "label": "Роза",
+    "entry": "Death · Смерть · THIRTEEN. DEATH",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The mysterious horseman moves slowly, bearing a black banner emblazoned with the Mystic Rose, which signifies life.",
+    "translation": "Таинственный всадник медленно движется с чёрным знаменем. На нём изображена Мистическая Роза, означающая жизнь."
   },
   {
     "id": "miller-roses",
@@ -837,6 +1035,15 @@
     "translation": "Ясный, сияющий восход солнца во сне предвещает радостные события и благополучие, сулящие много приятного."
   },
   {
+    "id": "chicago-6",
+    "school": "chicago",
+    "label": "Солнце в зените",
+    "entry": "The Lovers · Влюблённые · SIX. THE LOVERS",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The sun shines in the zenith, and beneath is a great winged figure with arms extended, pouring down influences.",
+    "translation": "Солнце сияет в зените. Под ним великая крылатая фигура простирает руки, ниспосылая своё влияние."
+  },
+  {
     "id": "chicago-26",
     "school": "chicago",
     "label": "Состязание",
@@ -855,6 +1062,15 @@
     "translation": "Он вершит суд, держа в руке обнажённый символ своей масти."
   },
   {
+    "id": "chicago-7",
+    "school": "chicago",
+    "label": "Сфинксы",
+    "entry": "The Chariot · Колесница · SEVEN. THE CHARIOT",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He has thus replied to the _Sphinx_, and it is on this account that I have accepted the variation of Eliphas Lévi; two sphinxes thus draw his chariot.",
+    "translation": "Так он ответил Сфинксу, и поэтому я принял вариант Элифаса Леви. Его колесницу влекут два сфинкса."
+  },
+  {
     "id": "chicago-65",
     "school": "chicago",
     "label": "Танец",
@@ -862,6 +1078,33 @@
     "source": "https://www.gutenberg.org/ebooks/43548",
     "original": "A young man, in the act of dancing, has a pentacle in either hand, and they are joined by that endless cord which is like the number 8 reversed.",
     "translation": "Танцующий юноша держит по пентаклю в каждой руке. Их соединяет бесконечный шнур, напоминающий лежащую на боку восьмёрку."
+  },
+  {
+    "id": "chicago-5",
+    "school": "chicago",
+    "label": "Тройная корона",
+    "entry": "The Hierophant · Иерофант · FIVE. THE HIEROPHANT",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "He wears the triple crown and is seated between two pillars, but they are not those of the Temple which is guarded by the High Priestess.",
+    "translation": "На нём тройная корона. Он сидит между двумя колоннами, отличными от тех, что стоят у храма под охраной Верховной Жрицы."
+  },
+  {
+    "id": "chicago-20",
+    "school": "chicago",
+    "label": "Труба",
+    "entry": "The Last Judgment · Суд · TWENTY. THE LAST JUDGMENT",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "The great angel is here encompassed by clouds, but he blows his bannered trumpet, and the cross as usual is displayed on the banner.",
+    "translation": "Большой ангел окружён облаками и трубит в трубу со знаменем, на котором, как обычно, виден крест."
+  },
+  {
+    "id": "chicago-9",
+    "school": "chicago",
+    "label": "Фонарь",
+    "entry": "The Hermit · Отшельник · NINE. THE HERMIT",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "It is a star which shines in the lantern.",
+    "translation": "В фонаре сияет звезда."
   },
   {
     "id": "miller-fountain",
@@ -889,6 +1132,15 @@
     "source": "https://www.gutenberg.org/ebooks/43548",
     "original": "The physical and emotional nature to which this card is attributed is dark, ardent, lithe, animated, impassioned, noble. The King uplifts a flowering wand, and wears, like his three correspondences in the remaining suits, what is called a cap of maintenance beneath his crown.",
     "translation": "Этой карте приписывается смуглая, пылкая, гибкая, живая, страстная и благородная натура. Король поднимает цветущий жезл. Под короной, как у трёх других королей, у него церемониальная шапка."
+  },
+  {
+    "id": "chicago-14",
+    "school": "chicago",
+    "label": "Чаши",
+    "entry": "Temperance · Умеренность · FOURTEEN. TEMPERANCE",
+    "source": "https://www.gutenberg.org/ebooks/43548",
+    "original": "It is held to be pouring the essences of life from chalice to chalice.",
+    "translation": "Считается, что эта фигура переливает жизненные сущности из одной чаши в другую."
   },
   {
     "id": "miller-anchor",

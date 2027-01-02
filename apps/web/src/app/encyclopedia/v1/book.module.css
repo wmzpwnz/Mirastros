@@ -17,3 +17,6 @@
 .plate img{display:block;width:100%;height:auto;border-radius:6px;outline:1px solid #bf9662;outline-offset:3px;box-shadow:0 12px 28px #0009}
 .plate .credit{display:block;color:#ceafbc;font-size:12px}
 .plate h1{font-size:clamp(23px,6.6vw,42px)}
+.preview{display:flex;align-items:center;gap:14px;min-height:98px}
+.preview img{border-radius:4px;box-shadow:0 0 0 1px #b3915c,0 6px 16px #0007}
+.preview h2{margin:5px 0;font-size:21px}

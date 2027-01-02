@@ -210,6 +210,15 @@ class RAGService:
                     aliases.append(word)
                     params["q"] += " OR " + word
         where = ELIGIBLE_SQL
+        if category == "tarot":
+            # A request to locate a depicted object needs explicit evidence.
+            # An abstract association alone cannot establish what is pictured.
+            depicted = re.fullmatch(
+                r"(?:где|на какой карте)\s+(?:нарисован|изображ[её]н|показан)"
+                r"(?:а|о|ы)?\s+([а-яё-]+)[?.!]*", query.strip(), re.I)
+            if depicted:
+                where += " AND to_tsvector('russian',dc.chunk_text) @@ plainto_tsquery('russian',:depicted)"
+                params["depicted"] = depicted[1]
         # A specific placement is part of the requested image. A generic
         # entry about a bird or a ring cannot attest to its location.
         if category == "dreams":

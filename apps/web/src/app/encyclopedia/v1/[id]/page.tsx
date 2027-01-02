@@ -28,7 +28,7 @@ export default async function Article({params}:Props) {
         <img src={`/cards/smith1918/${card}.jpg`} alt={name} width="124" />
       </a>}
       <div>
-        <small>{edition.kind} · Редакция I</small>
+        <small>{card ? (Number(card)<22 ? 'Старший аркан' : 'Младший аркан') : edition.kind} · Редакция I</small>
         <h1>{card ? name : row.label}</h1>
         {card ? <><p>Образ · {row.label}</p>
           <a className={css.credit} href="https://www.gutenberg.org/ebooks/43548" rel="noreferrer">
@@ -42,7 +42,8 @@ export default async function Article({params}:Props) {
       <small>Оригинал</small><p lang="en">{row.original}</p>
       <h2>{edition.author}</h2><p>{edition.title}</p>
       <a href={row.source} rel="noreferrer">Открыть источник</a>
-      <p>{row.school==='miller' ? 'Это историческая трактовка автора. Она не устанавливает фактов о вашем будущем или здоровье.' : 'Здесь приведено описание изображения. Его смысл в раскладе зависит от вопроса и позиции карты.'}</p>
+      <p>{row.school==='miller' ? 'Это историческая трактовка автора. Она не устанавливает фактов о вашем будущем или здоровье.' : 'Это фрагмент книги о символике карты. Толкование в раскладе Mirastros зависит от вопроса и позиции карты.'}</p>
+      {card === '8' && <p>В этом издании Сила имеет номер VIII, а Справедливость — XI. В описании Силы автор упоминает Иерофанта. На иллюстрациях знак бесконечности также виден над головой Мага.</p>}
       <small>Как сослаться</small>
       <p>Mirastros. «{row.label}». {row.entry}. Энциклопедия образов, ред. 1. <Link href={'/encyclopedia/v1/'+row.id}>Постоянная ссылка</Link></p>
     </article>

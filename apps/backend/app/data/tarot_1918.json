@@ -313,5 +313,159 @@
     "motif": "Бык",
     "original": "The face of this figure is dark, suggesting courage, and the bull's head should be noted as a recurrent symbol on the throne.",
     "translation": "Смуглое лицо этой фигуры выражает отвагу. Обратите внимание на повторяющийся узор из бычьих голов на троне."
+  },
+  {
+    "card": 0,
+    "heading": "ZERO. THE FOOL",
+    "motif": "Край пропасти",
+    "original": "With light step, as if earth and its trammels had little power to restrain him, a young man in gorgeous vestments pauses at the brink of a precipice among the great heights of the world; he surveys the blue distance before him--its expanse of sky rather than the prospect below.",
+    "translation": "Лёгкой поступью, словно земные путы едва его сдерживают, юноша в роскошном наряде подходит к краю пропасти высоко в горах и останавливается. Его взгляд устремлён в синюю даль, к простору неба, а не вниз."
+  },
+  {
+    "card": 1,
+    "heading": "ONE. THE MAGICIAN",
+    "motif": "Бесконечность",
+    "original": "Above his head is the mysterious sign of the Holy Spirit, the sign of life, like an endless cord, forming the figure 8 in a horizontal position [Symbol: Infinity].",
+    "translation": "Над его головой таинственный знак Святого Духа, знак жизни. Он похож на бесконечный шнур, образующий горизонтальную восьмёрку."
+  },
+  {
+    "card": 2,
+    "heading": "TWO. THE HIGH PRIESTESS",
+    "motif": "Полумесяц",
+    "original": "She has the lunar crescent at her feet, a horned diadem on her head, with a globe in the middle place, and a large solar cross on her breast.",
+    "translation": "У её ног лунный серп, на голове рогатая диадема с шаром посередине, на груди большой солнечный крест."
+  },
+  {
+    "card": 3,
+    "heading": "THREE. THE EMPRESS",
+    "motif": "Диадема",
+    "original": "Her diadem is of twelve stars, gathered in a cluster.",
+    "translation": "Её диадему образуют двенадцать звёзд, собранных вместе."
+  },
+  {
+    "card": 4,
+    "heading": "FOUR. THE EMPEROR",
+    "motif": "Бараньи головы",
+    "original": "He is crowned monarch--commanding, stately, seated on a throne, the arms of which are fronted by rams' heads.",
+    "translation": "Коронованный монарх, властный и величественный, восседает на троне. Спереди его подлокотники украшены бараньими головами."
+  },
+  {
+    "card": 5,
+    "heading": "FIVE. THE HIEROPHANT",
+    "motif": "Тройная корона",
+    "original": "He wears the triple crown and is seated between two pillars, but they are not those of the Temple which is guarded by the High Priestess.",
+    "translation": "На нём тройная корона. Он сидит между двумя колоннами, отличными от тех, что стоят у храма под охраной Верховной Жрицы."
+  },
+  {
+    "card": 6,
+    "heading": "SIX. THE LOVERS",
+    "motif": "Солнце в зените",
+    "original": "The sun shines in the zenith, and beneath is a great winged figure with arms extended, pouring down influences.",
+    "translation": "Солнце сияет в зените. Под ним великая крылатая фигура простирает руки, ниспосылая своё влияние."
+  },
+  {
+    "card": 7,
+    "heading": "SEVEN. THE CHARIOT",
+    "motif": "Сфинксы",
+    "original": "He has thus replied to the _Sphinx_, and it is on this account that I have accepted the variation of Eliphas Lévi; two sphinxes thus draw his chariot.",
+    "translation": "Так он ответил Сфинксу, и поэтому я принял вариант Элифаса Леви. Его колесницу влекут два сфинкса."
+  },
+  {
+    "card": 8,
+    "heading": "EIGHT. STRENGTH, OR FORTITUDE",
+    "motif": "Лев",
+    "original": "A woman, over whose head there broods the same symbol of life which we have seen in the card of the Hierophant, is closing the jaws of a lion.",
+    "translation": "Женщина, над головой которой парит тот же символ жизни, что мы видели на карте Иерофанта, смыкает пасть льва."
+  },
+  {
+    "card": 9,
+    "heading": "NINE. THE HERMIT",
+    "motif": "Фонарь",
+    "original": "It is a star which shines in the lantern.",
+    "translation": "В фонаре сияет звезда."
+  },
+  {
+    "card": 10,
+    "heading": "TEN. WHEEL OF FORTUNE",
+    "motif": "Змей",
+    "original": "I have, however, presented Typhon in his serpent form.",
+    "translation": "Тифона же я изобразил в облике змея."
+  },
+  {
+    "card": 11,
+    "heading": "ELEVEN. JUSTICE",
+    "motif": "Колонны",
+    "original": "It will be seen, however, that the figure is seated between pillars, like the High Priestess, and on this account it seems desirable to indicate that the moral principle which deals unto every man according to his works--while, of course, it is in strict analogy with higher things--differs in its essence from the spiritual justice which is involved in the idea of election.",
+    "translation": "Как и Верховная Жрица, эта фигура сидит между колоннами. Поэтому стоит подчеркнуть, что нравственный принцип воздаяния каждому по его делам, при всём сходстве с высшими началами, по существу отличается от духовной справедливости, заключённой в идее избранности."
+  },
+  {
+    "card": 12,
+    "heading": "TWELVE. THE HANGED MAN",
+    "motif": "Нимб",
+    "original": "There is a nimbus about the head of the seeming martyr.",
+    "translation": "Вокруг головы того, кто кажется мучеником, виден нимб."
+  },
+  {
+    "card": 13,
+    "heading": "THIRTEEN. DEATH",
+    "motif": "Роза",
+    "original": "The mysterious horseman moves slowly, bearing a black banner emblazoned with the Mystic Rose, which signifies life.",
+    "translation": "Таинственный всадник медленно движется с чёрным знаменем. На нём изображена Мистическая Роза, означающая жизнь."
+  },
+  {
+    "card": 14,
+    "heading": "FOURTEEN. TEMPERANCE",
+    "motif": "Чаши",
+    "original": "It is held to be pouring the essences of life from chalice to chalice.",
+    "translation": "Считается, что эта фигура переливает жизненные сущности из одной чаши в другую."
+  },
+  {
+    "card": 15,
+    "heading": "FIFTEEN. THE DEVIL",
+    "motif": "Алтарь",
+    "original": "The Horned Goat of Mendes, with wings like those of a bat, is standing on an altar.",
+    "translation": "Рогатый козёл Мендеса с крыльями летучей мыши стоит на алтаре."
+  },
+  {
+    "card": 16,
+    "heading": "SIXTEEN. THE TOWER",
+    "motif": "Дом учения",
+    "original": "I agree rather with Grand Orient that it is the ruin of the House of Life, when evil has prevailed therein, and above all that it is the rending of a House of Doctrine.",
+    "translation": "Я скорее соглашусь с Гран Ориентом, что это крушение Дома Жизни, в котором взяло верх зло, и прежде всего разрыв Дома Учения."
+  },
+  {
+    "card": 17,
+    "heading": "SEVENTEEN. THE STAR",
+    "motif": "Звезда",
+    "original": "A great, radiant star of eight rays, surrounded by seven lesser stars--also of eight rays.",
+    "translation": "Большая сияющая восьмилучевая звезда окружена семью звёздами поменьше, у каждой из которых тоже восемь лучей."
+  },
+  {
+    "card": 18,
+    "heading": "EIGHTEEN. THE MOON",
+    "motif": "Дорога",
+    "original": "The path between the towers is the issue into the unknown.",
+    "translation": "Тропа между башнями ведёт в неизвестность."
+  },
+  {
+    "card": 19,
+    "heading": "NINETEEN. THE SUN",
+    "motif": "Белая лошадь",
+    "original": "The naked child mounted on a white horse and displaying a red standard has been mentioned already as the better symbolism connected with this card.",
+    "translation": "Обнажённый ребёнок на белой лошади с красным знаменем уже упоминался как более удачный символ для этой карты."
+  },
+  {
+    "card": 20,
+    "heading": "TWENTY. THE LAST JUDGMENT",
+    "motif": "Труба",
+    "original": "The great angel is here encompassed by clouds, but he blows his bannered trumpet, and the cross as usual is displayed on the banner.",
+    "translation": "Большой ангел окружён облаками и трубит в трубу со знаменем, на котором, как обычно, виден крест."
+  },
+  {
+    "card": 21,
+    "heading": "TWENTY-ONE. THE WORLD",
+    "motif": "Космос",
+    "original": "It represents also the perfection and end of the Cosmos, the secret which is within it, the rapture of the universe when it understands itself in God (Nature).",
+    "translation": "Карта также означает совершенство и завершение Космоса, заключённую в нём тайну и восторг Вселенной, когда она постигает себя в Боге (Природе)."
   }
 ]

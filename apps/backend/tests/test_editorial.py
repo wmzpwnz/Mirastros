@@ -73,12 +73,14 @@ async def test_lenormand_offline_positions_and_stable_identity():
             assert card.edition == "lenormand-ru-1"
 
 
-def test_minor_sources_cover_each_card_once_and_resolve_to_the_correct_entry():
+def test_tarot_sources_cover_each_card_once_and_resolve_to_the_correct_entry():
     from scripts.public_library import entries, card_links
     rows = list(entries())
     links = card_links(rows)
-    assert set(links) == set(range(22, 78))
-    assert len(set(links.values())) == 56
+    assert set(links) == set(range(78))
+    assert len(set(links.values())) == 78
+    assert links[0] == "chicago-0"
+    assert links[21] == "chicago-21"
     assert links[40] == 'waite-cu05'
     assert links[49] == 'chicago-49'
     with pytest.raises(ValueError):
@@ -104,3 +106,10 @@ def test_every_public_entry_has_a_positive_search_case_and_no_repeated_questions
     titles = {("dreams" if row["school"] == "miller" else "tarot", row["entry"].split(" · ")[0])
               for row in entries()}
     assert {(category, expected) for category, _, expected in cases if expected} == titles
+
+
+def test_new_motifs_do_not_confuse_a_tarot_card_with_a_map():
+    from app.services.motifs import shared_images
+    assert "Географическая карта" not in shared_images("Географическая карта", "карта дня", None)
+    assert "Географическая карта" in shared_images("Географическая карта", "с географической картой", None)
+    assert "Дуб" in shared_images("Дубовая роща", "у дуба", None)
