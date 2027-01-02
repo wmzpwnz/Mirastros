@@ -2,9 +2,10 @@
 module.exports = {
     presets: [
         require('../../tailwind.preset.js'),
-        require('@mirastros/design-system/tailwind.preset.js')
+        require('../../packages/design-system/tailwind.preset.js'),
+        require('nativewind/preset')
     ],
-    content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
+    content: ['./app/**/*.{js,jsx,ts,tsx}', './src/**/*.{js,jsx,ts,tsx}'],
     theme: {
         extend: {},
     },

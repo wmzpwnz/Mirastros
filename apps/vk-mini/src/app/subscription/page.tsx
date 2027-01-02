@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -6,6 +8,7 @@ import { subscribeToPremium, subscribeToPlatinum } from '../../lib/vk'
 import { CosmicBackground } from '../../components/CosmicBackground'
 
 export default function SubscriptionPage() {
+  const router = useRouter()
   const { auth } = useAuth()
   const [isProcessing, setIsProcessing] = useState(false)
 
@@ -18,7 +21,7 @@ export default function SubscriptionPage() {
 
       if (success) {
         alert('Подписка успешно оформлена!')
-        window.location.href = '/'
+        router.push('/')
       } else {
         alert('Не удалось оформить подписку. Попробуйте снова.')
       }
@@ -197,12 +200,12 @@ export default function SubscriptionPage() {
           </div>
 
           {/* Back Button */}
-          <a
+          <Link
             href="/"
             className="block text-center text-gray-400 hover:text-gold transition-colors mt-6"
           >
             ← Вернуться на главную
-          </a>
+          </Link>
         </div>
       </main>
     </>

@@ -1,7 +1,8 @@
 """Pydantic schemas for authentication"""
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, date, time
+from uuid import UUID
 from app.models.user import SubscriptionTier
 
 
@@ -48,6 +49,15 @@ class UserResponse(BaseModel):
     timezone: str
     created_at: datetime
     
+    @field_validator("id", "birth_date", "birth_time", mode="before")
+    @classmethod
+    def from_orm_scalar(cls, value):
+        if isinstance(value, UUID):
+            return str(value)
+        if isinstance(value, (date, time)):
+            return value.isoformat()
+        return value
+
     class Config:
         from_attributes = True
 

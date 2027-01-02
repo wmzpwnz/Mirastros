@@ -6,7 +6,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import {
   authenticateWithVK,
-  getStoredAuth,
   clearAuth,
   AuthResponse,
 } from '../lib/auth'
@@ -26,15 +25,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // Check for stored authentication on mount
-    const storedAuth = getStoredAuth()
-    if (storedAuth) {
-      setAuth(storedAuth)
-      setIsLoading(false)
-    } else {
-      // Attempt automatic authentication with VK
-      login()
-    }
+    // Never reuse another host account's session on a new launch.
+    try {
+      for (const key of ['mirastros_vk_auth']) localStorage.removeItem(key)
+    } catch { /* Storage can be disabled in embedded browsers. */ }
+    void login()
+    return clearAuth
   }, [])
 
   const login = async () => {

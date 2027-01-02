@@ -1,32 +1,20 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { StorageService } from '../src/services/storage';
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import OfflineIndicator from '../src/components/OfflineIndicator';
-import { OfflineSyncService } from '../src/services/offlineSync';
-import { useNotifications } from '../src/hooks/useNotifications';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import '../global.css';
 
 export default function RootLayout() {
-    // Initialize notifications
-    const { expoPushToken } = useNotifications();
-
     useEffect(() => {
-        // Start auto-sync for offline requests
-        const unsubscribe = OfflineSyncService.startAutoSync();
-        
-        return () => {
-            unsubscribe();
-        };
+        // Old releases stored data without an owner. Never replay it on a new login.
+        void StorageService.clearOfflineQueue();
+        void StorageService.clearAllCache();
+        void AsyncStorage.removeItem('@mirastros_auth_token').catch(() => undefined);
     }, []);
-
-    useEffect(() => {
-        if (expoPushToken) {
-            console.log('Push token ready:', expoPushToken);
-            // TODO: Send token to backend when user is authenticated
-        }
-    }, [expoPushToken]);
 
     return (
         <AuthProvider>

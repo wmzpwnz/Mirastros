@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -9,10 +11,11 @@ import {
   requestPermissions 
 } from '../../lib/vk'
 import { CosmicBackground } from '../../components/CosmicBackground'
-import { logout } from '../../lib/auth'
+
 
 export default function SettingsPage() {
-  const { auth } = useAuth()
+  const router = useRouter()
+  const { auth, logout } = useAuth()
   const [isProcessing, setIsProcessing] = useState(false)
 
   const handleAddToFavorites = async () => {
@@ -74,7 +77,7 @@ export default function SettingsPage() {
   const handleLogout = async () => {
     if (confirm('Вы уверены, что хотите выйти?')) {
       await logout()
-      window.location.href = '/'
+      router.push('/')
     }
   }
 
@@ -149,12 +152,12 @@ export default function SettingsPage() {
           <div className="bg-purple-deep/80 backdrop-blur-md border border-gold/20 rounded-2xl p-6 shadow-2xl mb-6">
             <h2 className="text-lg font-bold text-gold mb-4">Приложение</h2>
             <div className="space-y-3">
-              <a
+              <Link
                 href="/subscription"
                 className="block w-full bg-purple-deep/50 border border-gold/20 text-gray-300 font-medium py-3 rounded-lg hover:border-gold/50 transition-colors text-left px-4"
               >
                 💎 Управление подпиской
-              </a>
+              </Link>
               <a
                 href="https://vk.com/mirastros"
                 target="_blank"
@@ -183,12 +186,12 @@ export default function SettingsPage() {
           </button>
 
           {/* Back Button */}
-          <a
+          <Link
             href="/"
             className="block text-center text-gray-400 hover:text-gold transition-colors mt-6"
           >
             ← Вернуться на главную
-          </a>
+          </Link>
 
           {/* App Info */}
           <div className="mt-8 text-center">

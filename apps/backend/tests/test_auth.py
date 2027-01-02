@@ -95,3 +95,17 @@ class TestAuthentication:
         
         # Should be approximately 2 hours (with some tolerance)
         assert timedelta(hours=1, minutes=50) < time_diff < timedelta(hours=2, minutes=10)
+
+
+def test_social_login_serializes_existing_orm_profile():
+    from datetime import date, time
+    from uuid import uuid4
+    from app.models.user import User, SubscriptionTier
+    from app.schemas.auth import UserResponse
+
+    user = User(id=uuid4(), email="vk_42@mirastros.internal", full_name="Ирина",
+                birth_date=date(1990, 4, 13), birth_time=time(0, 0), email_verified=True,
+                created_at=datetime(2026, 1, 1), subscription_tier=SubscriptionTier.FREEMIUM,
+                timezone="UTC", preferred_language="ru")
+    body = UserResponse.model_validate(user)
+    assert (body.id, body.birth_date, body.birth_time) == (str(user.id), "1990-04-13", "00:00:00")

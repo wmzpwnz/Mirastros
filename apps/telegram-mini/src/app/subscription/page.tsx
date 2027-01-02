@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -99,7 +100,7 @@ export default function SubscriptionPage() {
       ]
     )
 
-    if (confirmed !== '0') return // User cancelled
+    if (confirmed !== '1') return // User cancelled
 
     setIsProcessing(true)
     triggerHapticFeedback('medium')
@@ -148,9 +149,9 @@ export default function SubscriptionPage() {
         <div className="max-w-4xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
-            <a href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
+            <Link href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
               ← Back
-            </a>
+            </Link>
             <h1 className="text-4xl font-bold text-gold mb-2">
               ✨ Subscription Plans
             </h1>

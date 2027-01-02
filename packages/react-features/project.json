@@ -1,0 +1,6 @@
+{
+  "name": "react-features",
+  "sourceRoot": "packages/react-features/src",
+  "projectType": "library",
+  "tags": ["type:lib", "scope:shared"]
+}

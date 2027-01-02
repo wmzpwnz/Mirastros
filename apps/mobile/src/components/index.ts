@@ -21,10 +21,10 @@ export type { AccordionProps, AccordionItem } from './Accordion';
 export { ClarifyButton } from './ClarifyButton';
 export type { ClarifyButtonProps } from './ClarifyButton';
 
-export { ServiceCard } from './ServiceCard';
+export { default as ServiceCard } from './ServiceCard';
 export type { ServiceCardProps } from './ServiceCard';
 
-export { ZScrollView, ZScrollItem } from './ZScrollView';
+export { default as ZScrollView, ZScrollItem } from './ZScrollView';
 export type { ZScrollViewProps, ZScrollItemProps } from './ZScrollView';
 
-export { OfflineIndicator } from './OfflineIndicator';
+export { default as OfflineIndicator } from './OfflineIndicator';

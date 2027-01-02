@@ -20,17 +20,17 @@ export interface ButtonProps {
 }
 
 const variantStyles = {
-  primary: 'bg-gold-500',
+  primary: 'bg-gold',
   secondary: 'bg-gray-700 border border-gray-600',
   danger: 'bg-red-500',
-  ghost: 'border border-gold-500',
+  ghost: 'border border-gold',
 };
 
 const variantTextStyles = {
   primary: 'text-cosmic',
   secondary: 'text-gray-100',
   danger: 'text-white',
-  ghost: 'text-gold-500',
+  ghost: 'text-gold',
 };
 
 const sizeStyles = {

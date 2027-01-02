@@ -1,3 +1,4 @@
+import { useAuth } from '../src/contexts/AuthContext';
 import { View, Text, ScrollView, Switch, TouchableOpacity, Alert } from 'react-native';
 import { useState, useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,7 +13,7 @@ export default function NotificationSettings() {
     subscribeToLunar,
     scheduleDailyHoroscope,
     sendTestNotification 
-  } = useNotifications('user-id-placeholder'); // TODO: Get actual user ID from auth context
+  } = useNotifications(useAuth().user?.id);
 
   const [settings, setSettings] = useState({
     dailyHoroscope: true,

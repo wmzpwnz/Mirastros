@@ -22,7 +22,7 @@ SOURCES = [
 OUT = Path(__file__).resolve().parents[1]/"app/data/review_queue.json"
 
 
-def prepare(folder):
+def prepare(folder, offsets=None):
     books, items, seen = {}, [], set()
     for category, code, author, title, first, last in SOURCES:
         name = f"g{code}.txt" if code else "leggesacredbooksofchi16conf_djvu.txt"
@@ -30,7 +30,10 @@ def prepare(folder):
                "https://archive.org/download/sacredbooksofchi16conf/sacredbooksofchi16conf_djvu.txt")
         raw = (folder/name).read_bytes()
         lines = raw.decode("utf-8-sig").splitlines()
-        assert len(lines) >= last
+        shift = (offsets or {}).get(code, 0)
+        first, last = first + shift, last + shift
+        if len(lines) < last:
+            raise ValueError(f"{name}: truncated edition")
         books[code] = dict(category=category, author=author, title=title, url=url,
                            sha256=hashlib.sha256(raw).hexdigest(), name=name)
         topic = ""
@@ -62,7 +65,8 @@ if __name__ == "__main__":
     result=prepare(args.folder)
     payload=json.dumps(result,ensure_ascii=False,indent=1)+"\n"
     if args.check:
-        assert OUT.read_text()==payload, "Edition or fragment mismatch"
+        if OUT.read_text() != payload:
+            raise ValueError("Edition or fragment mismatch")
     else:
         OUT.write_text(payload)
     print(Counter(result["books"][i["book"]]["category"] for i in result["items"]))

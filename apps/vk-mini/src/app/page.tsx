@@ -1,19 +1,14 @@
 'use client'
+import { useRouter } from 'next/navigation'
 
-import { useEffect } from 'react'
-import bridge from '@vkontakte/vk-bridge'
 import { useAuth } from '../contexts/AuthContext'
 import { CosmicBackground } from '../components/CosmicBackground'
 import { ZScrollContainer, ZScrollSection, ZScrollCard } from '../components/ZScrollContainer'
 import { Button, Spinner } from '@mirastros-universal/design-system'
 
 export default function Home() {
+  const router = useRouter()
   const { auth, isLoading, isAuthenticated } = useAuth()
-
-  useEffect(() => {
-    // Initialize VK Bridge
-    bridge.send('VKWebAppInit')
-  }, [])
 
   if (isLoading) {
     return (
@@ -128,7 +123,7 @@ export default function Home() {
                 variant="primary"
                 size="lg"
                 className="w-full"
-                onClick={() => window.location.href = '/subscription'}
+                onClick={() => router.push('/subscription')}
               >
                 💎 Улучшить подписку
               </Button>
@@ -136,7 +131,7 @@ export default function Home() {
                 variant="secondary"
                 size="lg"
                 className="w-full"
-                onClick={() => window.location.href = '/settings'}
+                onClick={() => router.push('/settings')}
               >
                 ⚙️ Настройки
               </Button>
@@ -159,6 +154,7 @@ function ServiceCard({
   details: string
   href: string
 }) {
+  const router = useRouter()
   return (
     <div className="text-center">
       <div className="text-6xl mb-4">{title.split(' ')[0]}</div>
@@ -170,7 +166,7 @@ function ServiceCard({
       <Button
         variant="primary"
         size="md"
-        onClick={() => window.location.href = href}
+        onClick={() => router.push(href)}
       >
         Исследовать
       </Button>

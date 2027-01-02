@@ -8,6 +8,7 @@ import { BaseComponentProps } from './base';
 export type InputType = 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'time';
 
 export interface InputProps extends BaseComponentProps {
+  step?: number | string;
   /**
    * Input type
    * @default 'text'

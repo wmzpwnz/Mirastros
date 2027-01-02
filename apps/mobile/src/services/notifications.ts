@@ -1,3 +1,4 @@
+import { session } from './api';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
@@ -151,9 +152,7 @@ export class NotificationService {
   // Register push token with backend
   static async registerPushToken(userId: string, token: string): Promise<void> {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
-      
-      const response = await fetch(`${apiUrl}/notifications/register`, {
+      const response = await session.request(`/notifications/register`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -180,9 +179,7 @@ export class NotificationService {
   // Unregister push token from backend
   static async unregisterPushToken(userId: string, token: string): Promise<void> {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
-      
-      const response = await fetch(`${apiUrl}/notifications/unregister`, {
+      const response = await session.request(`/notifications/unregister`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -210,9 +207,7 @@ export class NotificationService {
     transitTypes: string[] = ['major']
   ): Promise<void> {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
-      
-      const response = await fetch(`${apiUrl}/notifications/subscribe/transits`, {
+      const response = await session.request(`/notifications/subscribe/transits`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -237,17 +232,9 @@ export class NotificationService {
   // Unsubscribe from transit notifications
   static async unsubscribeFromTransitNotifications(userId: string): Promise<void> {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
-      
-      const response = await fetch(`${apiUrl}/notifications/unsubscribe/transits`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          user_id: userId
-        }),
-      });
+      const response = await session.request(
+        `/notifications/unsubscribe/transits?user_id=${encodeURIComponent(userId)}`, {method: 'POST'}
+      );
 
       if (!response.ok) {
         throw new Error('Failed to unsubscribe from transit notifications');
@@ -263,9 +250,7 @@ export class NotificationService {
   // Subscribe to lunar phase notifications
   static async subscribeToLunarNotifications(userId: string): Promise<void> {
     try {
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
-      
-      const response = await fetch(`${apiUrl}/notifications/subscribe/lunar`, {
+      const response = await session.request(`/notifications/subscribe/lunar`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

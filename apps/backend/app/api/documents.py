@@ -57,9 +57,12 @@ def pdf_pages(data):
 @router.get("/review")
 async def review(response: Response, category: str = Query(max_length=60),
                  q: str = Query("", max_length=120), offset: int = Query(0, ge=0),
+                 priority: bool = False, db: AsyncSession = Depends(get_db),
                  user: User = Depends(editor)):
     response.headers["Cache-Control"] = "private, no-store"
-    return await run_in_threadpool(candidates, category, q, offset)
+    released = await db.scalars(select(Document.provenance["original"]["locator"].as_string()).where(
+        Document.category == category, Document.provenance["status"].as_string() == "released"))
+    return await run_in_threadpool(candidates, category, q, offset, priority, released.all())
 
 
 @router.post("/editions")

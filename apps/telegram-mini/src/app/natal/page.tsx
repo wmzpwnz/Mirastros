@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -15,6 +17,7 @@ interface NatalChart {
 }
 
 export default function NatalChartPage() {
+  const router = useRouter()
   const { auth } = useAuth()
   const [birthDate, setBirthDate] = useState('')
   const [birthTime, setBirthTime] = useState('')
@@ -72,9 +75,9 @@ export default function NatalChartPage() {
         <div className="max-w-2xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
-            <a href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
+            <Link href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
               ← Back
-            </a>
+            </Link>
             <h1 className="text-4xl font-bold text-gold mb-2">
               🌙 Natal Chart
             </h1>
@@ -93,7 +96,7 @@ export default function NatalChartPage() {
                 <Input
                   type="date"
                   value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
+                  onChange={setBirthDate}
                 />
               </div>
 
@@ -105,7 +108,7 @@ export default function NatalChartPage() {
                 <Input
                   type="time"
                   value={birthTime}
-                  onChange={(e) => setBirthTime(e.target.value)}
+                  onChange={setBirthTime}
                 />
               </div>
 
@@ -117,7 +120,7 @@ export default function NatalChartPage() {
                 <Input
                   type="text"
                   value={birthPlace}
-                  onChange={(e) => setBirthPlace(e.target.value)}
+                  onChange={setBirthPlace}
                   placeholder="City, Country"
                 />
               </div>
@@ -132,7 +135,7 @@ export default function NatalChartPage() {
                     type="number"
                     step="0.0001"
                     value={latitude}
-                    onChange={(e) => setLatitude(e.target.value)}
+                    onChange={setLatitude}
                     placeholder="40.7128"
                   />
                 </div>
@@ -144,7 +147,7 @@ export default function NatalChartPage() {
                     type="number"
                     step="0.0001"
                     value={longitude}
-                    onChange={(e) => setLongitude(e.target.value)}
+                    onChange={setLongitude}
                     placeholder="-74.0060"
                   />
                 </div>
@@ -261,7 +264,7 @@ export default function NatalChartPage() {
                 <Button
                   variant="ghost"
                   size="lg"
-                  onClick={() => window.location.href = '/'}
+                  onClick={() => router.push('/')}
                   className="flex-1"
                 >
                   Home

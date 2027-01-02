@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -21,6 +23,7 @@ interface NotificationPreferences {
 }
 
 export default function SettingsPage() {
+  const router = useRouter()
   const { auth, logout } = useAuth()
   const [preferences, setPreferences] = useState<NotificationPreferences>({
     daily_horoscope: false,
@@ -85,7 +88,7 @@ export default function SettingsPage() {
       ]
     )
 
-    if (confirmed === '0') {
+    if (confirmed === '1') {
       triggerHapticFeedback('medium')
       logout()
       closeMiniApp()
@@ -102,7 +105,7 @@ export default function SettingsPage() {
       ]
     )
 
-    if (confirmed === '0') {
+    if (confirmed === '1') {
       const doubleConfirm = await showPopup(
         'Are you absolutely sure?',
         'Type DELETE to confirm account deletion',
@@ -112,7 +115,7 @@ export default function SettingsPage() {
         ]
       )
 
-      if (doubleConfirm === '0') {
+      if (doubleConfirm === '1') {
         try {
           const response = await authenticatedFetch('/auth/delete-account', {
             method: 'DELETE',
@@ -163,9 +166,9 @@ export default function SettingsPage() {
         <div className="max-w-2xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
-            <a href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
+            <Link href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
               ← Back
-            </a>
+            </Link>
             <h1 className="text-4xl font-bold text-gold mb-2">
               ⚙️ Settings
             </h1>
@@ -202,7 +205,7 @@ export default function SettingsPage() {
                 <Button
                   variant="primary"
                   size="lg"
-                  onClick={() => window.location.href = '/subscription'}
+                  onClick={() => router.push('/subscription')}
                   className="w-full"
                 >
                   Manage Subscription

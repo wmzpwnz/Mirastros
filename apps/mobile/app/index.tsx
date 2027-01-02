@@ -1,3 +1,4 @@
+import { useAuth } from '../src/contexts/AuthContext';
 import { View, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import ZScrollView from '../src/components/ZScrollView';
@@ -5,6 +6,7 @@ import ServiceCard from '../src/components/ServiceCard';
 
 export default function HomeScreen() {
     const router = useRouter();
+    const { user, isLoading } = useAuth();
 
     const services = [
         {
@@ -50,8 +52,10 @@ export default function HomeScreen() {
             <View className="absolute top-0 left-0 right-0 z-10 pt-16 pb-6 px-6 bg-cosmic/80 backdrop-blur-lg">
                 <View className="items-center">
                     <Text className="text-4xl font-cinzel text-gold mb-2">Mirastros</Text>
-                    <Text className="text-silver/60 text-center text-sm">
-                        Gateway to the Unknown
+                    <Text accessibilityRole="button" disabled={isLoading}
+                          onPress={() => router.push(user ? '/profile' : '/auth/login')}
+                          className="text-silver text-center text-sm py-2">
+                        {user ? user.full_name + ' · Профиль' : 'Войти в Мирастрос'}
                     </Text>
                 </View>
             </View>
@@ -66,7 +70,7 @@ export default function HomeScreen() {
                             description={service.description}
                             icon={service.icon}
                             gradient={service.gradient}
-                            onPress={() => router.push(service.route as any)}
+                            onPress={() => router.push(user ? service.route as any : '/auth/login')}
                         />
                     ))}
                 </ZScrollView>

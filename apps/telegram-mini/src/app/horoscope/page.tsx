@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -31,6 +33,7 @@ interface Horoscope {
 }
 
 export default function HoroscopePage() {
+  const router = useRouter()
   const { auth } = useAuth()
   const [selectedSign, setSelectedSign] = useState<string>('')
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly'>('daily')
@@ -78,9 +81,9 @@ export default function HoroscopePage() {
         <div className="max-w-2xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
-            <a href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
+            <Link href="/" className="inline-block text-gold hover:text-gold/80 mb-4">
               ← Back
-            </a>
+            </Link>
             <h1 className="text-4xl font-bold text-gold mb-2">
               ⭐ Horoscope
             </h1>
@@ -259,7 +262,7 @@ export default function HoroscopePage() {
                 <Button
                   variant="ghost"
                   size="lg"
-                  onClick={() => window.location.href = '/'}
+                  onClick={() => router.push('/')}
                   className="flex-1"
                 >
                   Home

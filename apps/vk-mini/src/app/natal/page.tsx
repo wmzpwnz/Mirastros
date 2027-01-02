@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -77,7 +78,7 @@ export default function NatalPage() {
                 <Input
                   type="date"
                   value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
+                  onChange={setBirthDate}
                 />
               </div>
 
@@ -89,7 +90,7 @@ export default function NatalPage() {
                 <Input
                   type="time"
                   value={birthTime}
-                  onChange={(e) => setBirthTime(e.target.value)}
+                  onChange={setBirthTime}
                 />
               </div>
 
@@ -101,7 +102,7 @@ export default function NatalPage() {
                 <Input
                   type="text"
                   value={birthPlace}
-                  onChange={(e) => setBirthPlace(e.target.value)}
+                  onChange={setBirthPlace}
                   placeholder="Город, страна"
                 />
               </div>
@@ -201,12 +202,12 @@ export default function NatalPage() {
               </div>
 
               {/* Back Button */}
-              <a
+              <Link
                 href="/"
                 className="block text-center text-gray-400 hover:text-gold-500 transition-colors"
               >
                 ← Вернуться на главную
-              </a>
+              </Link>
             </div>
           )}
         </div>

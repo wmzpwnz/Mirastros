@@ -10,6 +10,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   (
     {
       type = 'text',
+      step,
       placeholder,
       value,
       onChange,
@@ -50,6 +51,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           type={type}
+          step={step}
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange?.(e.target.value)}

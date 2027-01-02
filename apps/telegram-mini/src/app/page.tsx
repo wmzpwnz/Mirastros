@@ -1,20 +1,23 @@
 'use client'
+import { useRouter } from 'next/navigation'
 
 import { useEffect } from 'react'
-import WebApp from '@twa-dev/sdk'
+
 import { useAuth } from '../contexts/AuthContext'
 import { CosmicBackground } from '../components/CosmicBackground'
 import { ZScrollContainer, ZScrollSection, ZScrollCard } from '../components/ZScrollContainer'
 import { Button, Spinner, Badge } from '@mirastros-universal/design-system'
 
 export default function Home() {
+  const router = useRouter()
   const { auth, isLoading, isAuthenticated } = useAuth()
 
   useEffect(() => {
     // Initialize Telegram WebApp
-    WebApp.ready()
-    // Expand to full height
-    WebApp.expand()
+    void import('@twa-dev/sdk').then(({default: sdk}) => {
+      sdk.ready()
+      sdk.expand()
+    })
   }, [])
 
   if (isLoading) {
@@ -130,7 +133,7 @@ export default function Home() {
                 variant="primary"
                 size="lg"
                 className="w-full"
-                onClick={() => window.location.href = '/subscription'}
+                onClick={() => router.push('/subscription')}
               >
                 💎 Upgrade Subscription
               </Button>
@@ -138,7 +141,7 @@ export default function Home() {
                 variant="ghost"
                 size="lg"
                 className="w-full"
-                onClick={() => window.location.href = '/settings'}
+                onClick={() => router.push('/settings')}
               >
                 ⚙️ Settings
               </Button>
@@ -161,6 +164,7 @@ function ServiceCard({
   details: string
   href: string
 }) {
+  const router = useRouter()
   return (
     <div className="text-center">
       <div className="text-6xl mb-4">{title.split(' ')[0]}</div>
@@ -172,7 +176,7 @@ function ServiceCard({
       <Button
         variant="primary"
         size="lg"
-        onClick={() => window.location.href = href}
+        onClick={() => router.push(href)}
       >
         Explore
       </Button>

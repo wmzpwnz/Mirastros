@@ -1,127 +1,87 @@
-import { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-import { TarotAPI } from '../src/services/api';
-import { useOfflineApi } from '../src/hooks/useOfflineApi';
-import { Button, Card } from '../src/components';
-
-const tarotCards = [
-    { name: 'The Fool', number: 0 },
-    { name: 'The Magician', number: 1 },
-    { name: 'The High Priestess', number: 2 },
-    { name: 'The Empress', number: 3 },
-    { name: 'The Emperor', number: 4 },
-    { name: 'The Hierophant', number: 5 },
-    { name: 'The Lovers', number: 6 },
-    { name: 'The Chariot', number: 7 },
-    { name: 'Strength', number: 8 },
-    { name: 'The Hermit', number: 9 },
-];
+import { useState } from 'react'
+import { Redirect, useRouter } from 'expo-router'
+import { randomUUID } from 'expo-crypto'
+import { cards } from '@mirastros-universal/react-features/cardArt'
+import { Image, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useRitual } from '@mirastros-universal/react-features/useRitual'
+import { session } from '../src/services/api'
+import { useAuth } from '../src/contexts/AuthContext'
 
 export default function TarotScreen() {
-    const router = useRouter();
-    const [selectedCards, setSelectedCards] = useState<number[]>([]);
-    const [question, setQuestion] = useState('');
-    
-    const { data, loading, error, fromCache, execute } = useOfflineApi(TarotAPI.getReading);
+  const {user, isLoading} = useAuth()
+  if (isLoading) return null
+  return user ? <Reading key={user.id} /> : <Redirect href="/auth/login" />
+}
 
-    const toggleCard = (index: number) => {
-        if (selectedCards.includes(index)) {
-            setSelectedCards(selectedCards.filter((i) => i !== index));
-        } else if (selectedCards.length < 3) {
-            setSelectedCards([...selectedCards, index]);
-        }
-    };
-
-    const getReading = async () => {
-        if (selectedCards.length !== 3) return;
-        
-        const cards = selectedCards.map((i) => tarotCards[i].name);
-        await execute(cards, question || undefined);
-    };
-
-    return (
-        <ScrollView className="flex-1 bg-cosmic">
-            {/* Header */}
-            <View className="px-6 pt-16 pb-6">
-                <TouchableOpacity onPress={() => router.back()} className="mb-4">
-                    <Text className="text-gold text-lg">← Back</Text>
-                </TouchableOpacity>
-                <Text className="text-4xl font-cinzel text-gold mb-2">Tarot Reading</Text>
-                <Text className="text-silver/60">Select 3 cards for your reading</Text>
-            </View>
-
-            {/* Card Selection */}
-            <View className="px-6 pb-6">
-                <Text className="text-lg text-silver mb-4">
-                    Selected: {selectedCards.length}/3
-                </Text>
-                <View className="flex-row flex-wrap gap-3">
-                    {tarotCards.map((card, index) => (
-                        <TouchableOpacity
-                            key={index}
-                            onPress={() => toggleCard(index)}
-                            className={`w-[30%] aspect-[2/3] rounded-xl justify-center items-center ${selectedCards.includes(index)
-                                    ? 'bg-turquoise/20 border-2 border-turquoise'
-                                    : 'bg-white/5 border border-white/10'
-                                }`}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: selectedCards.includes(index) }}
-                        >
-                            <Text className="text-3xl mb-2">🔮</Text>
-                            <Text
-                                className={`text-xs text-center px-2 ${selectedCards.includes(index) ? 'text-turquoise' : 'text-silver/60'
-                                    }`}
-                            >
-                                {card.name}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-            </View>
-
-            {/* Get Reading Button */}
-            <View className="px-6 pb-6">
-                <Button
-                    onPress={getReading}
-                    disabled={loading || selectedCards.length !== 3}
-                    loading={loading}
-                    className="w-full"
-                    accessibilityLabel="Get your tarot reading button"
-                >
-                    {loading ? 'Reading Cards...' : 'Get Your Reading'}
-                </Button>
-            </View>
-
-            {/* Error Message */}
-            {error && !loading && (
-                <View className="px-6 pb-6">
-                    <Card variant="outlined" className="bg-red-500/10 border-red-500/30">
-                        <Text className="text-red-400 text-center">{error}</Text>
-                    </Card>
-                </View>
-            )}
-
-            {/* Reading Result */}
-            {data && !loading && (
-                <View className="px-6 pb-12">
-                    <Card>
-                        {fromCache && (
-                            <View className="bg-turquoise/10 border border-turquoise/30 rounded-lg px-3 py-2 mb-4">
-                                <Text className="text-turquoise text-xs text-center">
-                                    📦 Cached Reading - Loaded from offline storage
-                                </Text>
-                            </View>
-                        )}
-                        <Text className="text-xl font-cinzel text-turquoise mb-4">
-                            Your Reading
-                        </Text>
-                        <Text className="text-silver/80 leading-6">
-                            {data.interpretation || data.response || 'No interpretation available'}
-                        </Text>
-                    </Card>
-                </View>
-            )}
+function Reading() {
+  const router = useRouter()
+  const r = useRitual(session.request, randomUUID)
+  const {spread, result} = r
+  const [history, toggle] = useState(false)
+  const {width, height} = useWindowDimensions()
+  const landscape = width > height
+  const link = 'text-[#efce94] py-3 px-2'
+  return <SafeAreaView style={{flex:1, backgroundColor:'#140f22', paddingHorizontal:14}}>
+    <View className="flex-row items-center justify-between">
+      <Text accessibilityRole="button" className={link} onPress={() => router.replace('/')}>‹ Главная</Text>
+      <Text className="text-xl text-[#f6dcac]">Таро</Text>
+      <Text accessibilityRole="button" className={link} disabled={r.busy}
+        onPress={() => toggle(!history)}>{history ? 'Назад' : 'История'}</Text>
+    </View>
+    {history ? <ScrollView>
+      {!r.history.length && <Text className="text-white">Здесь появятся сохранённые расклады.</Text>}
+      {r.history.map(h => <Text key={h.reading_id} accessibilityRole="button" className={link}
+        onPress={() => {r.show(h); toggle(false)}}>
+        {new Date(h.timestamp).toLocaleDateString('ru')} · {h.question || h.cards.map(c => c.name).join(', ')}
+      </Text>)}
+    </ScrollView> : result ? <ScrollView>
+      <Text className="text-xl text-[#efce94] mb-3">{result.question || 'Карта дня'}</Text>
+      <Text className="text-white">{result.interpretation}</Text>
+      {result.cards.map(c => <View key={c.id} className="rounded-xl border border-[#957443] bg-[#31192e] p-4 mt-4">
+        {typeof cards[c.id] === 'number' && <Image source={cards[c.id] as number}
+          accessibilityLabel={c.name} resizeMode="contain" style={{alignSelf:'center',height:198,width:126,
+            marginBottom:14,transform:[{rotate:c.reversed?'180deg':'0deg'}]}} />}
+        <Text className="text-[#f3bfcb]">{c.position}</Text>
+        <Text className="text-lg text-[#efce94] my-2">{c.name}{c.reversed && ' · перевёрнутая'}</Text>
+        <Text className="text-white leading-6">{c.interpretation}</Text>
+      </View>)}
+      <Text accessibilityRole="button" className={link} onPress={() => r.start(result)}>Продолжить вопрос ›</Text>
+      <Text accessibilityRole="button" className={link} onPress={() => r.start()}>Новый расклад</Text>
+    </ScrollView> : !spread ? <Text className={link} onPress={r.error ? r.reload : undefined}>
+      {r.error ? r.error + ' Повторить' : 'Открываем колоду…'}
+    </Text> : <View style={{flex:1, flexDirection:landscape?'row':'column'}} pointerEvents={r.busy?'none':'auto'}>
+      <ScrollView style={landscape ? {width:'42%'} : {maxHeight:'44%'}} keyboardShouldPersistTaps="handled">
+        {r.parent && <Text className={link} onPress={() => r.start()}>Отменить продолжение · {r.parent.question || 'Карта дня'}</Text>}
+        <ScrollView horizontal>
+          {r.spreads.map(s => <TouchableOpacity key={s.id} onPress={() => r.change(s.id)}
+            accessibilityState={{selected:spread.id === s.id}}
+            style={{borderBottomWidth:2,borderColor:s.id===spread.id?'#efce94':'transparent'}}>
+            <Text className={link}>{s.title} · {s.positions.length}</Text>
+          </TouchableOpacity>)}
         </ScrollView>
-    );
+        <Text className="text-white my-3">{spread.description}</Text>
+        {spread.id !== 'daily' && <TextInput value={r.question} onChangeText={r.ask} maxLength={1000}
+          placeholder="Что вас волнует?" placeholderTextColor="#a1b7bb"
+          className="text-white rounded-lg border border-[#957443] p-3" />}
+        {r.error && <Text accessibilityRole="alert" className="text-white">{r.error}</Text>}
+      </ScrollView>
+      <View className="flex-1 px-2">
+        <Text className="text-[#f3bfcb] py-3 text-center">{r.choices.length} из {spread.positions.length} · {spread.positions[r.choices.length] || 'Можно открыть'}</Text>
+        <ScrollView contentContainerStyle={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>
+          {Array.from({length:78}, (_, i) => <TouchableOpacity key={i} accessibilityLabel={'Карта '+(i+1)}
+            accessibilityState={{selected:r.choices.includes(i)}} onPress={() => r.pick(i)}
+            style={{height:70,width:46,borderColor:'#efce94',borderWidth:1,borderRadius:6,
+              backgroundColor:r.choices.includes(i)?'#efce94':'#552340',alignItems:'center',justifyContent:'center'}}>
+            <Text style={{fontSize:24,color:r.choices.includes(i)?'#140f22':'#efce94'}}>
+              {r.choices.includes(i)?r.choices.indexOf(i)+1:'✧'}
+            </Text>
+          </TouchableOpacity>)}
+        </ScrollView>
+        <TouchableOpacity disabled={!r.ready || r.busy} style={{opacity:r.ready?1:0.55}} onPress={r.submit}>
+          <Text className="text-center rounded-xl my-2 p-3 bg-[#efce94] text-[#140f22]">{r.busy?'Открываем…':'Открыть расклад'}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>}
+  </SafeAreaView>
 }

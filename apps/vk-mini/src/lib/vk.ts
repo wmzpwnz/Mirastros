@@ -2,7 +2,6 @@
  * VK Bridge integration for VK Mini App
  */
 import bridge, { UserInfo } from '@vkontakte/vk-bridge'
-import { authenticatedFetch } from './auth'
 
 /**
  * Initialize VK Bridge
@@ -33,7 +32,7 @@ export async function getVKUserInfo(): Promise<UserInfo> {
 /**
  * Get VK access token
  */
-export async function getVKAccessToken(scope: string = ''): Promise<string> {
+export async function getVKAccessToken(scope = ''): Promise<string> {
   try {
     const data = await bridge.send('VKWebAppGetAuthToken', {
       app_id: parseInt(process.env.NEXT_PUBLIC_VK_APP_ID || '0'),
@@ -56,47 +55,10 @@ export interface VKPaymentParams {
 }
 
 export async function initiateVKPayment(
-  params: VKPaymentParams
+  _params: VKPaymentParams
 ): Promise<boolean> {
-  try {
-    // Create payment via backend
-    const response = await authenticatedFetch('/payments/vk/create-payment', {
-      method: 'POST',
-      body: JSON.stringify({
-        amount: params.amount,
-        description: params.description,
-        payload: params.payload,
-      }),
-    })
-
-    if (!response.ok) {
-      throw new Error('Failed to create payment')
-    }
-
-    const { merchant_id, sign } = await response.json()
-
-    // Open VK Pay form
-    const result = await bridge.send('VKWebAppOpenPayForm', {
-      app_id: parseInt(process.env.NEXT_PUBLIC_VK_APP_ID || '0'),
-      action: 'pay-to-service',
-      params: {
-        amount: params.amount,
-        description: params.description,
-        merchant_id: merchant_id,
-        sign: sign,
-      },
-    })
-
-    if (result.status) {
-      console.log('Payment successful')
-      return true
-    }
-
-    return false
-  } catch (error) {
-    console.error('Payment error:', error)
-    return false
-  }
+  // Remain disabled until signed VK Pay orders and server verification exist.
+  return false
 }
 
 /**
@@ -204,17 +166,8 @@ export async function showAlert(
   title: string,
   message: string
 ): Promise<void> {
-  try {
-    await bridge.send('VKWebAppCallAPIMethod', {
-      method: 'messages.send',
-      params: {
-        message: `${title}\n\n${message}`,
-        v: '5.131',
-      },
-    })
-  } catch (error) {
-    console.error('Failed to show alert:', error)
-  }
+  window.alert([title, message].join('\n'))
+
 }
 
 /**

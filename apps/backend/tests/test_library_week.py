@@ -123,6 +123,20 @@ async def check_editor_routes(db, user, category):
         form = dict(category=category, title="Проверка", author="Редакция", source="manual",
                     school="Тест", edition="2", rights="Тест", content="Тестовый фрагмент")
         assert (await client.post("/documents/editions", data=form)).status_code == 422
+        url = "/documents/review?category=runes&priority=true"
+        before = (await client.get(url)).json()
+        row = before["items"][0]
+        release = await client.post("/documents/editions", data=dict(
+            form, confirmed="true", category="runes", locator=row["id"],
+            content=row["content"], author=row["author"], source=row["url"]))
+        assert release.status_code == 200
+        after = (await client.get(url)).json()
+        assert after["remaining"] == before["remaining"] - 1
+        assert after["released_locators"] == before["released_locators"] + 1
+        assert row not in after["items"]
+        assert (await client.delete("/documents/" + str(release.json()["id"]))).status_code == 200
+        assert (await client.get(url)).json() == before
+
         response = await client.post("/documents/editions", data=dict(form, confirmed="true"))
         assert response.status_code == 200
         doc = response.json()["id"]

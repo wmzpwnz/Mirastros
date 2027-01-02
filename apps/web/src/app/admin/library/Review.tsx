@@ -11,7 +11,10 @@ type Item = {
   topic: string;
   content: string;
 };
-type Results = { total: number; items: Item[] };
+type Results = {
+  total: number; items: Item[]; archive: number; remaining: number;
+  released_locators: number; target: number | null;
+};
 export function Review({
   category,
   reload,
@@ -21,6 +24,7 @@ export function Review({
 }) {
   const [term, edit] = useState(''),
     [page, set] = useState<Results>(),
+    [priority, prioritize] = useState(false),
     [offset, move] = useState(0),
     [message, tell] = useState(''),
     [busy, wait] = useState(false);
@@ -34,6 +38,7 @@ export function Review({
             category +
             '&q=' +
             encodeURIComponent(term) +
+            '&priority=' + priority +
             '&offset=' +
             n,
           { cache: 'no-store' }
@@ -61,7 +66,12 @@ export function Review({
         }}
       >
         <label>
-          Слово или автор
+          <input type="checkbox" checked={priority} disabled={busy}
+            onChange={(event) => { prioritize(event.target.checked); set(undefined); }} />
+          Только невыпущенные фрагменты из первой тысячи
+        </label>
+        <label>
+          Слово, автор или код фрагмента
           <input
             value={term}
             maxLength={120}
@@ -78,13 +88,18 @@ export function Review({
       {page && (
         <>
           <p>
+            В архиве {page.archive} · из них выпущено {page.released_locators}.
+            В приоритетной очереди осталось {page.remaining}.
+            {page.target && <> Цель раздела — {page.target} материалов из всех источников.</>}
+          </p>
+          <p>
             {page.total ? offset + 1 : 0}–{offset + page.items.length} из{' '}
             {page.total}
           </p>
           {page.items.map((v) => (
             <details key={v.id}>
               <summary>
-                {v.topic || v.title} · строки {v.first}–{v.last}
+                {v.id} · {v.topic || v.title} · строки {v.first}–{v.last}
               </summary>
               <a href={v.url} target="_blank" rel="noreferrer">
                 {v.author} · открыть оригинал ↗
@@ -113,8 +128,9 @@ export function Review({
                       120000
                     );
                     form.reset();
+                    await find(priority && page.items.length === 1 ? Math.max(0, offset - 8) : offset);
                     tell('Выпущено издание №' + result.id);
-                    await reload();
+                    await reload().catch(() => tell('Издание выпущено. Обновите список.'));
                   } catch {
                     tell('Проверьте реквизиты и список выпущенных изданий.');
                   } finally {

@@ -111,7 +111,7 @@ export default function HoroscopeScreen() {
                             {selectedSign} - Today
                         </Text>
                         <Text className="text-silver/80 leading-6">
-                            {data.prediction || data.response || 'No prediction available'}
+                            {data.prediction || 'No prediction available'}
                         </Text>
                     </View>
                 </View>

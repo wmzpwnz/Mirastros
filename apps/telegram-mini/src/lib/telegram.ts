@@ -1,7 +1,10 @@
 /**
  * Telegram-specific features integration
  */
-import WebApp from '@twa-dev/sdk'
+// The Telegram bundle reads window at import time. Resolve only in browser events.
+function sdk(): typeof import('@twa-dev/sdk').default {
+  return require('@twa-dev/sdk').default
+}
 import { authenticatedFetch } from './auth'
 
 /**
@@ -19,7 +22,7 @@ export async function initiateTelegramStarsPayment(
 ): Promise<boolean> {
   try {
     // Check if payments are supported
-    if (!WebApp.isVersionAtLeast('6.1')) {
+    if (!sdk().isVersionAtLeast('6.1')) {
       console.error('Telegram Stars payments require Telegram version 6.1+')
       return false
     }
@@ -42,7 +45,7 @@ export async function initiateTelegramStarsPayment(
     const { invoice_link } = await response.json()
 
     // Open invoice in Telegram
-    WebApp.openInvoice(invoice_link, (status: string) => {
+    sdk().openInvoice(invoice_link, (status: string) => {
       if (status === 'paid') {
         console.log('Payment successful')
         // Backend will handle webhook and update subscription
@@ -147,7 +150,7 @@ export function shareReading(
     `✨ My ${readingType} from Mirastros:\n\n${readingText.substring(0, 200)}...`
   )}`
 
-  WebApp.openTelegramLink(shareUrl)
+  sdk().openTelegramLink(shareUrl)
 }
 
 /**
@@ -167,7 +170,7 @@ export async function saveReadingToTelegram(
     })
 
     if (response.ok) {
-      WebApp.showAlert('Reading saved to your Telegram Saved Messages!')
+      sdk().showAlert('Reading saved to your Telegram Saved Messages!')
       return true
     }
 
@@ -184,17 +187,17 @@ export async function saveReadingToTelegram(
 export function triggerHapticFeedback(
   type: 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error' = 'light'
 ): void {
-  if (WebApp.HapticFeedback) {
+  if (sdk().HapticFeedback) {
     switch (type) {
       case 'light':
       case 'medium':
       case 'heavy':
-        WebApp.HapticFeedback.impactOccurred(type)
+        sdk().HapticFeedback.impactOccurred(type)
         break
       case 'success':
       case 'warning':
       case 'error':
-        WebApp.HapticFeedback.notificationOccurred(type)
+        sdk().HapticFeedback.notificationOccurred(type)
         break
     }
   }
@@ -211,13 +214,17 @@ export function showPopup(
   ]
 ): Promise<string> {
   return new Promise((resolve) => {
-    WebApp.showPopup(
+    sdk().showPopup(
       {
         title,
         message,
-        buttons,
+        buttons: buttons.map(({ text, type = 'default' }, index) => {
+          const id = String(index)
+          if (type === 'default' || type === 'destructive') return { id, type, text }
+          return { id, type }
+        }),
       },
-      (buttonId: string) => {
+      (buttonId?: string) => {
         resolve(buttonId || '')
       }
     )
@@ -229,13 +236,13 @@ export function showPopup(
  */
 export function requestContact(): Promise<any> {
   return new Promise((resolve, reject) => {
-    if (!WebApp.isVersionAtLeast('6.9')) {
+    if (!sdk().isVersionAtLeast('6.9')) {
       reject(new Error('Contact sharing requires Telegram version 6.9+'))
       return
     }
 
     // Note: This is a placeholder - actual implementation depends on Telegram API updates
-    WebApp.showAlert('Contact sharing will be available in a future update')
+    sdk().showAlert('Contact sharing will be available in a future update')
     reject(new Error('Not implemented yet'))
   })
 }
@@ -253,7 +260,7 @@ export function setMainButton(
     isVisible?: boolean
   } = {}
 ): void {
-  const mainButton = WebApp.MainButton
+  const mainButton = sdk().MainButton
 
   mainButton.setText(text)
   mainButton.onClick(onClick)
@@ -261,10 +268,12 @@ export function setMainButton(
   if (options.color) mainButton.setParams({ color: options.color })
   if (options.textColor) mainButton.setParams({ text_color: options.textColor })
   if (options.isActive !== undefined) {
-    options.isActive ? mainButton.enable() : mainButton.disable()
+    if (options.isActive) mainButton.enable()
+    else mainButton.disable()
   }
   if (options.isVisible !== undefined) {
-    options.isVisible ? mainButton.show() : mainButton.hide()
+    if (options.isVisible) mainButton.show()
+    else mainButton.hide()
   }
 }
 
@@ -272,7 +281,7 @@ export function setMainButton(
  * Hide main button
  */
 export function hideMainButton(): void {
-  WebApp.MainButton.hide()
+  sdk().MainButton.hide()
 }
 
 /**
@@ -280,12 +289,12 @@ export function hideMainButton(): void {
  */
 export function getTelegramTheme() {
   return {
-    bgColor: WebApp.themeParams.bg_color || '#1E0A3C',
-    textColor: WebApp.themeParams.text_color || '#FFFFFF',
-    hintColor: WebApp.themeParams.hint_color || '#999999',
-    linkColor: WebApp.themeParams.link_color || '#D4AF37',
-    buttonColor: WebApp.themeParams.button_color || '#D4AF37',
-    buttonTextColor: WebApp.themeParams.button_text_color || '#000000',
+    bgColor: sdk().themeParams.bg_color || '#1E0A3C',
+    textColor: sdk().themeParams.text_color || '#FFFFFF',
+    hintColor: sdk().themeParams.hint_color || '#999999',
+    linkColor: sdk().themeParams.link_color || '#D4AF37',
+    buttonColor: sdk().themeParams.button_color || '#D4AF37',
+    buttonTextColor: sdk().themeParams.button_text_color || '#000000',
   }
 }
 
@@ -293,12 +302,12 @@ export function getTelegramTheme() {
  * Close Mini App
  */
 export function closeMiniApp(): void {
-  WebApp.close()
+  sdk().close()
 }
 
 /**
  * Check if running in Telegram
  */
 export function isRunningInTelegram(): boolean {
-  return WebApp.initData !== ''
+  return sdk().initData !== ''
 }

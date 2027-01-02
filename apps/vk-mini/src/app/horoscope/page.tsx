@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 
 import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -174,12 +175,12 @@ export default function HoroscopePage() {
               </div>
 
               {/* Back Button */}
-              <a
+              <Link
                 href="/"
                 className="block text-center text-gray-400 hover:text-gold-500 transition-colors"
               >
                 ← Вернуться на главную
-              </a>
+              </Link>
             </div>
           )}
         </div>

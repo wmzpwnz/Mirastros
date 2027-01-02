@@ -5,7 +5,8 @@ const nextConfig = {
     unoptimized: true,
   },
   trailingSlash: true,
-  assetPrefix: process.env.NODE_ENV === 'production' ? 'https://mirastros.com/telegram' : '',
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
+  transpilePackages: ['@mirastros-universal/design-system', '@mirastros-universal/shared-core'],
 }
 
 module.exports = nextConfig

@@ -57,13 +57,13 @@ export const Input: React.FC<InputProps> = ({
           value={value}
           onChangeText={onChange}
           editable={!disabled}
-          required={required}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           onBlur={onBlur}
           onFocus={onFocus}
           testID={testID}
-          accessibilityLabel={accessibilityLabel}
+          accessibilityLabel={accessibilityLabel ?? placeholder}
+          accessibilityHint={required ? "Обязательное поле" : undefined}
           accessibilityRole="text"
           accessibilityState={{ disabled }}
         />
