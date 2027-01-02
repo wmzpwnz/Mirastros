@@ -154,3 +154,17 @@ def test_tarot_passages_require_matching_card_headings():
     assert check(text) == len(entries) == 16
     with pytest.raises(ValueError):
         check(text.replace(entries[0][0]["heading"], "OTHER.", 1))
+
+
+def test_short_dream_retry_needs_matching_image_and_strong_literal_evidence():
+    from app.services.rag import rerank_candidates
+
+    class Ranker:
+        def run(self, pairs):
+            query, _ = pairs[0]
+            return [1 if query == "Во сне мимо проехал поезд" else -10]
+
+    row = dict(text="Поезд", category="dreams", lexical=.16, all_words=False)
+    assert rerank_candidates(Ranker(), "Мимо проехал поезд", [row])
+    for change in (dict(category="tarot"), dict(lexical=.01), dict(text="Остров")):
+        assert not rerank_candidates(Ranker(), "Мимо проехал поезд", [dict(row, **change)])

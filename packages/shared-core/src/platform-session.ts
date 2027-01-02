@@ -1,17 +1,24 @@
 // Shared transport for native and embedded clients. No DOM storage or platform SDK.
-export type Profile = {
-  id: string; email: string; full_name: string; timezone: string; preferred_language: string
-  subscription_tier: 'freemium' | 'premium' | 'platinum'
-  birth_date?: string | null; birth_time?: string | null; birth_location?: Record<string, unknown> | null
-}
-export type Tokens = {access_token: string; refresh_token: string}
-export type AuthResponse = Tokens & {user: Profile}
+import type {components, paths} from './api.generated'
+
+type Schema = components['schemas']
+export type Tokens = Schema['Token']
+export type AuthResponse = Schema['AuthResponse']
+export type Profile = AuthResponse['user']
+export type LaunchProof = Schema['AccountLinkRequest'] & (
+  {provider: 'telegram'; init_data: string} | {provider: 'vk'; access_token: string}
+)
+type Body<K extends keyof paths> = paths[K]['post'] extends {
+  requestBody: {content: {'application/json': infer T}}
+} ? T : never
 type Login = {
-  login: {email: string; password: string}
-  register: {email: string; password: string; full_name: string; timezone: string}
-  'social/telegram': {init_data: string; timezone: string}
-  'social/vk': {access_token: string; vk_id: string; timezone: string}
+  login: Body<'/auth/login'>
+  register: Body<'/auth/register'>
+  'social/resume': Body<'/auth/social/resume'> & LaunchProof
+  'social/telegram': Body<'/auth/social/telegram'> & {init_data: string}
+  'social/vk': Body<'/auth/social/vk'> & {access_token: string}
 }
+export class UnlinkedAccount extends Error {}
 function validTokens(t: Tokens) {
   return typeof t?.access_token === 'string' && !!t.access_token && typeof t.refresh_token === 'string' && !!t.refresh_token
 }
@@ -40,6 +47,8 @@ export function createSession(base: string, persist?: (tokens: Tokens) => Promis
   }
   async function post(path: string, body: object) {
     const res = await send('/auth/' + path, {method: 'POST', body: JSON.stringify(body)})
+    if (path === 'social/resume' && res.status === 409 &&
+        (await res.json()).detail === 'account_not_linked') throw new UnlinkedAccount()
     if (!res.ok) throw Error(res.status === 401 ? 'Проверьте данные для входа' : 'Не удалось войти. Повторите попытку.')
     const result = await res.json()
     if (!validTokens(result)) throw Error('Сервер не подтвердил сеанс')

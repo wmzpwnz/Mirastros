@@ -15,6 +15,14 @@ from app.services.library_terms import author_request, normalize_query
 settings = get_settings()
 log = logging.getLogger(__name__)
 
+# Shared by retrieval and the editorial coverage report.
+ELIGIBLE_SQL = """d.provenance->>'status'='released'
+          AND length(trim(d.provenance->>'rights'))>0
+          AND length(trim(d.provenance->>'school'))>0
+          AND length(trim(d.provenance->>'author'))>0
+          AND length(trim(d.provenance->>'edition'))>0
+          AND length(trim(d.source))>0"""
+
 
 def accepts_candidate(query, row, logit):
     """Pilot cutoffs for the local BGE reranker, not confidence percentages."""
@@ -38,6 +46,16 @@ def rerank_candidates(ranker, query, candidates):
             raise ValueError("Invalid relevance score")
         if accepts_candidate(query, row, score):
             accepted.append((score, order, row))
+
+    # Short journal fragments often omit the dream context. Retry only
+    # with strong literal evidence and an independently recognized image.
+    if not accepted and len(query.split()) <= 5:
+        for order, row in enumerate(candidates):
+            if (row.get("category") == "dreams" and row["lexical"] >= 0.15
+                    and shared_images(query, row["text"], None)):
+                score, = ranker.run([("Во сне " + query[:500].lower(), row["text"])])
+                if math.isfinite(score) and score >= 0:
+                    accepted.append((score, order, row))
 
     # Within a near tie preserve the deterministic first-stage order. Anchor
     # every group at its best score to prevent a chain of overlapping ties.
@@ -103,7 +121,7 @@ class RAGService:
         return chunks
 
     async def ingest_document(self, db, title, content, source=None, category=None,
-                              *, pages=None, provenance=None, existing=None):
+                              *, pages=None, provenance=None, existing=None, commit=True):
         parts = [(i if pages is not None else None, chunk)
                  for i, body in enumerate(pages if pages is not None else [content], 1)
                  for chunk in self.chunk_text(body)]
@@ -147,10 +165,11 @@ class RAGService:
                     await dense.index(db, key)
             except Exception:
                 log.warning("Initial BGE batch deferred to offline indexing")
-        await db.commit()
+        if commit:
+            await db.commit()
         return key
 
-    async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid"):
+    async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid", school=None):
         if not query.strip():
             return []
         author, original = author_request(query[:500])
@@ -174,7 +193,7 @@ class RAGService:
                 if normalize_query(word, category) != word:
                     aliases.append(word)
                     params["q"] += " OR " + word
-        where = "d.provenance->>'status' = 'released' AND length(trim(d.provenance->>'rights'))>0"
+        where = ELIGIBLE_SQL
         # A specific placement is part of the requested image. A generic
         # entry about a bird or a ring cannot attest to its location.
         if category == "dreams":
@@ -182,6 +201,9 @@ class RAGService:
             if placement:
                 where += " AND to_tsvector('russian',dc.chunk_text) @@ plainto_tsquery('russian',:placement)"
                 params["placement"] = placement.group(1)
+        if school is not None:
+            where += " AND d.provenance->>'school'=:school"
+            params["school"] = school.strip()
         if author:
             where += " AND lower(d.provenance->>'author') ~ :author"
             params["author"] = r"\m" + author + r"\M"
@@ -266,8 +288,13 @@ class RAGService:
     def format_context(chunks):
         return "\n\n".join(f"[S{c['id']}] {c['citation']}\n{c['text']}" for c in chunks)
 
-    async def get_context(self, db, query, category=None):
-        return self.format_context(await self.retrieve(db, query, category=category))
+    async def get_context(self, db, query, category=None, *, school=None):
+        rows = await self.retrieve(db, query, category=category, school=school)
+        # Without an explicit choice keep a single tradition in each model prompt.
+        if rows and rows[0].get("provenance"):
+            selected = rows[0]["provenance"].get("school")
+            rows = [r for r in rows if (r.get("provenance") or {}).get("school") == selected]
+        return self.format_context(rows)
 
 
 rag_service = RAGService()

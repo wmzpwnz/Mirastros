@@ -84,9 +84,14 @@ class DreamDictionaryResponse(BaseModel):
     total: int
 
 
+class LinkedReading(BaseModel):
+    model_config = {"extra": "allow"}
+    reading_id: Optional[str] = None
+
+
 class DreamHistoryItem(BaseModel):
     """A single dream from history"""
-    reading_context: Optional[dict] = None
+    reading_context: Optional[LinkedReading] = None
     id: str
     dream_description: str
     symbols: List[DreamSymbol]

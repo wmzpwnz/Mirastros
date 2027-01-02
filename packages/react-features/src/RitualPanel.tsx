@@ -1,7 +1,8 @@
 'use client'
 import {cards} from './cardArt'
 import Link from 'next/link'
-import {useRitual} from './useRitual'
+import {useReadingMemory} from './useReadingMemory'
+import {useRitual, type Reading} from './useRitual'
 import styles from './ritual.module.css'
 
 function cardUrl(index: number) {
@@ -25,6 +26,7 @@ export function RitualPanel({request}: {request: Parameters<typeof useRitual>[0]
         <h2>{c.name}{c.reversed && ' · перевёрнутая'}</h2>
         <p>{c.interpretation}</p>
       </article>)}
+      <Memory reading={result} request={request} update={r.updateNote} />
       <footer><button onClick={() => r.start()}>Новый расклад</button>
         <button onClick={() => r.start(result)}>Продолжить вопрос</button></footer>
     </section> : !spread ? <section aria-live="polite">
@@ -56,4 +58,24 @@ export function RitualPanel({request}: {request: Parameters<typeof useRitual>[0]
       </button>)}
     </details>}
   </main>
+}
+
+function Memory({reading, request, update}: {
+  reading: Reading; request: Parameters<typeof useRitual>[0]; update:(note:string|null)=>void
+}) {
+  const m = useReadingMemory(request, reading, update)
+  return <article>
+    <h2>Что изменилось?</h2>
+    <textarea value={m.note} maxLength={1000} disabled={m.saving} onChange={e=>m.change(e.target.value)}
+      aria-label="Личное наблюдение" placeholder="Что произошло после расклада?" />
+    {m.dirty && <button disabled={m.saving} onClick={m.save}>{m.note.trim()?'Сохранить наблюдение':'Удалить наблюдение'}</button>}
+    <p role="status">{m.message}</p>
+    <p>{m.hint}</p>
+    <button disabled={m.dirty || m.saving} onClick={m.compare}>{m.label}</button>
+    {m.matches?.length===0 && <p>{m.empty}</p>}
+    {m.matches?.map(match => <blockquote key={match.key}>
+      <small>{match.date} · {match.reason}</small>
+      <p>{match.excerpt}</p><strong>{match.prompt}</strong>
+    </blockquote>)}
+  </article>
 }

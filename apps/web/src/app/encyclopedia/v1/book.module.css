@@ -1,0 +1,15 @@
+.book{width:min(920px,94%);margin:0 auto;padding:clamp(16px,4vw,36px) 0 90px;color:#ece3ee;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+.book header{text-align:center;padding:clamp(14px,4vw,36px) 12px;background:radial-gradient(ellipse,#48294499,transparent 70%)}
+.book header p{max-width:560px;margin:auto}
+.book :is(h1,h2,blockquote){font:normal clamp(30px,5vw,46px)/1.12 Georgia,serif;color:#f3ce96;margin:10px 0}
+.book h2,.book blockquote{font-size:clamp(21px,3vw,27px);line-height:1.28}
+.book small{display:block;color:#ceafbc;letter-spacing:.07em}
+.book a{color:#f5cf95}
+.book p{margin:12px 0}
+.book article,.grid a{padding:clamp(16px,4vw,28px);border:1px solid #977144;border-radius:16px;background:linear-gradient(130deg,#301e35,#121121);box-shadow:inset 0 0 0 4px #1c1425,inset 0 0 0 5px #cbac7044}
+.book article{max-width:680px;margin:auto}
+.book article small:not(:first-child){margin-top:24px}
+.grid,.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+.grid a{color:#e6d9df;font-size:14px}
+.grid a:hover,.grid a:focus-visible{border-color:#f5cf95}
+.tools :is(input,select){min-width:0;background:#171324;border:1px solid #a87e58;border-radius:12px;padding:12px;font-size:16px;color:#fff4de}

@@ -435,6 +435,13 @@ class SocialAuthService:
         provider_id: str
     ) -> User:
         """Link social account to existing user"""
+        # Do not silently replace another sign-in method, even on concurrent requests.
+        if provider not in ("telegram", "vk", "google", "apple"):
+            raise ValueError("Unknown provider")
+        await db.refresh(user, with_for_update=True)
+        bound = getattr(user, f"{provider}_id")
+        if bound and bound != provider_id:
+            raise ValueError("Unlink the existing provider first")
         # Check if provider ID is already linked to another user
         existing_user = await SocialAuthService.find_user_by_social_id(
             db, provider, provider_id

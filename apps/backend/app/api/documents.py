@@ -7,10 +7,10 @@ from app.core.deps import require_admin, get_current_user
 from datetime import datetime, timezone
 from fastapi import Response, Query
 from app.models.user import User
-from app.services.rag import rag_service, select_quote, citation
+from app.services.rag import ELIGIBLE_SQL, rag_service, select_quote, citation
 from app.services.llm import llm_service
 from app.services.motifs import MOTIFS
-from app.services.source_queue import candidates, verify_excerpt
+from app.services.source_queue import candidates, verify_excerpt, TARGETS
 from app.core.config import get_settings
 from app.models.document import Document
 from sqlalchemy import select, text
@@ -109,7 +109,37 @@ async def release_edition(
     return {"id": key}
 
 
+@router.get("/coverage")
+async def coverage(response: Response, db: AsyncSession = Depends(get_db),
+                   _: User = Depends(editor)):
+    """Count eligible documents independent of pagination, chunks and embedding model."""
+    response.headers["Cache-Control"] = "private, no-store"
+    totals = (await db.execute(text(f"""
+        SELECT d.category, count(DISTINCT coalesce(
+            nullif(d.provenance->'original'->>'locator',''), lower(trim(d.content))
+        )) AS materials, count(DISTINCT d.provenance->>'school') AS schools
+        FROM documents d WHERE {ELIGIBLE_SQL}
+          AND EXISTS (SELECT 1 FROM document_chunks c WHERE c.document_id=d.id)
+        GROUP BY d.category
+    """))).all()
+    counts = {category: (count, schools) for category, count, schools in totals}
+    return [dict(category=key, target=target, materials=counts.get(key, (0, 0))[0],
+                 schools=counts.get(key, (0, 0))[1]) for key, target in TARGETS.items()]
+
+
+@router.get("/schools")
+async def schools(category: str = Query(min_length=1, max_length=100),
+                  db: AsyncSession = Depends(get_db), _: User = Depends(editor)):
+    return (await db.scalars(text(f"""
+        SELECT DISTINCT d.provenance->>'school' AS school FROM documents d
+        WHERE d.category=:category AND {ELIGIBLE_SQL}
+          AND EXISTS (SELECT 1 FROM document_chunks c WHERE c.document_id=d.id)
+        ORDER BY school
+    """), {"category": category})).all()
+
+
 class Search(BaseModel):
+    school: str | None = Field(None, min_length=1, max_length=160)
     query: str = Field(min_length=2, max_length=500)
     category: str = Field(min_length=1, max_length=100)
 
@@ -117,7 +147,7 @@ class Search(BaseModel):
 @router.post("/search")
 async def search(request: Search, db: AsyncSession = Depends(get_db),
                  _: User = Depends(editor)):
-    results = await rag_service.retrieve(db, request.query, category=request.category)
+    results = await rag_service.retrieve(db, request.query, category=request.category, school=request.school)
     return {"results": [{"id": row["id"], "citation": row["citation"], "text": row["text"],
                           "semantic": row["similarity"] > 0} for row in results]}
 
@@ -127,7 +157,7 @@ async def quote(request: Search, db: AsyncSession = Depends(get_db),
                 _: User = Depends(editor)):
     if not get_settings().LIBRARY_AI_PREVIEW:
         raise HTTPException(503, "Подбор цитаты через DeepSeek выключен.")
-    chunks = await rag_service.retrieve(db, request.query, category=request.category)
+    chunks = await rag_service.retrieve(db, request.query, category=request.category, school=request.school)
     try:
         return {"match": await select_quote(request.query, chunks, llm_service)}
     except Exception as exc:

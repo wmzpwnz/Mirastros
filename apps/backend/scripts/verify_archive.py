@@ -55,6 +55,11 @@ def main():
         rebuilt["books"] = {str(code): row for code, row in rebuilt["books"].items()}
         if rebuilt != queue:
             raise SystemExit("Source ranges or attribution differ")
+        from scripts import check_miller, check_tarot_source
+        dreams = check_miller.check((Path(temp) / "g926.txt").read_text(encoding="utf8"),
+                                    json.loads((OUT.parent / "editions.json").read_text(encoding="utf8")))
+        tarot = check_tarot_source.check((Path(temp) / "g43548.txt").read_text(encoding="utf8"))
+        print(dreams, "Miller and", tarot, "Tarot passages verified")
         print(len(queue["items"]), "locators reproduced")
 
 

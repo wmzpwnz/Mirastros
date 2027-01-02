@@ -67,6 +67,8 @@ jobs:
       - name: Verify fresh database and authenticated API flow
         working-directory: apps/backend
         run: |
+          PYTHONPATH=. python -m scripts.client_contracts --check
+          PYTHONPATH=. python -m scripts.public_library --check
           python initialize_database.py --if-empty
           MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_library_week.py tests/test_rag_service.py
           MIRASTROS_TEST_POSTGRES=1 PYTHONPATH=. python -m pytest -q tests/test_platform.py tests/test_ai_controls.py tests/test_practice.py tests/test_day_links.py tests/test_editorial.py tests/test_archive_batch.py tests/test_auth.py tests/test_client_privacy.py tests/test_sky_standard.py tests/test_geometry.py tests/test_matrix_atlas.py tests/test_offline_journey.py

@@ -152,11 +152,31 @@ ILLUSTRATIONS = [
 ]
 
 
+JOURNEYS = [
+    ("dreams", "Что значит бабочка среди цветов?", "Butterfly"),
+    ("dreams", "Держала в руках золото", "Gold"),
+    ("dreams", "Мимо проехал поезд", "Train"),
+    ("dreams", "Снились душистые розы", "Roses"),
+    ("dreams", "Попасть на остров посреди потока", "Island"),
+    ("dreams", "Как Миллер описывает наступление весны?", "Spring"),
+    ("dreams", "Мне снилась гармоничная музыка", "Music"),
+    ("dreams", "Снился жемчуг", "Pearls"),
+    ("dreams", "Ехать верхом на слоне", "Elephant"),
+    ("dreams", "Ехать на белой лошади", "Horse"),
+    ("dreams", "Светлые облака над головой", "Clouds"),
+    ("dreams", "Сесть в лодку в весёлой компании", "Boat"),
+    ("dreams", "Как Уэйт описывает лошадь?", None),
+    ("dreams", "Снился электросамокат", None),
+    ("dreams", "Что у Миллера про квадрокоптер?", None),
+    ("tarot", "Как Миллер объяснял карту Солнце?", None),
+]
+
+
 async def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    suites = {"base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
+    suites = {"journeys": JOURNEYS, "base": CASES, "holdout": HOLDOUT, "challenge": CHALLENGE, "review": REVIEW, "water": WATER_AND_HOME, "week": WEEK, "deck": DECK, "symbols": SYMBOLS, "images": IMAGES, "objects": OBJECTS, "illustrations": ILLUSTRATIONS}
     for name in [*suites, "all"]:
         group.add_argument("--" + name, action="store_const", const=name, dest="suite")
     parser.add_argument("--strict", action="store_true", help="Exit nonzero on any missed answer or refusal")

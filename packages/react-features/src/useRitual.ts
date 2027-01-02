@@ -1,8 +1,10 @@
+import type {components} from '@mirastros-universal/shared-core/api.generated'
 import { useEffect, useRef, useState } from 'react'
 
 type Request = (path: string, options?: RequestInit) => Promise<Response>
 type Spread = {id: string; title: string; description: string; positions: string[]}
-type Reading = {
+export type Reading = {
+  reflection?: string | null
   reading_id: string; spread_id: string; question: string; interpretation: string
   timestamp: string; previous_id?: string
   cards: {id: number; position: string; name: string; reversed: boolean; interpretation: string}[]
@@ -66,7 +68,7 @@ export function useRitual(request: Request, uuid: () => string) {
       const key = JSON.stringify(data)
       if (envelope.current?.key !== key) envelope.current = {key, id: uuid()}
       const response = await request(root + 'reading', {
-        method: 'POST', body: JSON.stringify({...data, request_id: envelope.current.id})
+        method: 'POST', body: JSON.stringify({...data, request_id: envelope.current.id} satisfies components['schemas']['RitualRequest'])
       })
       if (response.status === 409) {
         fail('Этот вопрос уже продолжен. Откройте последнюю запись в истории.')
@@ -85,7 +87,13 @@ export function useRitual(request: Request, uuid: () => string) {
       wait(false)
     }
   }
-  return {spreads: spreads.filter(s => !parent || s.id !== 'daily'), spread, choices, pick, question, ask,
+  function updateNote(note: string | null) {
+    if (!result) return
+    const apply = (entry: Reading) => entry.reading_id === result.reading_id ? {...entry,reflection:note} : entry
+    setHistory(prev => prev.map(apply))
+    show(current => current && apply(current))
+  }
+  return {updateNote, spreads: spreads.filter(s => !parent || s.id !== 'daily'), spread, choices, pick, question, ask,
     change: (id: string) => {select(id); choose([]); fail('')}, history, result, parent, start, show,
     busy, ready, error, submit, reload: () => retry(n => n + 1)}
 }

@@ -3,6 +3,7 @@
  * Centralized API client for backend communication
  */
 
+import type { components } from '../../../../packages/shared-core/src/api.generated';
 import config from '../config';
 import type { ExplanationKind, ResultExplanation } from '../../../../packages/shared-core/src/types/explanation';
 import type { WelcomeState, WelcomeStep, WelcomePlace } from './welcomeTypes';
@@ -315,7 +316,7 @@ class ApiClient {
     // Use JSON format instead of form-urlencoded for consistency
     const response = await this.request<any>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password } satisfies components['schemas']['UserLogin']),
     });
 
     // Normalize response: convert snake_case to camelCase if needed
@@ -371,7 +372,7 @@ class ApiClient {
           full_name: data.full_name,
           preferred_language: data.preferredLanguage || 'ru',
           timezone: data.timezone || 'UTC',
-        }),
+        } satisfies components['schemas']['UserRegister']),
       });
     } catch (error) {
       if (!(error instanceof ApiConnectionError)) throw error;

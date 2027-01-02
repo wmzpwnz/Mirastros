@@ -18,6 +18,7 @@
     "esModuleInterop": true,
     "paths": {
       "@mirastros-universal/react-features/*": ["packages/react-features/src/*"],
+      "@mirastros-universal/shared-core/api.generated": ["packages/shared-core/src/api.generated.d.ts"],
       "@mirastros-universal/shared-core/platform-session": ["packages/shared-core/src/platform-session.ts"],
       "@mirastros-universal/shared-core": ["packages/shared-core/src/index.ts"],
       "@mirastros-universal/design-system": ["packages/design-system/src/index.ts"]

@@ -6,6 +6,11 @@ import { motifs } from '../../../components/live/links';
 import type { Passage } from '../../../components/live/MotifSources';
 import css from '../../../components/live/Memory.module.css';
 
+type Coverage = { category:string; materials:number; target:number; schools:number };
+const labels:Record<string,string> = {
+  runes:'Руны',tarot:'Таро',dreams:'Сны',iching:'Ицзин',lenormand:'Ленорман',
+  natal:'Натальная карта',horoscope:'Гороскоп',numerology:'Нумерология',destiny_matrix:'Матрица судьбы',
+};
 type Edition = {
   id: number;
   title: string;
@@ -29,13 +34,33 @@ export default function Library() {
     api
       .request<Passage[]>('/documents/passages', { cache: 'no-store' })
       .then(list);
+  const [coverage, setCoverage] = useState<Coverage[]>([]);
+  const total = coverage.reduce((sum,row) => sum + row.materials,0);
+  const [school, chooseSchool] = useState('');
+  const [schools, listSchools] = useState<string[]>([]);
   const [category, choose] = useState('runes');
   const [question, ask] = useState('');
   const [results, show] = useState<Result[]>();
   const [quote, setQuote] = useState<Quote | null>();
   const [busy, working] = useState(false);
   const [message, tell] = useState('');
-  const load = () => api.request<Edition[]>('/documents/editions').then(save);
+  useEffect(() => {
+    let current = true;
+    listSchools([]);
+    chooseSchool('');
+    api.request<string[]>('/documents/schools?category=' + encodeURIComponent(category), {cache:'no-store'})
+      .then(items => { if (current) listSchools(items); })
+      .catch(() => { if (current) tell('Не удалось загрузить список школ.'); });
+    return () => { current = false; };
+  }, [category, coverage]);
+  const load = async () => {
+    const [editions, stats] = await Promise.all([
+      api.request<Edition[]>('/documents/editions'),
+      api.request<Coverage[]>('/documents/coverage', {cache:'no-store'}),
+    ]);
+    save(editions);
+    setCoverage(stats);
+  };
   useEffect(() => {
     load().catch(() =>
       tell('Нужен подтверждённый аккаунт редактора или доступ к серверу.')
@@ -60,7 +85,7 @@ export default function Library() {
   async function search(ai: boolean) {
     const options = {
       method: 'POST',
-      body: JSON.stringify({ query: question, category }),
+      body: JSON.stringify({ query: question, category, school: school || undefined }),
     };
     if (ai) {
       setQuote(undefined);
@@ -85,6 +110,17 @@ export default function Library() {
   return (
     <main className={css.memory} style={{ maxWidth: 850 }}>
       <h1>✧ Библиотека Mirastros</h1>
+      {coverage.length>0 && <section>
+        <h2>Допущено к поиску · {total} из {coverage.reduce((n,r)=>n+r.target,0)}</h2>
+        <p>Первый рубеж · 1 000 материалов. Переводы одного архивного отрывка считаются один раз.</p>
+        <progress value={Math.min(1000,total)} max={1000} aria-label="Первая тысяча" style={{width:'100%'}}/>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,165px),1fr))',gap:8}}>
+          {coverage.map(row => <button key={row.category} disabled={busy}
+            onClick={()=>{choose(row.category);reset()}} aria-pressed={category===row.category}>
+            {labels[row.category]}<br/>{row.materials} / {row.target}<br/>Школ · {row.schools}
+          </button>)}
+        </div>
+      </section>}
       <p role="status">{busy ? 'Запрос обрабатывается…' : message}</p>
       {docs && (
         <fieldset className={css.editor} disabled={busy}>
@@ -97,21 +133,18 @@ export default function Library() {
                 reset();
               }}
             >
-              {Object.entries({
-                runes: 'Руны',
-                tarot: 'Таро',
-                dreams: 'Сны',
-                iching: 'Ицзин',
-                lenormand: 'Ленорман',
-                natal: 'Натальная карта',
-                horoscope: 'Гороскоп',
-                numerology: 'Нумерология',
-                destiny_matrix: 'Матрица судьбы',
-              }).map(([v, n]) => (
+              {Object.entries(labels).map(([v, n]) => (
                 <option key={v} value={v}>
                   {n}
                 </option>
               ))}
+            </select>
+          </label>
+          <label>
+            Школа или традиция
+            <select value={school} onChange={event => {chooseSchool(event.target.value);reset();}}>
+              <option value="">Все издания раздела</option>
+              {schools.map(value => <option key={value} value={value}>{value}</option>)}
             </select>
           </label>
           <form

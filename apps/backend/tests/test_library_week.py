@@ -46,6 +46,16 @@ async def test_library_and_private_week(monkeypatch):
 
     async with engine.connect() as conn:
         transaction = await conn.begin()
+        from scripts.library_batch import apply, export, prepare
+        row = next(export()).model_copy(update=dict(school="Test", rights="Test", reviewer="Test",
+                                                   rights_confirmed=True, context_confirmed=True))
+        async with AsyncSession(conn, expire_on_commit=False, join_transaction_mode="create_savepoint") as batch:
+            nested = await conn.begin_nested()
+            assert await apply(batch, prepare([row])) == 1
+            assert await apply(batch, prepare([row])) == 0
+            with pytest.raises(ValueError, match="existing edition differs"):
+                await apply(batch, prepare([row.model_copy(update={"school":"Changed"})]))
+            await nested.rollback()
         async with AsyncSession(conn, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
             category = str(uuid4())
             meta = dict(status="released", rights="Тест", author="А", edition="1", school="Тест")
@@ -130,6 +140,9 @@ async def check_editor_routes(db, user, category):
             form, confirmed="true", category="runes", locator=row["id"],
             content=row["content"], author=row["author"], source=row["url"]))
         assert release.status_code == 200
+        coverage = (await client.get("/documents/coverage")).json()
+        assert sum(r["target"] for r in coverage) == 7500
+        assert next(r for r in coverage if r["category"] == "runes")["materials"] >= 1
         after = (await client.get(url)).json()
         assert after["remaining"] == before["remaining"] - 1
         assert after["released_locators"] == before["released_locators"] + 1
@@ -140,6 +153,10 @@ async def check_editor_routes(db, user, category):
         response = await client.post("/documents/editions", data=dict(form, confirmed="true"))
         assert response.status_code == 200
         doc = response.json()["id"]
+        assert "Тест" in (await client.get("/documents/schools", params={"category": category})).json()
+        wrong = await client.post("/documents/search", json=dict(
+            query="Тестовый фрагмент", category=category, school="Другая"))
+        assert wrong.json() == {"results": []}
         search = await client.post("/documents/search", json=dict(query="Тестовый фрагмент", category=category))
         assert "Редакция" in search.json()["results"][0]["citation"]
         assert (await client.put(f"/documents/{doc}", json=form)).status_code == 409

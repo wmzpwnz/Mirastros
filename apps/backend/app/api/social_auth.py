@@ -107,6 +107,28 @@ async def apple_login(
     )
 
 
+@router.post("/resume", response_model=AuthResponse)
+async def resume_mini_app(
+    proof: AccountLinkRequest, db: AsyncSession = Depends(get_db)
+):
+    """Authenticate an already linked host identity without creating or changing an account."""
+    if proof.provider not in ("telegram", "vk"):
+        raise HTTPException(422, "Unsupported mini app")
+    try:
+        identity = await social_auth_service.verify_link_request(proof)
+    except SocialAuthError as exc:
+        raise _social_auth_http_error(exc) from exc
+    user = await social_auth_service.find_user_by_social_id(db, identity.provider, identity.provider_id)
+    if user is None:
+        raise HTTPException(409, "account_not_linked")
+    claims = {"sub": str(user.id)}
+    return AuthResponse(
+        user=UserResponse.model_validate(user),
+        access_token=create_access_token(data=claims),
+        refresh_token=create_refresh_token(data=claims),
+    )
+
+
 @router.post("/telegram", response_model=AuthResponse)
 async def telegram_login(
     telegram_data: TelegramAuthData,

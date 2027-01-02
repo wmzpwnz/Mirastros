@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 
-import { useEffect } from 'react'
+
 
 import { useAuth } from '../contexts/AuthContext'
 import { CosmicBackground } from '../components/CosmicBackground'
@@ -11,14 +11,6 @@ import { Button, Spinner, Badge } from '@mirastros-universal/design-system'
 export default function Home() {
   const router = useRouter()
   const { auth, isLoading, isAuthenticated } = useAuth()
-
-  useEffect(() => {
-    // Initialize Telegram WebApp
-    void import('@twa-dev/sdk').then(({default: sdk}) => {
-      sdk.ready()
-      sdk.expand()
-    })
-  }, [])
 
   if (isLoading) {
     return (

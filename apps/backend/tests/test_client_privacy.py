@@ -72,10 +72,16 @@ async def test_linked_accounts_continue_one_question(monkeypatch):
                 assert first.status_code == 200
                 for provider, proof in [("telegram", {"init_data": "fixture"}), ("vk", {"access_token": "fixture"})]:
                     link = dict(provider=provider, **proof)
+                    # A valid launch is not consent to create an account.
+                    unlinked = await c.post("/auth/social/resume", json=link)
+                    assert unlinked.status_code == 409 and unlinked.json()["detail"] == "account_not_linked"
                     assert (await c.post("/auth/social/link", json=link, headers=headers(account))).status_code == 200
                     assert (await c.post("/auth/social/link", json=link, headers=headers(other))).status_code == 400
                     launched = (await c.post("/auth/social/" + provider, json=proof)).json()
                     assert launched["user"]["id"] == account["user"]["id"]
+                    resumed = await c.post("/auth/social/resume", json=link)
+                    assert resumed.status_code == 200 and resumed.json()["user"]["id"] == account["user"]["id"]
+                    assert (await c.get("/auth/me", headers=headers(resumed.json()))).status_code == 200
                     history = (await c.get(root + "history", headers=headers(launched))).json()["readings"]
                     assert history == [first.json()]
                 next_body = dict(body, request_id=str(uuid4()), previous_id=body["request_id"], question="Что изменилось?")

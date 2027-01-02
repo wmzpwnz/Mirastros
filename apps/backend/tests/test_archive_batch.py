@@ -28,3 +28,19 @@ def test_published_locators_are_counted_once_and_removed_from_priority_only():
     assert item not in after["items"]
     assert item in candidates("tarot", item["id"], 0, False, done)["items"]
     assert candidates("lenormand", "", 0, True)["remaining"] == 0
+
+
+def test_review_batch_requires_provenance_translation_credit_and_two_confirmations():
+    from scripts.library_batch import export, prepare
+    rows = list(export())
+    assert len(rows) == 1000 and not prepare(rows)
+    row = rows[0].model_copy(update=dict(school="Test", rights="Test", reviewer="Test",
+                                         rights_confirmed=True, context_confirmed=True))
+    assert prepare([row])[0]["provenance"]["original"]["locator"] == row.locator
+    for change in (dict(source="wrong"), dict(original=row.original+"!"), dict(reviewer=""),
+                   dict(rights_confirmed=False), dict(context_confirmed=False),
+                   dict(translation="Неподписанный перевод"), dict(archive="wrong")):
+        with pytest.raises(ValueError):
+            prepare([row.model_copy(update=change)])
+    with pytest.raises(ValueError):
+        prepare([row, row])

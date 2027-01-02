@@ -25,3 +25,8 @@
 .sky article img{float:left;width:clamp(82px,26%,150px);border:1px solid #bf9663;border-radius:6px;margin:0 16px 10px 0}
 @media (prefers-reduced-motion:no-preference){.sky article{animation:unveil .4s ease-out}}
 @keyframes unveil{from{opacity:0;transform:translateY(8px)}}
+
+.sky textarea{width:100%;margin:12px 0 4px;background:#120d18;color:#fff4e0;border:1px solid #ac8565;border-radius:10px;padding:12px;font-size:16px}
+.sky article button{margin:8px 0}
+.sky blockquote{margin-top:14px;border-left:1px solid #dfb477;padding-left:12px}
+.sky blockquote strong{font-size:18px}

@@ -1,0 +1,13 @@
+.sky{min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,5vw,36px);background:radial-gradient(ellipse at 50% 30%,#402343,#160e24 58%,#090911);color:#fff2dc}
+.panel{display:grid;gap:14px;width:min(100%,395px);min-width:0;background:linear-gradient(145deg,#2c1b33ee,#120f20);padding:clamp(20px,6vw,36px);border:1px solid #bc925f;border-radius:26px;box-shadow:inset 0 0 0 5px #1e1425,inset 0 0 0 6px #9a79554a,0 30px 60px #08071080;text-align:center}
+.seal{font:36px/62px Georgia;width:64px;height:64px;border:1px solid #a87d52;outline:1px dotted #e8c382;outline-offset:5px;border-radius:50%;margin:7px auto;color:#ffdc91;background:radial-gradient(#9d556177,transparent);text-shadow:0 0 18px #f7bd78}
+.panel small{letter-spacing:.22em;color:#e2c29d;font-size:11px}
+.panel h1{font:normal clamp(24px,6vw,32px)/1.1 Georgia,serif;color:#ffdd9c}
+.panel p{font:15px/1.5 system-ui;color:#e1d5e0;overflow-wrap:anywhere}
+.panel label{text-align:left;font-size:14px;color:#edcfad}
+.panel input,.panel button{display:block;width:100%;min-height:46px;border-radius:12px;border:1px solid #ac8565;padding:10px 12px;font-size:16px}
+.panel input{margin-top:5px;color:white;background:#100e18}
+.panel button{background:linear-gradient(110deg,#bf945d,#ffebbf,#deb879);color:#26182a;font-weight:600}
+.panel button~button{color:#f5d6a5;background:transparent}
+.panel button:disabled{opacity:.55}
+@media (max-height:480px){.seal{display:none}.sky{padding:10px}.panel{padding:16px;gap:8px;width:min(100%,510px)}}

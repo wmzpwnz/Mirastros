@@ -4,7 +4,8 @@ import { randomUUID } from 'expo-crypto'
 import { cards } from '@mirastros-universal/react-features/cardArt'
 import { Image, ScrollView, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRitual } from '@mirastros-universal/react-features/useRitual'
+import { useReadingMemory } from '@mirastros-universal/react-features/useReadingMemory'
+import { useRitual, type Reading as SavedReading } from '@mirastros-universal/react-features/useRitual'
 import { session } from '../src/services/api'
 import { useAuth } from '../src/contexts/AuthContext'
 
@@ -46,6 +47,7 @@ function Reading() {
         <Text className="text-lg text-[#efce94] my-2">{c.name}{c.reversed && ' · перевёрнутая'}</Text>
         <Text className="text-white leading-6">{c.interpretation}</Text>
       </View>)}
+      <ReadingMemory key={result.reading_id} reading={result} update={r.updateNote} />
       <Text accessibilityRole="button" className={link} onPress={() => r.start(result)}>Продолжить вопрос ›</Text>
       <Text accessibilityRole="button" className={link} onPress={() => r.start()}>Новый расклад</Text>
     </ScrollView> : !spread ? <Text className={link} onPress={r.error ? r.reload : undefined}>
@@ -84,4 +86,26 @@ function Reading() {
       </View>
     </View>}
   </SafeAreaView>
+}
+
+function ReadingMemory({reading,update}:{reading:SavedReading;update:(note:string|null)=>void}) {
+  const m = useReadingMemory(session.request,reading,update)
+  return <View className="my-4 p-4 border border-[#957443] rounded-xl">
+    <Text className="text-xl text-[#efce94]">Что изменилось?</Text>
+    <TextInput multiline maxLength={1000} editable={!m.saving} value={m.note} onChangeText={m.change}
+      accessibilityLabel="Личное наблюдение" placeholder="Что произошло после расклада?" placeholderTextColor="#c8b6bc"
+      className="my-3 border border-[#957443] p-3 text-white rounded-xl"/>
+    {m.dirty && <Text accessibilityRole="button" className="text-[#efce94] py-3" onPress={m.save}>
+      {m.note.trim()?'Сохранить наблюдение':'Удалить наблюдение'}</Text>}
+    {!!m.message && <Text className="text-white">{m.message}</Text>}
+    <Text className="text-white">{m.hint}</Text>
+    <Text accessibilityRole="button" disabled={m.dirty || m.saving} onPress={m.compare}
+      className="text-[#efce94] py-3">{m.label}</Text>
+    {m.matches?.length===0 && <Text className="text-white">{m.empty}</Text>}
+    {m.matches?.map(match => <View key={match.key} className="py-2">
+      <Text className="text-[#efce94]">{match.date} · {match.reason}</Text>
+      <Text className="text-white my-2">{match.excerpt}</Text>
+      <Text className="text-[#f3bfcb]">{match.prompt}</Text>
+    </View>)}
+  </View>
 }
