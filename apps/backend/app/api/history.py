@@ -5,6 +5,7 @@ from datetime import date
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from app.models.path_note import PathNote
+from app.services.path_links import MonthReview, month_review, References, SourceKind, SourcePreview, previews, validate_links
 from app.services.day_links import day_links
 from app.services.personal_path import PathCursor, PathPage, personal_path
 from fastapi import Response, APIRouter, Depends, HTTPException, status, Query
@@ -92,7 +93,42 @@ def check_account(data, response, user):
         raise HTTPException(409, "Аккаунт изменился. Откройте хронологию заново.")
 
 
+class MonthRequest(DayRequest):
+    month: str = Field(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")
+
+
+@router.post("/path/month")
+async def path_month(data: MonthRequest, response: Response, db: AsyncSession = Depends(get_db),
+                     current_user: User = Depends(get_current_user)) -> MonthReview:
+    check_account(data, response, current_user)
+    start = date.fromisoformat(data.month + "-01")
+    if data.month == "9999-12":
+        end = date.max
+    else:
+        end = date(start.year + start.month // 12, start.month % 12 + 1, 1)
+    return await month_review(db, current_user, start, end)
+
+
+class SourceRequest(DayRequest):
+    kind: SourceKind
+    offset: int = Field(default=0, ge=0, le=2147483647)
+
+
+class SourcePage(BaseModel):
+    items: list[SourcePreview]
+    more: bool
+
+
+@router.post("/path/sources")
+async def path_sources(data: SourceRequest, response: Response, db: AsyncSession = Depends(get_db),
+                       current_user: User = Depends(get_current_user)) -> SourcePage:
+    check_account(data, response, current_user)
+    items = await previews(db, current_user, data.kind, offset=data.offset)
+    return SourcePage(items=items[:20], more=len(items) > 20)
+
+
 class NoteContent(DayRequest):
+    links: References | None = None
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     day: date = Field(ge=date(1, 1, 2), le=date(9999, 12, 30))
     category: Literal["event", "question"]
@@ -131,7 +167,8 @@ async def locked_note(db, owner, key, version):
 async def create_note(data: NoteContent, response: Response, db: AsyncSession = Depends(get_db),
                       current_user: User = Depends(get_current_user)) -> UUID:
     check_account(data, response, current_user)
-    note = PathNote(user_id=current_user.id, **data.model_dump(exclude={"account", "consent"}))
+    fields = await validate_links(db, current_user, data.links)
+    note = PathNote(user_id=current_user.id, **fields, **data.model_dump(exclude={"account", "consent", "links"}))
     db.add(note)
     await db.flush()
     key = note.id
@@ -144,6 +181,8 @@ async def update_note(key: UUID, data: NoteUpdate, response: Response, db: Async
                       current_user: User = Depends(get_current_user)) -> UUID:
     check_account(data, response, current_user)
     note = await locked_note(db, current_user.id, key, data.version)
+    for field, value in (await validate_links(db, current_user, data.links)).items():
+        setattr(note, field, value)
     for field in ("day", "category", "topic", "text", "outcome", "resolved"):
         setattr(note, field, getattr(data, field))
     note.version += 1

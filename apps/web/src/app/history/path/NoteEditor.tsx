@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../../../services/api';
 import type { Entry } from '../../../../../../packages/react-features/src/path';
 import type { components } from '@mirastros-universal/shared-core/api.generated';
+import { SourcePicker, type Source } from './Sources';
 import css from './path.module.css';
 
 type Props = {
@@ -18,6 +19,7 @@ export default function NoteEditor({
   cancel,
   saved,
 }: Props) {
+  const [links, change] = useState<Source[]>(entry?.personal?.links ?? []);
   const dialog = useRef<HTMLDialogElement>(null);
   const [question, ask] = useState(entry?.kind === 'question');
   const [removing, confirm] = useState(false);
@@ -40,6 +42,7 @@ export default function NoteEditor({
     const base = { account, consent: true } as const;
     const content: components['schemas']['NoteContent'] = {
       ...base,
+      links: Object.fromEntries(links.map((s) => [s.kind, s.key])),
       day: get('day'),
       category: question ? 'question' : 'event',
       topic: get('topic'),
@@ -155,6 +158,7 @@ export default function NoteEditor({
               Вопрос решён
             </label>
           )}
+          <SourcePicker account={account} items={links} change={change} />
           {error && (
             <p role="alert">
               Изменения не подтверждены. Проверьте поля и соединение. Если

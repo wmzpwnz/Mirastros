@@ -19,3 +19,6 @@ class PathNote(Base):
     outcome = Column(String(1000))
     resolved = Column(Boolean, nullable=False)
     version = Column(Integer, nullable=False, default=1)
+    tarot_id = Column(UUID, ForeignKey("tarot_readings.id", ondelete="SET NULL"))
+    dream_id = Column(UUID, ForeignKey("dream_interpretations.id", ondelete="SET NULL"))
+    horoscope_id = Column(UUID, ForeignKey("horoscopes.id", ondelete="SET NULL"))

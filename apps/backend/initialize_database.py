@@ -64,15 +64,17 @@ if __name__ == '__main__':
         expected.get('natal_charts', set()).discard('calculation_metadata')
         expected['tarot_readings'].difference_update({'natal_context', 'reflection'})
         expected['dream_interpretations'].discard('reading_context')
-        if version != '021_path_notes':
+        if version != '022_path_links':
+            expected.get('path_notes', set()).difference_update({'tarot_id', 'dream_id', 'horoscope_id'})
+        if version not in ('021_path_notes', '022_path_links'):
             expected.pop('path_notes', None)
-        if version not in ('020_tarot_thread', '021_path_notes'):
+        if version not in ('020_tarot_thread', '021_path_notes', '022_path_links'):
             expected['tarot_readings'].discard('previous_id')
-        if version not in ('019_practice', '020_tarot_thread', '021_path_notes'):
+        if version not in ('019_practice', '020_tarot_thread', '021_path_notes', '022_path_links'):
             expected.pop('practice_reports', None)
-        if version not in ('018_bge', '019_practice', '020_tarot_thread', '021_path_notes'):
+        if version not in ('018_bge', '019_practice', '020_tarot_thread', '021_path_notes', '022_path_links'):
             expected.pop('bge_chunks', None)
-        if version not in ('017_ai_controls', '018_bge', '019_practice', '020_tarot_thread', '021_path_notes'):
+        if version not in ('017_ai_controls', '018_bge', '019_practice', '020_tarot_thread', '021_path_notes', '022_path_links'):
             expected.pop('ai_revisions', None)
         expected['documents'].discard('provenance')
         expected['document_chunks'].discard('page_number')
@@ -95,7 +97,7 @@ if __name__ == '__main__':
         # adopt the verified pre-sync baseline and let only forward migrations
         # run. Revision 013's descendant migrations normalize legacy indexes
         # and add user/natal metadata columns.
-        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences', '016_library', '017_ai_controls', '018_bge', '019_practice', '020_tarot_thread', '021_path_notes'}
+        known_current = {'013', 'a413fe158cd7', '621c0e90faba', '014_natal_metadata', '015_linked_experiences', '016_library', '017_ai_controls', '018_bge', '019_practice', '020_tarot_thread', '021_path_notes', '022_path_links'}
         if version not in known_current:
             if version is not None:
                 from alembic.script import ScriptDirectory

@@ -120,3 +120,33 @@ it('starts a new cursor for unresolved questions and keeps their text private on
   });
   expect(ui.queryByText('Как начать?')).toBeNull();
 });
+
+it('loads source previews and month totals only by explicit request', async () => {
+  vi.mocked(api.getCurrentUser).mockResolvedValue({ id: 'owner' } as never);
+  const request = vi
+    .mocked(api.request)
+    .mockResolvedValueOnce({ ...first, today: '2026-12-31' })
+    .mockResolvedValueOnce({
+      events: 2,
+      questions: 3,
+      resolved: 1,
+      linked: 1,
+      topics: ['дорога'],
+    });
+  const ui = render(<MyPath />);
+  fireEvent.click(ui.getByText('Показать мои записи'));
+  await ui.findByText('Итоги месяца');
+  expect(request).toHaveBeenCalledOnce();
+  fireEvent.click(ui.getByText('Итоги месяца'));
+  fireEvent.click(ui.getByText('Показать итоги'));
+  await ui.findByText('Повторяющиеся темы · дорога');
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({
+    account: 'owner',
+    consent: true,
+    month: '2026-12',
+  });
+  fireEvent.change(ui.getByLabelText('Месяц'), {
+    target: { value: '2027-01' },
+  });
+  expect(ui.queryByText('Повторяющиеся темы · дорога')).toBeNull();
+});

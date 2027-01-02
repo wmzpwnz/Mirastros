@@ -10,6 +10,8 @@ import {
   type Page,
 } from '../../../../../../packages/react-features/src/path';
 import type { components } from '@mirastros-universal/shared-core/api.generated';
+import { LinkedSources } from './Sources';
+import Month from './Month';
 import NoteEditor from './NoteEditor';
 import css from './path.module.css';
 
@@ -182,6 +184,11 @@ export default function MyPath() {
                 {openOnly ? 'Вся хронология' : 'Открытые вопросы'}
               </button>
             </div>
+            <Month
+              key={version.current}
+              today={page.today}
+              account={account.current}
+            />
             {notice && <p role="status">{notice}</p>}
             {editor && (
               <NoteEditor
@@ -297,6 +304,7 @@ export default function MyPath() {
                           <em>Что изменилось</em> · {e.observation}
                         </p>
                       )}
+                      <LinkedSources items={e.personal.links ?? []} />
                       <button disabled={busy} onClick={() => edit(e)}>
                         {e.kind === 'question' && !e.personal.resolved
                           ? 'Вернуться к вопросу'

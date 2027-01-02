@@ -56,3 +56,59 @@ async def test_private_events():
             await delete_note(key, NoteVersion(account=owner.id, consent=True, version=2), Response(), db, owner)
             assert len((await personal_path(db, owner)).entries) == 1
         await transaction.rollback()
+
+
+@pytest.mark.skipif(os.getenv("MIRASTROS_TEST_POSTGRES") != "1", reason="needs test postgres")
+@pytest.mark.asyncio
+async def test_sources_and_month():
+    from datetime import date
+    from app.api.history import path_sources, SourceRequest, path_month, MonthRequest
+    from app.models.dream_interpretation import DreamInterpretation
+    from app.models.tarot_reading import TarotReading
+    from app.models.horoscope import Horoscope, HoroscopePeriod
+    from sqlalchemy import delete
+
+    async with engine.connect() as conn:
+        transaction = await conn.begin()
+        async with AsyncSession(conn, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
+            user, stranger = [User(full_name="Тест", email=f"{uuid4()}@example.org") for _ in range(2)]
+            db.add_all([user, stranger])
+            await db.flush()
+            dream = DreamInterpretation(user_id=user.id, dream_description="Река", interpretation="private")
+            alien = DreamInterpretation(user_id=stranger.id, dream_description="secret", interpretation="private")
+            tarot = TarotReading(user_id=user.id, question="Выбор", interpretation="private", cards=[], spread_type="one")
+            forecasts = [Horoscope(user_id=owner, zodiac_sign="aries", period=HoroscopePeriod.MONTHLY,
+                                   date=date(2026, 12, 1), prediction="Прогноз") for owner in (user.id, None)]
+            db.add_all([dream, alien, tarot, *forecasts])
+            await db.flush()
+            base = dict(account=user.id, consent=True)
+            data = dict(**base, category="question", topic="Дом", day="2026-12-31", text="Где?")
+            for kind, source in [("dream", dream), ("tarot", tarot), ("horoscope", forecasts[0])]:
+                page = await path_sources(SourceRequest(**base, kind=kind), Response(), db, user)
+                assert [item.key for item in page.items] == [source.id]
+                assert "private" not in page.model_dump_json()
+            for links in [{"dream": alien.id}, {"horoscope": forecasts[1].id}]:
+                with pytest.raises(HTTPException) as exc:
+                    await create_note(NoteContent(**data, links=links), Response(), db, user)
+                assert exc.value.status_code == 404
+            links = dict(dream=dream.id, tarot=tarot.id, horoscope=forecasts[0].id)
+            key = await create_note(NoteContent(**data, links=links), Response(), db, user)
+            await create_note(NoteContent(**dict(data, category="event")), Response(), db, user)
+            await create_note(NoteContent(**dict(data, day="2027-01-01", resolved=True)), Response(), db, user)
+            await create_note(NoteContent(**dict(data, account=stranger.id)), Response(), db, stranger)
+            report = await path_month(MonthRequest(**base, month="2026-12"), Response(), db, user)
+            assert report.model_dump() == dict(events=1, questions=1, linked=1, resolved=0, topics=["дом"])
+            async def linked():
+                result = await personal_path(db, user, open_only=True)
+                return {s.kind: s.key for s in result.entries[0].personal.links}
+            assert await linked() == links
+            with pytest.raises(HTTPException):
+                await update_note(key, NoteUpdate(**data, links={"dream": alien.id}, version=1), Response(), db, user)
+            await update_note(key, NoteUpdate(**data, version=1), Response(), db, user)
+            assert await linked() == links
+            await db.execute(delete(TarotReading).where(TarotReading.id == tarot.id))
+            assert await linked() == {"dream": dream.id, "horoscope": forecasts[0].id}
+            await update_note(key, NoteUpdate(**data, version=2, links={}), Response(), db, user)
+            assert not await linked()
+            assert await db.get(DreamInterpretation, dream.id)
+        await transaction.rollback()

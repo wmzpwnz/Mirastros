@@ -210,3 +210,26 @@
 .path article button {
   margin: 12px 0 0;
 }
+.sources {
+  padding: 10px 0;
+  margin: 6px 0 12px;
+  border-block: 1px solid #b5976844;
+  color: #ebc99a;
+}
+.sources summary {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 8px 0;
+}
+.choices {
+  max-height: 34dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.choices button {
+  display: block;
+  text-align: left;
+  width: calc(100% - 8px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

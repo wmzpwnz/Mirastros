@@ -2281,6 +2281,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/history/path/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Path Month */
+        post: operations["path_month_history_path_month_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history/path/notes": {
         parameters: {
             query?: never;
@@ -2311,6 +2328,23 @@ export interface paths {
         post?: never;
         /** Delete Note */
         delete: operations["delete_note_history_path_notes__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/path/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Path Sources */
+        post: operations["path_sources_history_path_sources_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6928,6 +6962,35 @@ export interface components {
             /** Themes */
             themes: string[];
         };
+        /** MonthRequest */
+        MonthRequest: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
+            /** Month */
+            month: string;
+        };
+        /** MonthReview */
+        MonthReview: {
+            /** Events */
+            events: number;
+            /** Linked */
+            linked: number;
+            /** Questions */
+            questions: number;
+            /** Resolved */
+            resolved: number;
+            /** Topics */
+            topics: string[];
+        };
         /**
          * NatalChartCalculateRequest
          * @description Request to calculate natal chart
@@ -7024,6 +7087,7 @@ export interface components {
              * Format: date
              */
             day: string;
+            links?: components["schemas"]["References"] | null;
             /** Outcome */
             outcome?: string | null;
             /**
@@ -7059,6 +7123,7 @@ export interface components {
              * Format: date
              */
             day: string;
+            links?: components["schemas"]["References"] | null;
             /** Outcome */
             outcome?: string | null;
             /**
@@ -7606,6 +7671,8 @@ export interface components {
              * Format: date
              */
             day: string;
+            /** Links */
+            links?: components["schemas"]["SourcePreview"][];
             /** Resolved */
             resolved: boolean;
             /** Topic */
@@ -7924,6 +7991,15 @@ export interface components {
             readings: components["schemas"]["ReadingHistoryItem"][];
             /** Total */
             total: number;
+        };
+        /** References */
+        References: {
+            /** Dream */
+            dream?: string | null;
+            /** Horoscope */
+            horoscope?: string | null;
+            /** Tarot */
+            tarot?: string | null;
         };
         /** Reflection */
         Reflection: {
@@ -8252,6 +8328,59 @@ export interface components {
             timestamp: string;
             /** Yearly Themes */
             yearly_themes: string[];
+        };
+        /** SourcePage */
+        SourcePage: {
+            /** Items */
+            items: components["schemas"]["SourcePreview"][];
+            /** More */
+            more: boolean;
+        };
+        /** SourcePreview */
+        SourcePreview: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tarot" | "dream" | "horoscope";
+            /** Period */
+            period?: string | null;
+        };
+        /** SourceRequest */
+        SourceRequest: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tarot" | "dream" | "horoscope";
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
         };
         /**
          * SpecialPoint
@@ -12688,6 +12817,39 @@ export interface operations {
             };
         };
     };
+    path_month_history_path_month_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_note_history_path_notes_post: {
         parameters: {
             query?: never;
@@ -12778,6 +12940,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    path_sources_history_path_sources_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcePage"];
                 };
             };
             /** @description Validation Error */
