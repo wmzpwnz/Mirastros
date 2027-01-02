@@ -3,6 +3,7 @@ from typing import Optional, Literal
 from uuid import UUID
 from pydantic import BaseModel
 from app.services.day_links import day_links
+from app.services.personal_path import PathCursor, PathPage, personal_path
 from fastapi import Response, APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -68,6 +69,19 @@ async def list_history(
 class DayRequest(BaseModel):
     account: UUID
     consent: Literal[True]
+
+
+class PathRequest(DayRequest):
+    before: Optional[PathCursor] = None
+
+
+@router.post("/path", response_model=PathPage)
+async def path(data: PathRequest, response: Response, db: AsyncSession = Depends(get_db),
+               current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    if data.account != current_user.id:
+        raise HTTPException(409, "Аккаунт изменился. Откройте хронологию заново.")
+    return await personal_path(db, current_user, data.before)
 
 
 @router.post("/day-links")

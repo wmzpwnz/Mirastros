@@ -2264,6 +2264,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/history/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Path */
+        post: operations["path_history_path_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history/stats": {
         parameters: {
             query?: never;
@@ -7311,6 +7328,60 @@ export interface components {
         PasswordResetResponse: {
             /** Message */
             message: string;
+        };
+        /** PathCursor */
+        PathCursor: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal";
+            /**
+             * Stamp
+             * Format: date-time
+             */
+            stamp: string;
+        };
+        /** PathEntry */
+        PathEntry: {
+            /** Excerpt */
+            excerpt: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal";
+            /** Observation */
+            observation: string | null;
+            /** Time */
+            time: string;
+        };
+        /** PathPage */
+        PathPage: {
+            before: components["schemas"]["PathCursor"] | null;
+            /** Entries */
+            entries: components["schemas"]["PathEntry"][];
+            /** Zone */
+            zone: string;
+        };
+        /** PathRequest */
+        PathRequest: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            before?: components["schemas"]["PathCursor"] | null;
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
         };
         /**
          * PaymentCreateRequest
@@ -12432,6 +12503,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    path_history_path_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PathPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

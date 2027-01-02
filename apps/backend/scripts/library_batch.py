@@ -40,14 +40,31 @@ def export(keys=None):
                      rights_confirmed=False, context_confirmed=False)
 
 
+PILOT_LOCATIONS = {
+    "34816-634-636": "с. 25 · I",
+    "34816-693-695": "с. 26 · III",
+    "34816-702-703": "с. 26 · III",
+    "34816-711-712": "с. 26 · III",
+    "34816-798-799": "с. 28 · VI и VII",
+    "34816-890-891": "с. 30 · X",
+    "0-4322-4324": "с. 57",
+    "0-4326-4328": "с. 57",
+    "0-4330-4334": "с. 57",
+    "0-4336-4338": "с. 57",
+    "0-4340-4342": "с. 57",
+    "0-4351-4353": "с. 58",
+}
+
+
 def history_pilot():
     """Unapproved notes for the editor. The original, including OCR, stays intact."""
     path = Path(__file__).parents[1] / "app/data/history_pilot.json"
     for locator, subtitle, draft in json.loads(path.read_text(encoding="utf-8")):
         row, = export([locator])
+        section = PILOT_LOCATIONS[locator]
         school = {"runes": "Мейсхау · историческая эпиграфика",
                   "iching": "Цянь · английский перевод Джеймса Легга, 1882"}[row.category]
-        yield Review.model_validate({**row.model_dump(), "school": school, "translation": draft,
+        yield Review.model_validate({**row.model_dump(), "edition": f"{row.edition} · {section}", "school": school, "translation": draft,
                                      "title": _queue()[locator]["title"] + " · " + subtitle})
 
 

@@ -61,6 +61,7 @@ export default function IChingPage() {
           <h1 className="font-cinzel text-4xl font-bold text-white mb-4">
             И-Цзин
           </h1>
+          <Link className="text-amber-200" href="/methods/v1/sources#iching" target="_blank" rel="noopener noreferrer">Как читать исторический источник</Link>
           <p className="text-gray-400 max-w-2xl mx-auto">
             Книга Перемен — древнейший китайский оракул
           </p>

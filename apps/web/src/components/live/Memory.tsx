@@ -201,6 +201,7 @@ export function Memory() {
         >
           {view === 'month' ? 'Закрыть сводку' : 'Мои 30 дней'}
         </button>
+        <Link href="/history/path">Мой путь · хронология</Link>
         <Link href="/methods/v1#memory">Как это работает?</Link>
       </div>
       {open && <Comparison />}

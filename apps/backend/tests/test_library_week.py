@@ -98,6 +98,12 @@ async def test_library_and_private_week(monkeypatch):
                                     interpretation="private", cards=[], question="Дом",
                                     created_at=datetime(2026, 1, 1, hour)))
             await db.flush()
+            for locator in ("34816-702-703", "0-4322-4324"):
+                await rag_service.ingest_document(db, "Historical", "Историческая рукопись", "test",
+                    category, provenance=dict(meta, original={"locator":locator,"first":int(locator.split("-")[1]),"last":int(locator.split("-")[2])}, school=locator))
+                assert await rag_service.retrieve(db, "рукопись", category=category, school=locator)
+                assert not await rag_service.get_context(db, "рукопись", category=category, school=locator)
+            await check_personal_path(db, users)
             await check_dense_index(db, category+"-dense", monkeypatch)
             await check_editor_routes(db, users[0], category)
             await check_accounts(db, users, monkeypatch)
@@ -311,3 +317,40 @@ async def check_dense_index(db, category, monkeypatch):
         await db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == key))
         assert not await db.scalar(select(DenseChunk.chunk_id).where(DenseChunk.chunk_id.in_(ids)))
         await db.execute(delete(Document).where(Document.id == key))
+
+
+async def check_personal_path(db, users):
+    from app.api.history import PathRequest, path
+    from app.services.personal_path import personal_path
+    from app.models.dream_interpretation import DreamInterpretation
+    from app.models.natal_chart import NatalChart
+    from fastapi import HTTPException, Response
+    from pydantic import ValidationError
+
+    user, other = users
+    async with db.begin_nested() as session:
+        user.timezone = "Europe/Moscow"
+        at = datetime(2026, 1, 1, 21)
+        db.add_all([DreamInterpretation(user_id=user.id, created_at=at,
+                                        dream_description="Дом", interpretation="private"),
+                    NatalChart(user_id=user.id, calculated_at=at, planets={"private":1}, houses=[], aspects=[])])
+        await db.flush()
+        with pytest.raises(ValidationError):
+            PathRequest(account=user.id, consent=False)
+        request = PathRequest(account=user.id, consent=True)
+        with pytest.raises(HTTPException) as exc:
+            await path(request, Response(), db, other)
+        assert exc.value.status_code == 409
+        response = Response()
+        page = await path(request, response, db, user)
+        assert "no-store" in response.headers["Cache-Control"]
+        assert len(page.entries) == 4 and "private" not in page.model_dump_json()
+        assert [r.time[:10] for r in page.entries] == ["2026-01-02"]*3 + ["2026-01-01"]
+        cursor, entries = None, []
+        for _ in range(4):
+            chunk = await personal_path(db, user, cursor, 1)
+            entries.extend(chunk.entries)
+            cursor = chunk.before
+        assert entries == page.entries and cursor is None
+        await session.rollback()
+    await db.refresh(user)

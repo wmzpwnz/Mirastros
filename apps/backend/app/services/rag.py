@@ -185,7 +185,7 @@ class RAGService:
             await db.commit()
         return key
 
-    async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid", school=None):
+    async def retrieve(self, db, query, top_k=None, category=None, *, mode="hybrid", school=None, for_reading=False):
         if not query.strip():
             return []
         author, original = author_request(query[:500])
@@ -210,6 +210,12 @@ class RAGService:
                     aliases.append(word)
                     params["q"] += " OR " + word
         where = ELIGIBLE_SQL
+        if for_reading:
+            # Farrer records inscriptions. Legge comments on particular lines.
+            # Neither belongs in a general reading chosen by semantic similarity.
+            where += """ AND coalesce(d.provenance->'original'->>'locator','')
+                            !~ '^(34816|0)-'
+                         AND coalesce(d.provenance->>'scope','') <> 'historical'"""
         if category == "tarot":
             # A request to locate a depicted object needs explicit evidence.
             # An abstract association alone cannot establish what is pictured.
@@ -323,7 +329,7 @@ class RAGService:
         return "\n\n".join(f"[S{c['id']}] {c['citation']}\n{c['text']}" for c in chunks)
 
     async def get_context(self, db, query, category=None, *, school=None):
-        rows = await self.retrieve(db, query, category=category, school=school)
+        rows = await self.retrieve(db, query, category=category, school=school, for_reading=True)
         # Without an explicit choice keep a single tradition in each model prompt.
         if rows and rows[0].get("provenance"):
             selected = rows[0]["provenance"].get("school")

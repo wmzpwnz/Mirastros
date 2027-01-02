@@ -1,0 +1,143 @@
+.path {
+  max-width: 780px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 36px) clamp(14px, 4vw, 30px) 110px;
+  color: #eee5ee;
+  font: 16px/1.5 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.path header {
+  text-align: center;
+  background: radial-gradient(ellipse, #51234978, transparent 70%);
+  padding: clamp(12px, 4vh, 36px) 0;
+}
+.path nav,
+.event {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.path h1,
+.path h2 {
+  color: #f2d4a0;
+  font: normal clamp(38px, 6vw, 58px) / 1.12 Georgia, serif;
+  margin: 8px 0;
+}
+.path h2 {
+  font-size: clamp(22px, 4vw, 28px);
+}
+.path small {
+  letter-spacing: 0.23em;
+  color: #e3bc96;
+}
+.path p {
+  margin: 8px 0;
+  color: #d9cad8;
+}
+.path a,
+.path em {
+  color: #ecc891;
+}
+.path button,
+.path input,
+.path select {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #977144;
+  color: #fae3c1;
+  background: #1f182b;
+  border-radius: 12px;
+  font: inherit;
+  padding: 9px 13px;
+  min-height: 44px;
+}
+.path button {
+  cursor: pointer;
+  background: linear-gradient(#452a3d, #261928);
+  margin: 3px;
+}
+.path button[aria-pressed='true'] {
+  color: #1b111b;
+  background: #efcb97;
+}
+.path :focus-visible {
+  outline: 2px solid #f0c48d;
+  outline-offset: 3px;
+}
+.panel {
+  padding: clamp(17px, 4vw, 28px);
+  border: 1px solid #a87b4c;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #2c1c36, #101121);
+  box-shadow: inset 0 0 0 4px #18101e, inset 0 0 0 5px #cbac7044;
+}
+.tools {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+.panel:has(.tools) p {
+  font-size: 14px;
+}
+.day {
+  margin: 26px 0 0 6px;
+  border-left: 1px solid #ad8d6373;
+  padding-left: 22px;
+}
+.day h2 {
+  position: relative;
+}
+.day h2:before {
+  content: '';
+  position: absolute;
+  left: -28px;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: #edc894;
+  box-shadow: 0 0 13px #d59868;
+}
+.event {
+  align-items: flex-start;
+  padding: 15px 0;
+  border-bottom: 1px solid #9876a43b;
+  text-decoration: none;
+}
+.event div {
+  flex: 1;
+  min-width: 0;
+}
+.event time {
+  color: #d2afbf;
+  font-variant-numeric: tabular-nums;
+}
+.event p {
+  white-space: pre-wrap;
+  font-size: 15px;
+  margin-bottom: 0;
+}
+.event strong {
+  font: normal 21px Georgia, serif;
+}
+.event:hover strong {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  .tools {
+    grid-template-columns: 1fr;
+  }
+  .day {
+    padding-left: 15px;
+  }
+  .day h2:before {
+    left: -21px;
+  }
+  .event {
+    gap: 9px;
+  }
+  .path button {
+    font-size: 15px;
+  }
+}
