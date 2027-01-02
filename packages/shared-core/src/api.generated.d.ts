@@ -2281,6 +2281,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/history/path/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Note */
+        post: operations["create_note_history_path_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/history/path/notes/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Note */
+        put: operations["update_note_history_path_notes__key__put"];
+        post?: never;
+        /** Delete Note */
+        delete: operations["delete_note_history_path_notes__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/history/stats": {
         parameters: {
             query?: never;
@@ -6966,6 +7001,94 @@ export interface components {
             /** Planet */
             planet: string;
         };
+        /** NoteContent */
+        NoteContent: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "event" | "question";
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Outcome */
+            outcome?: string | null;
+            /**
+             * Resolved
+             * @default false
+             */
+            resolved?: boolean;
+            /** Text */
+            text: string;
+            /** Topic */
+            topic: string;
+        };
+        /** NoteUpdate */
+        NoteUpdate: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "event" | "question";
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Outcome */
+            outcome?: string | null;
+            /**
+             * Resolved
+             * @default false
+             */
+            resolved?: boolean;
+            /** Text */
+            text: string;
+            /** Topic */
+            topic: string;
+            /** Version */
+            version: number;
+        };
+        /** NoteVersion */
+        NoteVersion: {
+            /**
+             * Account
+             * Format: uuid
+             */
+            account: string;
+            /**
+             * Consent
+             * @constant
+             * @enum {boolean}
+             */
+            consent: true;
+            /** Version */
+            version: number;
+        };
         /**
          * NotificationPreferences
          * @description Schema for notification preferences
@@ -7337,7 +7460,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal";
+            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal" | "event" | "question";
             /**
              * Stamp
              * Format: date-time
@@ -7354,9 +7477,10 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal";
+            kind: "dreams" | "tarot" | "iching" | "lenormand" | "numerology" | "synastry" | "natal" | "event" | "question";
             /** Observation */
             observation: string | null;
+            personal?: components["schemas"]["PersonalDetails"] | null;
             /** Time */
             time: string;
         };
@@ -7365,6 +7489,11 @@ export interface components {
             before: components["schemas"]["PathCursor"] | null;
             /** Entries */
             entries: components["schemas"]["PathEntry"][];
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
             /** Zone */
             zone: string;
         };
@@ -7382,6 +7511,11 @@ export interface components {
              * @enum {boolean}
              */
             consent: true;
+            /**
+             * Open Only
+             * @default false
+             */
+            open_only?: boolean;
         };
         /**
          * PaymentCreateRequest
@@ -7464,6 +7598,20 @@ export interface components {
             payment_id: string;
             /** Status */
             status: string;
+        };
+        /** PersonalDetails */
+        PersonalDetails: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Resolved */
+            resolved: boolean;
+            /** Topic */
+            topic: string;
+            /** Version */
+            version: number;
         };
         /**
          * PersonalTransitsRequest
@@ -12527,6 +12675,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PathPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_note_history_path_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteContent"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_note_history_path_notes__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_note_history_path_notes__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
             /** @description Validation Error */

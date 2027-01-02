@@ -21,6 +21,7 @@ from app.models.notification_preference import NotificationPreference
 from app.models.lenormand_reading import LenormandReading
 from app.models.synastry import Synastry
 from app.models.astro_context import AstroContext
+from app.models.path_note import PathNote
 
 __all__ = [
     "Document",
@@ -53,4 +54,5 @@ __all__ = [
     "LenormandReading",
     "Synastry",
     "AstroContext",
+    "PathNote",
 ]

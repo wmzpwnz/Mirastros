@@ -77,3 +77,46 @@ it('rejects late replies on logout', async () => {
   });
   expect(ui.queryByText('Мой вопрос')).toBeNull();
 });
+
+it('starts a new cursor for unresolved questions and keeps their text private on logout', async () => {
+  vi.mocked(api.getCurrentUser).mockResolvedValue({ id: 'owner' } as never);
+  const request = vi
+    .mocked(api.request)
+    .mockResolvedValueOnce(first)
+    .mockResolvedValueOnce({
+      zone: first.zone,
+      before: null,
+      entries: [
+        {
+          time: '2026-03-08',
+          kind: 'question',
+          key: '4',
+          excerpt: 'Как начать?',
+          personal: {
+            topic: 'Учёба',
+            resolved: false,
+            version: 1,
+            day: '2026-03-08',
+          },
+        },
+      ],
+    });
+  const ui = render(<MyPath />);
+  fireEvent.click(ui.getByText('Показать мои записи'));
+  fireEvent.click(await ui.findByText('Открытые вопросы'));
+  await ui.findByText('Вернуться к вопросу');
+  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual({
+    account: 'owner',
+    consent: true,
+    open_only: true,
+  });
+  expect(ui.queryByText('Мой вопрос')).toBeNull();
+  fireEvent.change(ui.getByLabelText('Поиск по отрывкам'), {
+    target: { value: 'учёба' },
+  });
+  expect(ui.getByText('Как начать?')).toBeTruthy();
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'accessToken' }));
+  });
+  expect(ui.queryByText('Как начать?')).toBeNull();
+});

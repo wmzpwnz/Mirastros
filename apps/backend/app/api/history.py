@@ -1,7 +1,10 @@
 """Unified consultation history API"""
 from typing import Optional, Literal
 from uuid import UUID
-from pydantic import BaseModel
+from datetime import date
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
+from app.models.path_note import PathNote
 from app.services.day_links import day_links
 from app.services.personal_path import PathCursor, PathPage, personal_path
 from fastapi import Response, APIRouter, Depends, HTTPException, status, Query
@@ -72,16 +75,90 @@ class DayRequest(BaseModel):
 
 
 class PathRequest(DayRequest):
+    open_only: bool = False
     before: Optional[PathCursor] = None
 
 
 @router.post("/path", response_model=PathPage)
 async def path(data: PathRequest, response: Response, db: AsyncSession = Depends(get_db),
                current_user: User = Depends(get_current_user)):
+    check_account(data, response, current_user)
+    return await personal_path(db, current_user, data.before, open_only=data.open_only)
+
+
+def check_account(data, response, user):
     response.headers["Cache-Control"] = "private, no-store"
-    if data.account != current_user.id:
+    if data.account != user.id:
         raise HTTPException(409, "Аккаунт изменился. Откройте хронологию заново.")
-    return await personal_path(db, current_user, data.before)
+
+
+class NoteContent(DayRequest):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    day: date = Field(ge=date(1, 1, 2), le=date(9999, 12, 30))
+    category: Literal["event", "question"]
+    topic: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=1000)
+    outcome: str | None = Field(default=None, max_length=1000)
+    resolved: bool = False
+
+    @model_validator(mode="after")
+    def check_category(self):
+        if self.resolved and self.category != "question":
+            raise ValueError("Закрыть можно только вопрос.")
+        return self
+
+
+class NoteVersion(DayRequest):
+    version: int = Field(ge=1)
+
+
+class NoteUpdate(NoteContent, NoteVersion):
+    pass
+
+
+async def locked_note(db, owner, key, version):
+    note = await db.scalar(select(PathNote).where(
+        PathNote.id == key, PathNote.user_id == owner
+    ).with_for_update().execution_options(populate_existing=True))
+    if note is None:
+        raise HTTPException(404, "Запись не найдена.")
+    if note.version != version:
+        raise HTTPException(409, "Запись изменилась. Откройте её заново.")
+    return note
+
+
+@router.post("/path/notes")
+async def create_note(data: NoteContent, response: Response, db: AsyncSession = Depends(get_db),
+                      current_user: User = Depends(get_current_user)) -> UUID:
+    check_account(data, response, current_user)
+    note = PathNote(user_id=current_user.id, **data.model_dump(exclude={"account", "consent"}))
+    db.add(note)
+    await db.flush()
+    key = note.id
+    await db.commit()
+    return key
+
+
+@router.put("/path/notes/{key}")
+async def update_note(key: UUID, data: NoteUpdate, response: Response, db: AsyncSession = Depends(get_db),
+                      current_user: User = Depends(get_current_user)) -> UUID:
+    check_account(data, response, current_user)
+    note = await locked_note(db, current_user.id, key, data.version)
+    for field in ("day", "category", "topic", "text", "outcome", "resolved"):
+        setattr(note, field, getattr(data, field))
+    note.version += 1
+    await db.commit()
+    return key
+
+
+@router.delete("/path/notes/{key}")
+async def delete_note(key: UUID, data: NoteVersion, response: Response, db: AsyncSession = Depends(get_db),
+                      current_user: User = Depends(get_current_user)) -> UUID:
+    check_account(data, response, current_user)
+    note = await locked_note(db, current_user.id, key, data.version)
+    await db.delete(note)
+    await db.commit()
+    return key
 
 
 @router.post("/day-links")

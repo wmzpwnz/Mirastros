@@ -5,6 +5,8 @@ export type Entry = components['schemas']['PathEntry'];
 export type Page = components['schemas']['PathPage'];
 export const names: Record<Entry['kind'], string> = {
   dreams: 'Сновидения',
+  event: 'Событие',
+  question: 'Личный вопрос',
   tarot: 'Таро',
   natal: 'Натальная карта',
   numerology: 'Нумерология',

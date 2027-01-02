@@ -40,6 +40,7 @@
   color: #ecc891;
 }
 .path button,
+.path textarea,
 .path input,
 .path select {
   min-width: 0;
@@ -140,4 +141,72 @@
   .path button {
     font-size: 15px;
   }
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.actions button:first-child,
+.editor button[type='submit'] {
+  color: #2a1726;
+  background: linear-gradient(145deg, #ffe5b6, #cb965d);
+}
+.editor {
+  margin: auto;
+  width: min(94vw, 500px);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: inherit;
+  background: linear-gradient(145deg, #352037, #101123);
+  border: 1px solid #bf9664;
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 28px);
+  box-shadow: 0 12px 64px #090412;
+}
+.editor::backdrop {
+  background: #080511cf;
+}
+.editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.editor label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  margin-bottom: 12px;
+  color: #edcfad;
+}
+.editor input,
+.editor select,
+.editor textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.editor textarea {
+  resize: vertical;
+}
+.editor .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check input {
+  width: 20px;
+  accent-color: #e4b979;
+}
+.path button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.path article strong {
+  color: #ecc891;
+}
+.path article button {
+  margin: 12px 0 0;
 }
